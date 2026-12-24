@@ -2,7 +2,7 @@
 """Teste l'application dans un vrai navigateur (Chromium, Playwright).
 
 Usage : python3 tests/tester.py [--captures DOSSIER] [nom_du_test …]
-Installe si besoin : pip install playwright && playwright install chromium
+Installe si besoin : pip install playwright icalendar recurring-ical-events && playwright install chromium
 Affiche RÉSULTAT n / m et sort avec le code 1 si un test échoue.
 """
 import argparse
@@ -472,21 +472,72 @@ def installation_et_hors_connexion(o):
 @test
 def programme_du_jour(o):
     p = o.page()
-    p.click("[data-a=pstart]")
+    o.photo(p, "choix", True)
+    p.click('[data-a="pplan:6"]')
+    p.wait_for_selector(".line3 .now")
+    o.largeur_ok(p)
+    o.photo(p, "programme", True)
+    p.click('nav [href="#seance"]')
+    p.wait_for_selector(".tasks")
     o.largeur_ok(p)
     o.photo(p, "accueil", True)
-    assert p.evaluate("dayTasks(programme()).length") >= 5
-    # Chaque tâche ouvre bien un écran, pour les sept jours et les trois phases.
+    # Chaque tâche ouvre un écran, deux voisines n'ont pas la même couleur : tous les plans, phases, jours.
     casse = p.evaluate(
-        """() => { const mauvais = []; for (const phase of PHASES) for (const theme of THEMES)
-      for (const t of dayTasks({phase, theme})) { const [a, x] = t.a.split(":");
-        if (!act[a] || (a === "play" && !D[x]) || (a === "chset" && !CH[x])) mauvais.push(t.a); } return mauvais; }"""
+        """() => { const mauvais = []; for (const pl of Object.values(PLANS)) for (const phase of pl.phases) for (const week of [1, 2]) for (const theme of THEMES) {
+      const l = dayTasks({phase, theme, week});
+      if (l.length < 2) mauvais.push("vide");
+      l.forEach((t, i) => { const [a, x] = t.a.split(":");
+        if (!t.c || (i && l[i - 1].c === t.c)) mauvais.push(["couleur", theme[0], t.t]);
+        if (!act[a] || (a === "play" && !D[x]) || (a === "chset" && !CH[x])) mauvais.push(t.a); }); } return mauvais; }"""
     )
-    assert casse == [], casse
-    p.click('.tasks [data-a="ccgo"]')
+    assert casse == [], casse[:5]
+    p.evaluate("act.ccgo()")
     p.wait_for_selector("#ccn")
     p.evaluate("cc.t0 -= 1e6")
-    p.wait_for_selector(".tasks .ok")
+    p.wait_for_function("doneToday('cc') && location.hash === '#seance'")
+    # Un programme commencé avant les trois durées continue sans rien faire.
+    assert p.evaluate("(() => { save('pref', { start: today() - 30 }); const x = programme(); return [x.p.n, x.week, x.phase.n]; })()") == ["3 mois", 5, "Vitesse"]
+    assert p.evaluate("(() => { save('pref', { start: today() - 400, plan: 3 }); render(); return programme().over; })()")
+    assert "Programme terminé" in p.locator("main").inner_text()
+
+
+@test
+def calendrier_de_chaque_programme(o):
+    """Le fichier est relu par un vrai lecteur de calendrier : une séance par jour, sans trou ni doublon."""
+    import datetime as dt
+
+    import icalendar
+    import recurring_ical_events
+
+    c = o.nav.new_context(viewport={"width": 390, "height": 844}, timezone_id="Africa/Abidjan", accept_downloads=True)
+    p = c.new_page()
+    p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    p.goto(o.url + "?sw#programme")
+    for mois, semaines in ((3, 13), (6, 26), (12, 52)):
+        p.evaluate(f"act.pplan({mois})")
+        p.fill("#ptime", "19:15")
+        with p.expect_download() as d:
+            p.click("[data-a=pics]")
+        brut = Path(d.value.path()).read_bytes()
+        assert max(map(len, brut.split(b"\r\n"))) <= 75
+        cal = icalendar.Calendar.from_ical(brut)
+        debut = dt.date.fromisoformat(p.evaluate("day()"))
+        tout = recurring_ical_events.of(cal).between(debut, debut + dt.timedelta(days=semaines * 7 + 60))
+        seances = sorted(e["DTSTART"].dt for e in tout if "bilan" not in e["SUMMARY"])
+        attendu = [debut + dt.timedelta(days=i) for i in range(semaines * 7)]
+        assert [s.date() for s in seances] == attendu, f"{mois} mois : {len(seances)} séances"
+        assert all((s.hour, s.minute) == (19, 15) for s in seances)
+        dimanche = [e for e in tout if e["DTSTART"].dt.weekday() == 6 and "bilan" not in e["SUMMARY"]]
+        assert dimanche and all("Jour léger" in e["SUMMARY"] for e in dimanche)
+        assert p.locator("#glinks a").count() == p.evaluate("plan().phases.length")
+        assert "T191500" in p.locator("#glinks a").first.get_attribute("href")
+    # Ajouté en cours de route : aucune séance passée.
+    premier = p.evaluate("(() => { save('pref', { ...S.pref.v, start: today() - 100 }); return Math.min(...planEvents().map(e => e.day)) - today(); })()")
+    assert premier == 0
+    q = o.page(hash="#programme")
+    q.click('[data-a="pplan:3"]')
+    q.wait_for_selector("#ptime")
+    assert q.locator("[data-a=pics]").count() == 0
 
 
 @test
@@ -555,7 +606,7 @@ def sauvegarde_en_ligne_simulee(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#cours", "#bible", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#programme", "#cours", "#bible", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

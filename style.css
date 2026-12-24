@@ -1548,3 +1548,153 @@ td {
   flex: none;
   padding-inline: 14px;
 }
+
+/* ---------- plus de couleur ---------- */
+nav a {
+  letter-spacing: -0.02em;
+  gap: 3px;
+}
+nav a svg {
+  width: 40px;
+  height: 28px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  border: 2px solid var(--noir);
+  background: var(--c);
+  color: var(--noir);
+}
+nav a[aria-current] {
+  background: var(--c);
+  color: var(--noir);
+}
+nav a[aria-current] svg {
+  background: #fff;
+}
+.tasks button {
+  background: var(--c);
+  color: var(--noir);
+  border-color: var(--noir);
+}
+.tasks i {
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 800;
+  background: #fff;
+  border-color: var(--noir);
+}
+.tasks .ok {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--ed);
+}
+.tasks .ok i {
+  background: var(--c);
+}
+.num {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+  border: 2px solid var(--noir);
+  background: var(--c);
+  color: var(--noir);
+}
+.less button {
+  justify-content: flex-start;
+}
+.less button span {
+  flex: 1;
+}
+.plans {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.plans button {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  text-align: left;
+  padding: 16px;
+}
+.plans b {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.plans small {
+  font-size: 14px;
+  font-weight: 700;
+}
+.plans [aria-pressed="true"] {
+  outline: 4px solid var(--ink);
+  outline-offset: 3px;
+}
+.line3 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.line3 li {
+  border: 2px solid var(--ed);
+  border-left: 14px solid var(--c);
+  border-radius: 16px;
+  background: var(--card);
+  padding: 12px 14px;
+  display: grid;
+  gap: 4px;
+}
+.line3 b {
+  font-size: 18px;
+}
+.line3 small {
+  font-size: 14px;
+  color: var(--mut);
+}
+.line3 .now {
+  background: var(--c);
+  color: var(--noir);
+  border-color: var(--noir);
+  box-shadow: var(--omb);
+}
+.line3 .now small {
+  color: var(--noir);
+}
+.weekplan {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.weekplan li {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.weekplan b::first-letter {
+  text-transform: uppercase;
+}
+input[type="time"] {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 2px solid var(--ed);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 18px;
+}
+main p a:not(.b) {
+  color: var(--actt);
+}
+.line3 .now {
+  border-left-width: 2px;
+  padding-left: 26px;
+}

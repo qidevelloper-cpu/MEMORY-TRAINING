@@ -143,10 +143,10 @@ function coursesV() {
 }
 function courseCard(c) {
   const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length,
-    row = (l) => {
+    row = (l, i) => {
       const key = c.id + "." + l.id,
         state = lessonState(key);
-      return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><span>${l.t}</span><small>${state}</small></button></li>`;
+      return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><i class="num">${i + 1}</i><span>${l.t}</span><small>${state}</small></button></li>`;
     };
   return `<section class="course" style="--c:${c.c}"><header><div class="r sp"><h2>${c.t}</h2><b>${known} / ${c.l.length}</b></div><p>${c.about}</p><span class="tr full"><i style="width:${(known / c.l.length) * 100}%"></i></span></header><div><details class="less"><summary>Les ${c.l.length} leçons</summary><ol>${c.l.map(row).join("")}</ol></details><p class="m">${c.from}, réécrit avec d'autres mots et d'autres exemples.</p></div></section>`;
 }

@@ -48,7 +48,7 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `cours-memoire.js` | Leçons de mémoire, chiffres, révision et compétition |
 | `cours-pratique.js` | Leçons : quotidien, lecture et étude, calcul mental |
 | `cours.js` | Liste des cours, lecture, exemple pas à pas, questions, révision des leçons (`COURSES`, `LE`) |
-| `programme.js` | Programme de 12 semaines, tâches du jour, copie de la progression |
+| `programme.js` | Programmes de 3, 6 et 12 mois (`PLANS`), page `#programme`, calendrier `.ics`, tâches du jour, copie de la progression |
 | `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
 
