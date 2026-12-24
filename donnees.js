@@ -1475,7 +1475,7 @@ const T0 =
 const D = {
   im: {
     n: "Images",
-    c: "#ff8fa3",
+    c: "#ff8fab",
     max: 30,
     L: [6, 8, 10, 12, 15, 18, 21, 24, 27, 30],
     g: 2,
@@ -1485,7 +1485,7 @@ const D = {
   },
   nb: {
     n: "Chiffres",
-    c: "#ffd02e",
+    c: "#ffd23f",
     max: 80,
     L: [8, 12, 16, 20, 28, 36, 46, 58, 70, 80],
     g: 2,
@@ -1495,7 +1495,7 @@ const D = {
   },
   ca: {
     n: "Cartes",
-    c: "#5fd6a8",
+    c: "#35d6b4",
     max: 52,
     L: [6, 9, 13, 17, 22, 26, 32, 39, 46, 52],
     g: 2,
@@ -1505,7 +1505,7 @@ const D = {
   },
   mo: {
     n: "Mots",
-    c: "#ffa45c",
+    c: "#ff8f4a",
     max: 50,
     L: [6, 8, 10, 13, 16, 20, 26, 33, 41, 50],
     g: 2,
@@ -1515,7 +1515,7 @@ const D = {
   },
   pr: {
     n: "Prénoms",
-    c: "#a9c1ff",
+    c: "#7ba7ff",
     max: 30,
     L: [4, 6, 8, 10, 12, 15, 18, 22, 26, 30],
     g: 1,
@@ -1525,7 +1525,7 @@ const D = {
   },
   ni: {
     n: "Prénoms du monde",
-    c: "#e2a4f2",
+    c: "#b494ff",
     max: 30,
     L: [3, 4, 6, 8, 10, 12, 15, 20, 25, 30],
     g: 1,
@@ -1538,10 +1538,10 @@ const K = Object.keys(D),
   SU = ["♠", "♥", "♣", "♦"],
   RK = ["A", 2, 3, 4, 5, 6, 7, 8, 9, 10, "V", "D", "R"];
 const ROOM = {
-  im: '<path d="M14 18h34v26H14zM56 14h22v30H56zM86 20h24v24H86z" fill="#fff" stroke="#7d2b3d" stroke-width="3"/><path d="M16 42l10-14 8 9 5-5 7 10z" fill="#2447d8"/><circle cx="40" cy="24" r="3" fill="#ffd02e"/><path d="M67 41V26" stroke="#0b7a55" stroke-width="3"/><circle cx="67" cy="24" r="6" fill="#ff5a4e"/><path d="M90 40l8-14 8 14z" fill="#0b7a55"/>',
-  nb: '<g font-family="Lexend,sans-serif" font-weight="800" fill="#14183a"><text x="12" y="58" font-size="46">3</text><text x="44" y="58" font-size="34" fill="#2447d8">1</text><text x="64" y="58" font-size="52" fill="#c22a3c">4</text><text x="98" y="58" font-size="24">9</text></g>',
-  ca: '<path d="M20 58h80v5H20zM28 63h5v12h-5zM87 63h5v12h-5z" fill="#0a5a40"/><g stroke="#14183a" stroke-width="1.5" fill="#fff"><rect x="30" y="24" width="22" height="31" rx="3" transform="rotate(-14 41 40)"/><rect x="49" y="20" width="22" height="31" rx="3"/><rect x="68" y="24" width="22" height="31" rx="3" transform="rotate(14 79 40)"/></g><path d="M60 27l6 9-6 9-6-9z" fill="#cf1f35"/><circle cx="41" cy="40" r="5" fill="#14183a"/><circle cx="79" cy="40" r="5" fill="#cf1f35"/>',
-  mo: '<path d="M18 14h84v60H18z" fill="#8a4a1c"/><path d="M23 19h74v22H23zM23 46h74v24H23z" fill="#5c2e0e"/><path d="M26 23h7v18h-7zM46 21h6v20h-6zM72 24h8v17h-8zM28 50h8v20h-8zM60 49h7v21h-7z" fill="#ffd02e"/><path d="M34 21h9v20h-9zM62 23h8v18h-8zM40 52h6v18h-6zM80 50h9v20h-9z" fill="#fff"/><path d="M54 24h6v17h-6zM83 21h8v20h-8zM48 48h9v22h-9zM70 52h7v18h-7z" fill="#5f7cff"/>',
-  pr: '<g stroke="#ffd02e" stroke-width="3"><path d="M18 16h36v44H18z" fill="#fff"/><path d="M66 16h36v44H66z" fill="#fff"/></g><path d="M22 58c0-12 28-12 28 0zM70 58c0-12 28-12 28 0z" fill="#2447d8"/><circle cx="36" cy="36" r="10" fill="#8a5231"/><circle cx="84" cy="36" r="10" fill="#e9b48c"/><path d="M26 34c0-14 20-14 20 0-6-5-14-5-20 0zM73 44c-3-24 25-24 22 0-3-10-6-14-11-14s-8 4-11 14z" fill="#14183a"/>',
-  ni: '<path d="M57 62h6v8h-6zM44 70h32v5H44z" fill="#5a2a6b"/><circle cx="60" cy="38" r="25" fill="#2447d8"/><path d="M44 26c8-8 18-2 14 5s-10 3-12 10-8-4-2-15zM64 40c8-5 16 1 13 8s-8 8-10 5-6-9-3-13zM66 18c6 0 10 5 11 9-5 1-12-3-11-9z" fill="#5fd6a8"/><path d="M60 8c42 2 42 58 0 60" fill="none" stroke="#5a2a6b" stroke-width="3"/>',
+  im: '<path d="M14 18h34v26H14zM56 14h22v30H56zM86 20h24v24H86z" fill="#fff" stroke="#7d2b3d" stroke-width="3"/><path d="M16 42l10-14 8 9 5-5 7 10z" fill="#2f5fe0"/><circle cx="40" cy="24" r="3" fill="#ffd23f"/><path d="M67 41V26" stroke="#0b7a55" stroke-width="3"/><circle cx="67" cy="24" r="6" fill="#ff5a4e"/><path d="M90 40l8-14 8 14z" fill="#0b7a55"/>',
+  nb: '<g font-family="Poppins,sans-serif" font-weight="800" fill="#161513"><text x="12" y="58" font-size="46">3</text><text x="44" y="58" font-size="34" fill="#2f5fe0">1</text><text x="64" y="58" font-size="52" fill="#c22a3c">4</text><text x="98" y="58" font-size="24">9</text></g>',
+  ca: '<path d="M20 58h80v5H20zM28 63h5v12h-5zM87 63h5v12h-5z" fill="#0a5a40"/><g stroke="#161513" stroke-width="1.5" fill="#fff"><rect x="30" y="24" width="22" height="31" rx="3" transform="rotate(-14 41 40)"/><rect x="49" y="20" width="22" height="31" rx="3"/><rect x="68" y="24" width="22" height="31" rx="3" transform="rotate(14 79 40)"/></g><path d="M60 27l6 9-6 9-6-9z" fill="#cf1f35"/><circle cx="41" cy="40" r="5" fill="#161513"/><circle cx="79" cy="40" r="5" fill="#cf1f35"/>',
+  mo: '<path d="M18 14h84v60H18z" fill="#8a4a1c"/><path d="M23 19h74v22H23zM23 46h74v24H23z" fill="#5c2e0e"/><path d="M26 23h7v18h-7zM46 21h6v20h-6zM72 24h8v17h-8zM28 50h8v20h-8zM60 49h7v21h-7z" fill="#ffd23f"/><path d="M34 21h9v20h-9zM62 23h8v18h-8zM40 52h6v18h-6zM80 50h9v20h-9z" fill="#fff"/><path d="M54 24h6v17h-6zM83 21h8v20h-8zM48 48h9v22h-9zM70 52h7v18h-7z" fill="#5f7cff"/>',
+  pr: '<g stroke="#ffd23f" stroke-width="3"><path d="M18 16h36v44H18z" fill="#fff"/><path d="M66 16h36v44H66z" fill="#fff"/></g><path d="M22 58c0-12 28-12 28 0zM70 58c0-12 28-12 28 0z" fill="#2f5fe0"/><circle cx="36" cy="36" r="10" fill="#8a5231"/><circle cx="84" cy="36" r="10" fill="#e9b48c"/><path d="M26 34c0-14 20-14 20 0-6-5-14-5-20 0zM73 44c-3-24 25-24 22 0-3-10-6-14-11-14s-8 4-11 14z" fill="#161513"/>',
+  ni: '<path d="M57 62h6v8h-6zM44 70h32v5H44z" fill="#5a2a6b"/><circle cx="60" cy="38" r="25" fill="#2f5fe0"/><path d="M44 26c8-8 18-2 14 5s-10 3-12 10-8-4-2-15zM64 40c8-5 16 1 13 8s-8 8-10 5-6-9-3-13zM66 18c6 0 10 5 11 9-5 1-12-3-11-9z" fill="#5fd6a8"/><path d="M60 8c42 2 42 58 0 60" fill="none" stroke="#5a2a6b" stroke-width="3"/>',
 };

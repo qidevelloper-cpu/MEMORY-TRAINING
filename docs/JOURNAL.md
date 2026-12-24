@@ -4,16 +4,23 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798138175-c384`.
+- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798139285-ac22`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
 ## Idées pour la suite
 
-- Leçons restantes, voir la fin de « Les cours » dans `docs/LIVRES.md`.
+- Quand Pages est actif : ajouter le lien d'installation dans Progrès, côté artifact.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-24 : nouveau décor, cours des autres livres, installation
+
+- Décor inspiré de deux images de Daniel : autocollants de couleur aux contours noirs, barre du bas, thème noir. Polices dans le dépôt.
+- Trois cours de plus (27 leçons) et un test de lecture sur des récits de la Bible.
+- Version installable par GitHub Pages : icônes, hors connexion, bandeau de mise à jour, téléchargement complet.
+- Le dépôt est privé : Pages demande de le rendre public (ou un abonnement GitHub). Ce choix revient à Daniel, il n'est pas encore fait.
 
 ## 2026-12-24 : cours
 

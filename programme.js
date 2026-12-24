@@ -39,6 +39,7 @@ const PRACTICE = {
   cc: "Concentration",
   cal: "Calcul rapide",
   cou: "Leçon",
+  lec: "Lecture",
 };
 function logEntry(o) {
   S.log.push({ i: Date.now().toString(36) + rnd(1e6).toString(36), h: Date.now(), j: day(), ...o });

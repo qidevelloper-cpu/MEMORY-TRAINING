@@ -310,7 +310,7 @@ def cours_chaque_calcul_est_juste(o):
     r = p.evaluate(
         """() => { const faux = [], vu = {};
       const vrai = { x11:11, x12:12, x6:6, x7:7, x5:5, x9:9, x8:8, x4:4, x3:3 };
-      for (const l of allLessons.map(x => x.l).filter(l => l.gen)) { vu[l.id] = 0;
+      for (const x of allLessons.filter(x => x.l.gen)) { const l = x.l; vu[x.key] = 0;
         for (let t = 0; t < 400; t++) { const v = l.gen(t % 20), q = l.run(v, l), f = String(q.steps[q.steps.length - 1].out ?? "");
           let bon = true;
           const produit = vrai[l.id] ? v[0] * vrai[l.id] : /^(melange|direct|doigts)/.test(l.id) ? v[0] * v[1] : null;
@@ -323,10 +323,12 @@ def cours_chaque_calcul_est_juste(o):
           if (l.id === "neuf") bon = v.length === 1 ? q.ans[0] === v[0] % 9 : (q.ans[0] === "Accepté") === (v[0] * v[1] === v[2]);
           if (l.id === "onze") bon = v.length === 1 ? q.ans[0] === v[0] % 11 : (q.ans[0] === "Accepté") === (v[0] * v[1] === v[2]);
           if (l.id === "colonne") { const c = v.slice(0, -2), s = c.reduce((a, b) => a + b, 0); bon = (q.ans[0] === "Accepté") === (s === 11 * v[v.length - 2] + v[v.length - 1]); }
+          if (/^(plus|moins|coupe|cent|carres|pourcent)$/.test(l.id) && x.key.startsWith("cm.")) { const w = { plus: v[0] + v[1], moins: v[0] - v[1], coupe: v[0] * v[1], cent: v[0] * v[1], carres: v[0] ** 2, pourcent: v[0] * v[1] / 100 }[l.id]; bon = +f === w && q.ans[0] === w && Number.isInteger(w); }
+          if (l.id === "divisible") bon = (q.ans[0] === "Oui") === (v[0] % v[1] === 0);
           if (l.id === "quotidien") bon = q.ans[0] === DAYS[new Date(Date.UTC(v[2], v[1] - 1, v[0])).getUTCDay()];
           if (q.choices && (!q.choices.includes(q.ans[0]) || new Set(q.choices).size !== q.choices.length)) bon = false;
           if (/NaN|undefined|null/.test(JSON.stringify([q.head, q.steps, q.ans]))) bon = false;
-          vu[l.id]++; if (!bon && faux.length < 6) faux.push([l.id, v, q.ans, f]); } }
+          vu[x.key]++; if (!bon && faux.length < 6) faux.push([x.key, v, q.ans, f]); } }
       return { faux, lecons: Object.keys(vu).length }; }"""
     )
     assert r["faux"] == [] and r["lecons"] >= 30, r
@@ -415,6 +417,54 @@ def cours_echec_et_correction(o):
 
 
 @test
+def test_de_lecture(o):
+    p = o.page(hash="#cours")
+    for _ in range(4):
+        p.evaluate("act.cropen('lv.oeil')")
+        p.click("[data-a=crspeed]")
+        p.click("[data-a=crgo]")
+        o.largeur_ok(p)
+        p.evaluate("LE.t0 -= 60000")
+        p.click("[data-a=crfin]")
+        for _ in range(3):
+            assert p.evaluate("(() => { const h = LE.s.holes[LE.n]; return h.t.includes('……') && new Set(h.choices).size === 4; })()")
+            p.evaluate("act.crhole(LE.s.holes[LE.n].choices.indexOf(LE.s.holes[LE.n].good))")
+        assert "3 réponses justes sur 3" in p.locator(".lesson").inner_text()
+    assert 50 < p.evaluate("S.pref.v.wpm") < 600
+
+
+@test
+def installation_et_hors_connexion(o):
+    """La version GitHub s'ouvre sans réseau, garde les photos vues et propose les mises à jour."""
+    c = o.nav.new_context(viewport={"width": 390, "height": 844})
+    p = c.new_page()
+    p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    p.goto(o.url + "?sw")
+    assert "Installe l'appli" in p.locator(".banner").inner_text()
+    p.evaluate("navigator.serviceWorker.ready.then(() => 1)")
+    p.reload()
+    p.wait_for_function("navigator.serviceWorker.controller")
+    assert p.evaluate("textOf('b0', '1.1')").startswith("Au commencement")
+    c.set_offline(True)
+    p.goto(o.url + "?sw#bible")
+    p.reload()
+    assert "La Bible" in p.locator("main").inner_text()
+    assert p.evaluate("textOf('b0', '1.1')").startswith("Au commencement")
+    assert p.evaluate("document.fonts.load('700 16px Poppins').then(f => f.length)") == 1
+    c.set_offline(False)
+    p.goto(o.url + "?sw#progres")
+    p.click("[data-a=offline]")
+    p.wait_for_function("document.querySelector('#offmsg').textContent.includes('Tout est')", timeout=60000)
+    assert p.evaluate("caches.keys().then(async k => (await (await caches.open(k.find(x => x.includes('donnees')))).keys()).length)") == 34
+    p.click(".brand")
+    p.click("[data-a=noinstall]")
+    assert p.locator(".banner").count() == 0
+    # Dans l'artifact (sans « ?sw »), rien ne s'installe.
+    q = o.page()
+    assert q.evaluate("INSTALLABLE") is False and q.locator(".banner").count() == 0
+
+
+@test
 def programme_du_jour(o):
     p = o.page()
     p.click("[data-a=pstart]")
@@ -488,7 +538,7 @@ def telephone_clair_et_sombre(o):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(
-                    "[...document.querySelectorAll('button,nav a,select,input[type=text]')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.outerHTML.slice(0, 80))"
+                    "[...document.querySelectorAll('button,nav a,a.round,select,input[type=text]')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.outerHTML.slice(0, 80))"
                 )
                 assert not petits, f"{h} : zones trop petites {petits[:3]}"
                 if theme == "dark" and largeur == 390:

@@ -72,7 +72,7 @@ def scripts_de_la_page(racine):
 def controler_code(racine, r):
     scripts, vus = scripts_de_la_page(racine), {}
     for f in sorted(p.name for p in racine.glob("*.js")):
-        if f not in scripts:
+        if f not in scripts and f != "sw.js":
             r.note("BLOQUANT", f, "fichier absent de index.html, donc jamais chargé")
     for f in scripts:
         if not (racine / f).exists():
@@ -109,7 +109,7 @@ def controler_style(f, lignes, r):
             debut = None
         if len(ligne) > LIGNE_MAX and "`" not in ligne:
             r.note("PLUS TARD", f"{f}:{n}", f"ligne de {len(ligne)} caractères")
-        if re.search(r"\b(alert|confirm|prompt|eval)\(", ligne):
+        if re.search(r"(?<!\.)\b(alert|confirm|prompt|eval)\(", ligne):
             r.note("BLOQUANT", f"{f}:{n}", "alert, confirm, prompt et eval ne marchent pas dans l'artifact")
 
 
@@ -165,6 +165,12 @@ def controler_donnees(racine, r):
     print(f"== État ==\n  {len(livres)} livres, {versets} versets ; {total:.1f} Mo au total")
 
 
+def controler_version(racine, r):
+    p = subprocess.run([sys.executable, "-I", str(racine / "tools/version.py"), "--verifier", "--racine", str(racine)], capture_output=True, text=True, encoding="utf-8")
+    if p.returncode:
+        r.note("BLOQUANT", "sw.js", p.stdout.strip() or p.stderr.strip()[-200:])
+
+
 def controler_secrets(racine, r):
     for f in racine.rglob("*"):
         if f.is_file() and ".git" not in f.parts and f.suffix in {".js", ".py", ".md", ".html", ".json", ".css", ".txt"}:
@@ -186,6 +192,7 @@ def main():
     controler_donnees(a.racine, r)
     controler_code(a.racine, r)
     controler_secrets(a.racine, r)
+    controler_version(a.racine, r)
     print("== Points ==")
     sys.exit(1 if r.afficher() else 0)
 

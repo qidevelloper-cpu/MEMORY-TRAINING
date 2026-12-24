@@ -14,9 +14,9 @@ Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La struct
 
 ## Les cours
 
-Cinq cours, 59 leçons : Trachtenberg (30), L'art de la mémoire (10), Chiffres et cartes (10), Retenir longtemps (5), Devenir champion (4). Leçons réécrites en français avec nos mots et nos exemples, sans suivre le texte des livres.
+Huit cours, 86 leçons : Trachtenberg (30), L'art de la mémoire (10), Chiffres et cartes (10), Retenir longtemps (5), Devenir champion (4), La mémoire au quotidien (14), Lire et étudier (6), Calcul mental (7). Leçons réécrites en français avec nos mots et nos exemples, sans suivre le texte des livres.
 
-Pas encore traités : orthographe, capitales, itinéraires, blagues, quiz, exercices détaillés de lecture rapide.
+Pas de leçon : histoire personnelle des auteurs, tours de scène, tests de forme physique, palmarès.
 
 ## Écarté
 

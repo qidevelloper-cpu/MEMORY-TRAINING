@@ -13,7 +13,7 @@ Ce dépôt est la seule source de vérité. Plusieurs comptes Claude y travaille
 
 ## Finir (toujours)
 
-1. `npx --yes prettier@3.3.3 --write --print-width 110 *.js *.html style.css` (sauf `donnees-bible.js`)
+1. `npx --yes prettier@3.3.3 --write --print-width 110 *.js *.html style.css` (sauf `donnees-bible.js`), puis `python3 -I tools/version.py` : sans lui, le téléphone ne voit pas la mise à jour.
 2. `python3 -I tools/audit.py` : 0 bloquant.
 3. `python3 tests/tester.py` : tous les tests passent. Ajouter un test pour chaque nouveauté.
 4. Compléter `docs/JOURNAL.md` : ce qui a changé, pourquoi, ce qui reste. Le mettre dans le même commit.
@@ -28,7 +28,9 @@ L'appli tourne comme artifact claude.ai (page + base de données par utilisateur
 - Compte propriétaire : publier les fichiers changés par-dessus l'artifact existant, puis noter la nouvelle version dans le journal.
 - Autre compte : pousser le code, écrire « à publier » dans le journal. S'il veut l'appli chez lui, créer un artifact séparé avec les capacités `db` et `user`, et noter son adresse aussi. La progression passe d'un compte à l'autre avec Progrès, « Emporter ma progression ».
 
-À publier : `index.html`, `style.css`, tous les `*.js`, `*.webp`, `bible/*.json`. Pas `docs`, `tests`, `tools`.
+À publier : `index.html`, `style.css`, `manifest.json`, tous les `*.js` sauf `sw.js`, `*.webp`, `bible/*.json`, `polices/*.woff2`, `icones/*.png`. Pas `docs`, `tests`, `tools`.
+
+Version installable : GitHub Pages sert la branche `main` à https://qidevelloper-cpu.github.io/MEMORY-TRAINING/. Un push sur `main` met à jour le téléphone. Il n'y a pas de compte dans cette version : la progression reste sur l'appareil. L'adresse `github.io` est partagée avec les autres sites du compte GitHub : clés et caches doivent garder leur préfixe (`palais`).
 
 ## Architecture
 
@@ -44,8 +46,10 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `atelier.js` | Palais, table 00–99, personnages et actions, cartes, concentration |
 | `cours-trachtenberg.js` | Leçons de la méthode Trachtenberg ; `gen` tire les nombres, `run` calcule toutes les étapes |
 | `cours-memoire.js` | Leçons de mémoire, chiffres, révision et compétition |
+| `cours-pratique.js` | Leçons : quotidien, lecture et étude, calcul mental |
 | `cours.js` | Liste des cours, lecture, exemple pas à pas, questions, révision des leçons (`COURSES`, `LE`) |
 | `programme.js` | Programme de 12 semaines, tâches du jour, copie de la progression |
+| `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
 
 Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute ses actions avec `Object.assign(act, {…})`.
@@ -64,4 +68,5 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Vraies photos libres seulement, tirées « le moins vu d'abord ». Voir le skill `photos-palais-de-memoire`.
 - Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt. Les leçons sont écrites avec nos mots et nos exemples.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
+- Décor choisi par Daniel (24/12/2026) : fond papier ou noir, contours noirs, ombres nettes, orange, jaune, bleu, violet, menthe, notes au pinceau. Texte noir sur les couleurs. Barre de cinq rubriques en bas.
 - Pas de promesse sans preuve : l'appli dit les vrais délais.

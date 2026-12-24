@@ -142,6 +142,7 @@ function mergeDoc(id, d) {
   S.docs[id] = { t: same ? d.t : Math.max(Date.now(), d.t + 1, mine.t + 1), v };
 }
 async function cloud() {
+  if (!self.claude?.use) return; // version installée : la progression reste sur l'appareil
   try {
     const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
     if (!db || !user) return;
@@ -361,7 +362,7 @@ function tick() {
     const x = $(".cd");
     if (g.failed) {
       clearInterval(tm);
-      A.innerHTML = `<div class="st"><h2>Les photos ne se chargent pas</h2><p>Vérifie ta connexion, puis réessaie. Chiffres, cartes et mots se jouent sans photo.</p><div class="r"><button class="b p" data-a="retry">Réessayer</button><button class="b" data-a="home">Retour au palais</button></div></div>`;
+      A.innerHTML = `<div class="st"><h2>Les photos ne se chargent pas</h2><p>Vérifie ta connexion, puis réessaie. Chiffres, cartes et mots se jouent sans photo.</p><div class="r"><button class="b p" data-a="retry">Réessayer</button><button class="b" data-a="home">Accueil</button></div></div>`;
     } else if (e >= 3 && g.ready) go("mem");
     else if (x) {
       x.classList.toggle("wait", e >= 3);
@@ -526,7 +527,7 @@ function resV() {
       end = over();
     du = `<div class="box st"><h3>${w ? "Manche pour l'adversaire" : "Manche pour toi"}</h3><p>Adversaire simulé : ${g.o.s} / ${g.n} en ${sec(g.o.t)}</p><p style="font-size:26px;font-weight:800">Toi ${M.sc[0]} – ${M.sc[1]} Adversaire</p><div class="r"><button class="b p" data-a="mnext">${end ? "Voir le résultat du match" : "Manche suivante"}</button></div></div>`;
   }
-  return `<div class="r sp" style="align-items:end"><div><h2>${D[k].n}</h2><div class="big">${g.s}<span style="font-size:.45em"> / ${g.n}</span></div><p style="font-size:20px;font-weight:700">Mémorisé en ${sec(g.t)}</p>${rec && g.old ? '<p style="color:var(--ok);font-weight:700">Nouveau record personnel</p>' : ""}</div></div>${msg ? `<p>${msg}</p>` : ""}${du || `<div class="r">${nxt ? `<button class="b p" data-a="play:${nxt}">Suite de la séance : ${D[nxt].n}</button>` : ""}<button class="b${nxt ? "" : " p"}" data-a="again">Rejouer</button><button class="b" data-a="set:${k}">Réglages</button><button class="b" data-a="home">Retour au palais</button></div>`}<h3>Correction</h3><div class="cor">${cor}</div>`;
+  return `<div class="r sp" style="align-items:end"><div><h2>${D[k].n}</h2><div class="big">${g.s}<span style="font-size:.45em"> / ${g.n}</span></div><p style="font-size:20px;font-weight:700">Mémorisé en ${sec(g.t)}</p>${rec && g.old ? '<p style="color:var(--ok);font-weight:700">Nouveau record personnel</p>' : ""}</div></div>${msg ? `<p>${msg}</p>` : ""}${du || `<div class="r">${nxt ? `<button class="b p" data-a="play:${nxt}">Suite de la séance : ${D[nxt].n}</button>` : ""}<button class="b${nxt ? "" : " p"}" data-a="again">Rejouer</button><button class="b" data-a="set:${k}">Réglages</button><button class="b" data-a="home">Accueil</button></div>`}<h3>Correction</h3><div class="cor">${cor}</div>`;
 }
 function draw() {
   clearInterval(tm);
@@ -574,7 +575,7 @@ function duelV() {
       ? K.filter((k) => !M.u.includes(k))
           .map(
             (k) =>
-              `<button class="b" style="background:${D[k].c};border-color:${D[k].c};color:#14183a;font-weight:700" data-a="mplay:${k}">${D[k].n}</button>`,
+              `<button class="b" style="background:${D[k].c};color:var(--noir)" data-a="mplay:${k}">${D[k].n}</button>`,
           )
           .join("")
       : `<button class="b p" data-a="mplay:${M.pk}">Jouer ${D[M.pk].n}</button>`
@@ -600,21 +601,31 @@ function hero() {
       const e = new Date(mon);
       e.setDate(mon.getDate() + i);
       const j = day(e);
-      return `<span class="${s.has(j) ? "on " : ""}${j === day() ? "now" : ""}"><i></i>${x}</span>`;
+      return `<span class="${s.has(j) ? "on " : ""}${j === day() ? "now" : ""}"><i>${s.has(j) ? "✓" : ""}</i>${x}</span>`;
     })
     .join("");
   const done = (k) => logs(k).some((e) => e.j === day()),
     c = K.filter(done).length,
     nx = K.find((k) => !done(k)),
     n = streak();
-  return `<div class="w"><div class="top"><div><h1>${c === 6 ? "Tout le palais est allumé" : "Allume les six pièces"}</h1><p>${c === 6 ? "Séance du jour terminée. Tu peux rejouer pour battre tes records." : `${c} sur 6 aujourd'hui. Chaque épreuve : une minute pour mémoriser, quatre pour restituer.`}</p></div><div><div class="week">${wk}</div><p>${n ? `Série en cours : ${n} jour${n > 1 ? "s" : ""}` : "Ta série commence avec ta première épreuve"}</p></div></div>
- <div class="pal"><svg class="roof" viewBox="0 0 860 120" aria-hidden="true"><path d="M430 2v26" stroke="#fff" stroke-width="4"/><path d="M432 3h40l-10 9 10 9h-40z" fill="#ff5a4e"/><path d="M430 24L852 108H8z" fill="#ff5a4e"/><path d="M430 24L8 108h422z" fill="#ff7b6e"/><path d="M430 44L740 104H120z" fill="#f3f5ff"/><circle cx="430" cy="80" r="19" fill="#2447d8"/><circle cx="430" cy="80" r="15" fill="${c === 6 ? "#ffd02e" : "#a9c1ff"}"/><path d="M430 65v30M415 80h30" stroke="#2447d8" stroke-width="3"/><path d="M20 106h820v14H20z" fill="#dbe1ff"/></svg>
+  const title =
+      c === 6
+        ? 'Séance du jour <span class="hl">terminée</span>'
+        : 'Que <span style="white-space:nowrap">veux-tu</span> <span class="hl">retenir</span> aujourd\'hui ?',
+    verses = bibleLearned(),
+    lessons = allLessons.filter((x) => lessonUnit(x.key)).length;
+  return `<div class="w"><section class="splash"><svg class="doodle" style="right:14px;top:12px;width:58px" viewBox="0 0 58 44" aria-hidden="true"><path d="M6 36L3 10l14 12L29 5l12 17 14-12-3 26z" fill="#ffd23f"/></svg><p class="note">${c === 6 ? "Bravo !" : c ? `Encore ${6 - c} sur 6` : "Une minute par épreuve"}</p><h1>${title}</h1>
+ <div class="weekcard"><div class="week">${wk}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div>
+ <button class="b y" data-a="${nx ? "play:" + nx : "set:im"}">${nx ? (c ? "Continuer" : "Commencer") + " : " + lvN(nx) + " " + D[nx].u + (nx === "ni" ? " du monde" : "") : "Rejouer une épreuve"}</button></section>
+ <div class="trio"><a class="sticker" style="background:var(--violet)" href="#progres"><b>${days().size}</b><span>jour${days().size > 1 ? "s" : ""} joué${days().size > 1 ? "s" : ""}</span></a><a class="sticker" style="background:var(--menthe)" href="#bible"><b>${fmt(verses)}</b><span>verset${verses > 1 ? "s" : ""} appris</span></a><a class="sticker" style="background:var(--bleu)" href="#cours"><b>${lessons}</b><span>leçon${lessons > 1 ? "s" : ""} acquise${lessons > 1 ? "s" : ""}</span></a></div>
+ <h2 style="margin-top:32px">Les six épreuves</h2>
  <div class="rooms">${K.map((k) => {
    const on = done(k);
-   return `<button class="room${on ? "" : " off"}" style="--c:${D[k].c}" data-a="set:${k}"><svg viewBox="0 0 120 84" aria-hidden="true"><path d="M0 0h120v84H0z" fill="${D[k].c}"/>${on ? '<path d="M60 9L18 76h84z" fill="#fff" opacity=".38"/>' : ""}<path d="M0 75h120v9H0z" fill="#0004"/>${ROOM[k]}<path d="M60 0v5" stroke="#14183a" stroke-width="1.5"/><path d="M53 10l4-5h6l4 5z" fill="#14183a"/><circle cx="60" cy="11" r="2.6" fill="${on ? "#fff6c9" : "#555b80"}"/></svg><span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
- }).join("")}</div><div class="steps"></div><div class="steps"></div></div></div>
- <div class="ground"><div class="w r" style="justify-content:center"><button class="b y" data-a="${nx ? "play:" + nx : "set:im"}" style="font-size:18px;min-height:54px">${nx ? (c ? "Continuer" : "Commencer") + " : " + D[nx].n + ", " + lvN(nx) + " " + D[nx].u : "Rejouer une épreuve"}</button></div></div>`;
+   return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
+ }).join("")}</div></div>`;
 }
+const SMILE =
+  '<svg class="badge" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M14 14v4M26 14v4M12 23c4 7 12 7 16 0" fill="none" stroke="#161513" stroke-width="3" stroke-linecap="round"/></svg>';
 function setV() {
   const k = setup.k,
     d = D[k],
@@ -694,7 +705,7 @@ function proV() {
   ).join("")}</div>
  <p class="m">La barre montre les niveaux réussis sur 10, à droite ton record en une minute ou moins.</p>
  <div class="st"><h2>${D[pk].n}, derniers essais</h2>${l.length ? `<div class="ch">${l.map((e) => `<i class="${e.s === e.n ? "f" : ""}" style="height:${(e.s / mx) * 100}%" title="${e.j} : ${e.s} / ${e.n} en ${sec(e.t)}"></i>`).join("")}</div><p class="m">Hauteur = score, le plus haut vaut ${mx}. En jaune : sans faute. Moyenne récente : ${(l10.reduce((a, e) => a + e.s, 0) / l10.length).toFixed(1).replace(".", ",")}.</p>` : `<p class="m">Pas encore d'essai.</p><div><button class="b p" data-a="set:${pk}">Jouer ${D[pk].n}</button></div>`}</div>
- ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${entryName(e.d)}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br>${e.t ? `<span class="m">${e.t > 99 ? Math.round(e.t / 60) + " min" : sec(+e.t)}</span>` : ""}</td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}${backupV()}<p class="m" id="sync"></p></div>`;
+ ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${entryName(e.d)}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br>${e.t ? `<span class="m">${e.t > 99 ? Math.round(e.t / 60) + " min" : sec(+e.t)}</span>` : ""}</td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}${backupV()}${offlineV()}<p class="m" id="sync"></p></div>`;
 }
 const tv = (i) => S.tab.v[i]?.w ?? T0[i];
 const VI = { seance: 1, cours: 1, bible: 1, championnat: 1, duel: 1, progres: 1, atelier: 1 },
@@ -709,7 +720,7 @@ function render() {
   const v = view(),
     h = v === "seance" && !setup;
   document
-    .querySelectorAll("nav a")
+    .querySelectorAll("nav a, a.round")
     .forEach((a) =>
       a.hash === "#" + (v === "duel" ? "championnat" : v)
         ? a.setAttribute("aria-current", "page")
@@ -718,7 +729,7 @@ function render() {
   $("#hero").hidden = !h;
   $("#hero").innerHTML = h ? hero() : "";
   A.innerHTML = h
-    ? `${programmeV()}<div class="opt" style="margin-top:36px"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public.</p></details>`
+    ? `${installV()}${programmeV()}<div class="opt" style="margin-top:36px"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public. Polices : Poppins et Caveat Brush, licence SIL OFL.</p></details>`
     : setup
       ? setV()
       : { cours: coursesV, bible: longV, championnat: champV, duel: duelV, progres: proV, atelier: atV }[v]();

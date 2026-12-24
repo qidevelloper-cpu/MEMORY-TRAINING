@@ -7,6 +7,7 @@ const COURSES = [
     about:
       "Multiplier, additionner, diviser et trouver des racines presque sans tables, de tête. La méthode entière.",
     from: "D'après The Trachtenberg Speed System",
+    c: "var(--act)",
     l: TRACHTENBERG,
   },
   {
@@ -14,6 +15,7 @@ const COURSES = [
     t: "L'art de la mémoire",
     about: "Images, palais, noms, textes, discours et cours. La base de tout le reste.",
     from: "D'après les livres de Dominic O'Brien, La Clé de votre mémoire et le manuel USM",
+    c: "var(--sun)",
     l: ART_MEMOIRE,
   },
   {
@@ -21,6 +23,7 @@ const COURSES = [
     t: "Chiffres et cartes",
     about: "Le code des sons, cent images, personnages et actions, paquets de cartes et binaires.",
     from: "D'après Dominic O'Brien et La Clé de votre mémoire",
+    c: "var(--menthe)",
     l: CHIFFRES_CARTES,
   },
   {
@@ -28,6 +31,7 @@ const COURSES = [
     t: "Retenir longtemps",
     about: "Révisions, séances, concentration et sommeil. Ce qui fait tenir toute la Bible.",
     from: "D'après Quantum Memory Power, La Clé de votre mémoire et le manuel USM",
+    c: "var(--violet)",
     l: LONG_TERME,
   },
   {
@@ -35,7 +39,33 @@ const COURSES = [
     t: "Devenir champion",
     about: "Épreuves, tactique, semaine type et chemin jusqu'à une compétition internationale.",
     from: "D'après l'expérience de champion de Dominic O'Brien",
+    c: "var(--bleu)",
     l: CHAMPION,
+  },
+  {
+    id: "qu",
+    t: "La mémoire au quotidien",
+    about: "Capitales, langues, orthographe, itinéraires, rendez-vous, livres lus et culture générale.",
+    from: "D'après les 52 étapes de Dominic O'Brien et le manuel USM",
+    c: "var(--rose)",
+    l: QUOTIDIEN,
+  },
+  {
+    id: "lv",
+    t: "Lire et étudier",
+    about:
+      "Lecture plus rapide sans perdre le sens, cartes d'idées et méthode d'étude. Avec un test de vitesse.",
+    from: "D'après le manuel USM et Dominic O'Brien",
+    c: "var(--sun)",
+    l: LECTURE,
+  },
+  {
+    id: "cm",
+    t: "Calcul mental",
+    about: "Additions, soustractions, produits près de 100, carrés et pourcentages, de tête.",
+    from: "D'après la partie calcul du manuel USM",
+    c: "var(--menthe)",
+    l: MENTAL,
   },
 ];
 const PASS = 0.8, // part de bonnes réponses pour acquérir une leçon
@@ -107,34 +137,30 @@ function coursesV() {
   if (LE) return lessonV();
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
-  return `<div class="st" style="gap:36px"><div class="st"><h1>Cours</h1><p>${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}. Lis, suis l'exemple, puis réussis huit réponses sur dix. Chaque leçon revient ensuite d'elle-même, pour ne plus la perdre.</p>
+  return `<div class="st" style="gap:28px"><div class="st"><h1>Cours</h1><p>${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}. Lis, suis l'exemple, puis réussis huit réponses sur dix. Chaque leçon revient ensuite d'elle-même.</p>
   ${next ? `<div><button class="b p" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div>` : "<p>Tout est à jour.</p>"}</div>
-  ${COURSES.map(
-    (
-      c,
-    ) => `<section class="st"><div class="r sp"><h2>${c.t}</h2><span class="m">${c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length} / ${c.l.length}</span></div><p>${c.about}</p><details class="less" ${next?.c === c ? "open" : ""}><summary>Les ${c.l.length} leçons</summary>
-    <ol>${c.l
-      .map((l) => {
-        const key = c.id + "." + l.id,
-          state = lessonState(key);
-        return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><span>${l.t}</span><small>${state}</small></button></li>`;
-      })
-      .join(
-        "",
-      )}</ol></details><p class="m">${c.from}, réécrit en français avec d'autres mots et d'autres exemples.</p></section>`,
-  ).join("")}</div>`;
+  <div class="shelf">${COURSES.map((c) => courseCard(c)).join("")}</div></div>`;
+}
+function courseCard(c) {
+  const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length,
+    row = (l) => {
+      const key = c.id + "." + l.id,
+        state = lessonState(key);
+      return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><span>${l.t}</span><small>${state}</small></button></li>`;
+    };
+  return `<section class="course" style="--c:${c.c}"><header><div class="r sp"><h2>${c.t}</h2><b>${known} / ${c.l.length}</b></div><p>${c.about}</p><span class="tr full"><i style="width:${(known / c.l.length) * 100}%"></i></span></header><div><details class="less"><summary>Les ${c.l.length} leçons</summary><ol>${c.l.map(row).join("")}</ol></details><p class="m">${c.from}, réécrit avec d'autres mots et d'autres exemples.</p></div></section>`;
 }
 function lessonV() {
   const { c, l } = findLesson(LE.key),
     n = c.l.indexOf(l) + 1,
     top = `<div class="r sp"><button class="b" data-a="crquit">Tous les cours</button><span class="m">${c.t}, ${n} / ${c.l.length}</span></div>`;
-  return `<div class="st lesson">${top}<h1>${l.t}</h1>${{ read: readV, demo: demoV, ex: exerciseV, end: lessonEndV }[LE.ph](l)}</div>`;
+  return `<div class="st lesson">${top}<h1>${l.t}</h1>${{ read: readV, demo: demoV, ex: exerciseV, end: lessonEndV, speed: speedV }[LE.ph](l)}</div>`;
 }
 function readV(l) {
   const u = lessonUnit(LE.key),
     count = seriesLength(l);
   return `<article class="read">${l.read}</article>${u ? `<p class="m">Leçon acquise. Prochaine révision ${dayLabel(u[1] - today())}${u[3] ? `, meilleur temps ${sec(u[3])}` : ""}.</p>` : ""}
-  <div class="r">${l.run ? '<button class="b" data-a="crdemo">Exemple pas à pas</button>' : ""}<button class="b p" data-a="crex">${l.exam ? "Passer l'examen" : `Les ${count} questions`}</button>${l.go ? `<button class="b" data-a="${l.go[1]}">${l.go[0]}</button>` : ""}</div>`;
+  <div class="r">${l.run ? '<button class="b" data-a="crdemo">Exemple pas à pas</button>' : ""}${l.speed ? '<button class="b" data-a="crspeed">Test de lecture</button>' : ""}<button class="b p" data-a="crex">${l.exam ? "Passer l'examen" : `Les ${count} questions`}</button>${l.go ? `<button class="b" data-a="${l.go[1]}">${l.go[0]}</button>` : ""}</div>`;
 }
 function demoV(l) {
   const { q, at } = LE,
@@ -164,6 +190,64 @@ function lessonEndV(l) {
     u = lessonUnit(LE.key);
   return `<div class="box st"><div class="big">${LE.ok}<span style="font-size:.45em"> / ${LE.len}</span></div><p>${won ? `Leçon acquise en ${LE.t > 99 ? Math.round(LE.t / 60) + " min" : sec(LE.t)}. Elle revient ${dayLabel(u[1] - today())}.` : `Il faut ${Math.ceil(PASS * LE.len)} bonnes réponses. Relis la règle, suis un exemple, puis recommence.`}</p>
   <div class="r">${won && next ? `<button class="b p" data-a="cropen:${c.id}.${next.id}">Suivante : ${next.t}</button>` : ""}<button class="b ${won ? "" : "p"}" data-a="crex">Refaire la série</button><button class="b" data-a="crread">Relire la leçon</button>${won && l.go ? `<button class="b" data-a="${l.go[1]}">${l.go[0]}</button>` : ""}</div></div>`;
+}
+
+/* ---------- test de lecture ---------- */
+// Récits de la Bible : [rang du livre, nombre de chapitres utilisés].
+const READING = [
+  [7, 4],
+  [31, 4],
+  [40, 16],
+  [43, 28],
+];
+const READING_VERSES = 12;
+async function readingTest() {
+  const [b, chapters] = pick(READING),
+    ch = rnd(chapters),
+    total = BIBLE[b][2][ch],
+    from = 1 + rnd(Math.max(1, total - READING_VERSES)),
+    keys = range(Math.min(READING_VERSES, total)).map((i) => `${ch + 1}.${from + i}`),
+    text = await Promise.all(keys.map((k) => textOf("b" + b, k)));
+  // Trois phrases à trou : un mot long caché, trois autres mots du même passage pour hésiter.
+  const words = [...new Set(text.join(" ").match(/[\p{L}]{6,}/gu))],
+    holes = shuf(text.filter((t) => /[\p{L}]{6,}/u.test(t)))
+      .slice(0, 3)
+      .map((t) => {
+        const good = pick(t.match(/[\p{L}]{6,}/gu));
+        return {
+          t: t.replace(good, "……"),
+          good,
+          choices: shuf([
+            good,
+            ...others(
+              words.filter((w) => !t.includes(w)),
+              good,
+            ),
+          ]),
+        };
+      });
+  return {
+    ref: `${BIBLE[b][0]} ${ch + 1}`,
+    text: text.join(" "),
+    count: text.join(" ").split(/\s+/).length,
+    holes,
+  };
+}
+function speedV() {
+  const s = LE.s;
+  if (LE.at === "error")
+    return '<p>Le texte n\'a pas pu se charger.</p><div class="r"><button class="b p" data-a="crspeed">Réessayer</button><button class="b" data-a="crread">Relire la leçon</button></div>';
+  if (!s) return "<p>Je choisis un passage…</p>";
+  if (LE.at === "ready")
+    return `<div class="box st"><p>Un passage de ${s.ref}, ${s.count} mots. Lis pour comprendre, une seule fois, puis appuie sur « J'ai fini ». Trois questions suivent.</p><div><button class="b p" data-a="crgo">Commencer à lire</button></div></div>`;
+  if (LE.at === "text")
+    return `<div class="box st"><p class="speed">${esc(s.text)}</p><div><button class="b p" data-a="crfin">J'ai fini</button></div></div>`;
+  if (LE.n < s.holes.length) {
+    const h = s.holes[LE.n];
+    return `<p class="m">Question ${LE.n + 1} sur ${s.holes.length}</p><div class="box st"><p class="speed">${esc(h.t)}</p><div class="r">${h.choices.map((w, i) => `<button class="b" data-a="crhole:${i}">${esc(w)}</button>`).join("")}</div></div>`;
+  }
+  const best = S.pref.v.wpm;
+  return `<div class="box st"><div class="big">${LE.wpm}</div><p>mots par minute, ${LE.ok} réponse${LE.ok > 1 ? "s" : ""} juste${LE.ok > 1 ? "s" : ""} sur ${s.holes.length}. ${LE.ok === s.holes.length ? "Texte compris : essaie un peu plus vite." : LE.ok === 2 ? "Garde cette vitesse." : "Ralentis : la vitesse ne compte que si tu comprends."}</p>${best ? `<p class="m">Meilleure vitesse avec le texte compris : ${best}.</p>` : ""}<div class="r"><button class="b p" data-a="crspeed">Autre passage</button><button class="b" data-a="crread">Relire la leçon</button></div></div>`;
 }
 
 /* ---------- déroulement ---------- */
@@ -261,6 +345,32 @@ Object.assign(act, {
     LE.n++;
     if (LE.n >= LE.len) finishSeries();
     else askNext();
+  },
+  async crspeed() {
+    showLesson({ ph: "speed", at: "", s: null, n: 0, ok: 0 });
+    const asked = LE;
+    try {
+      const s = await readingTest();
+      if (LE === asked) showLesson({ s, at: "ready" });
+    } catch {
+      if (LE === asked) showLesson({ at: "error" });
+    }
+  },
+  crgo() {
+    showLesson({ at: "text", t0: Date.now() });
+  },
+  crfin() {
+    showLesson({ at: "holes", wpm: Math.round(LE.s.count / ((Date.now() - LE.t0) / 60000)) });
+  },
+  crhole(i) {
+    const h = LE.s.holes[LE.n];
+    LE.ok += +(h.choices[+i] === h.good);
+    LE.n++;
+    if (LE.n === LE.s.holes.length) {
+      logPractice("lec", LE.ok, LE.n);
+      if (LE.ok === LE.n && LE.wpm > (S.pref.v.wpm || 0)) save("pref", { ...S.pref.v, wpm: LE.wpm });
+    }
+    render();
   },
   goBible() {
     location.hash = "bible";

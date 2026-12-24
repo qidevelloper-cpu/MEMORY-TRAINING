@@ -1,0 +1,46 @@
+/* L'adresse github.io est partagée avec les autres sites du compte : ne toucher qu'aux caches « palais- ». */
+/* Service worker : garde l'appli sur le téléphone. Les deux empreintes sont écrites par tools/version.py. */
+const PAGES = "palais-pages-76740a9c8f";
+const DONNEES = "palais-donnees-2f00c653a2";
+const FICHIERS = ["app.js", "atelier.js", "championnat.js", "cours-memoire.js", "cours-pratique.js", "cours-trachtenberg.js", "cours.js", "demarrage.js", "donnees-bible.js", "donnees.js", "icones/icone-180.png", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-pleine-512.png", "index.html", "installation.js", "longue-duree.js", "manifest.json", "polices/caveat-brush.woff2", "polices/poppins-500.woff2", "polices/poppins-700.woff2", "polices/poppins-800.woff2", "programme.js", "style.css"];
+self.addEventListener("install", (e) => {
+  // Tous les fichiers d'une version arrivent ensemble : jamais un mélange d'ancien et de nouveau.
+  e.waitUntil(
+    caches.open(PAGES).then((c) => c.addAll(FICHIERS.map((f) => new Request(f, { cache: "reload" })))),
+  );
+});
+self.addEventListener("message", (e) => {
+  if (e.data === "prendre-la-main") self.skipWaiting();
+});
+self.addEventListener("activate", (e) => {
+  const garder = [PAGES, DONNEES];
+  e.waitUntil(
+    caches
+      .keys()
+      .then((noms) =>
+        Promise.all(
+          noms.filter((n) => /^palais-/.test(n) && !garder.includes(n)).map((n) => caches.delete(n)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+async function lourd(requete) {
+  const c = await caches.open(DONNEES),
+    deja = await c.match(requete, { ignoreSearch: true });
+  if (deja) return deja;
+  const r = await fetch(requete);
+  if (r.ok) await c.put(requete, r.clone()).catch(() => {}); // mémoire pleine : l'appli marche quand même
+  return r;
+}
+self.addEventListener("fetch", (e) => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin) return;
+  if (/\.webp$|\/bible\//.test(u.pathname)) return e.respondWith(lourd(e.request));
+  e.respondWith(
+    caches
+      .open(PAGES)
+      .then((c) => c.match(e.request.mode === "navigate" ? "index.html" : e.request, { ignoreSearch: true }))
+      .then((r) => r || fetch(e.request)),
+  );
+});
