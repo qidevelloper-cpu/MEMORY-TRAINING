@@ -38,6 +38,7 @@ const PRACTICE = {
   app: "Apprentissage",
   cc: "Concentration",
   cal: "Calcul rapide",
+  cou: "Leçon",
 };
 function logEntry(o) {
   S.log.push({ i: Date.now().toString(36) + rnd(1e6).toString(36), h: Date.now(), j: day(), ...o });
@@ -76,7 +77,9 @@ function dayTasks({ phase, theme }) {
       a: "chset:" + theme[2],
       ok: doneToday("c_" + theme[2]),
     },
-    focus = { t: "Concentration, 3 minutes", a: "ccgo", ok: doneToday("cc") };
+    focus = { t: "Concentration, 3 minutes", a: "ccgo", ok: doneToday("cc") },
+    advice = suggestedLesson(),
+    lesson = advice ? [{ t: `Leçon : ${advice.l.t}`, a: "cropen:" + advice.key, ok: doneToday("cou") }] : [];
   const palace =
     new Date().getDay() === 3
       ? [
@@ -87,9 +90,9 @@ function dayTasks({ phase, theme }) {
           },
         ]
       : [];
-  if (phase.n === "Fondations") return [focus, table, ...short, ...palace, ...long];
-  if (phase.n === "Vitesse") return [focus, table, ...short, champ, ...palace, ...long];
-  return [focus, champ, ...short, table, ...palace, ...long];
+  if (phase.n === "Fondations") return [focus, table, ...short, ...palace, ...lesson, ...long];
+  if (phase.n === "Vitesse") return [focus, table, ...short, champ, ...palace, ...lesson, ...long];
+  return [focus, champ, ...short, table, ...palace, ...lesson, ...long];
 }
 function programmeV() {
   const p = programme();
@@ -113,7 +116,8 @@ function readBackup(text) {
   merge("log", { k: "log", l: x.log });
   for (const k of KEYS) if (x[k]?.t && x[k].v) merge(k, { k, t: x[k].t, j: JSON.stringify(x[k].v) });
   for (const [id, d] of Object.entries(x.docs || {}))
-    if (/^(b\d{1,2}|t[a-z0-9]+)$/.test(id) && d?.v) merge(id, { k: "doc", t: d.t, j: JSON.stringify(d.v) });
+    if (/^(b\d{1,2}|t[a-z0-9]+|cours)$/.test(id) && d?.v)
+      merge(id, { k: "doc", t: d.t, j: JSON.stringify(d.v) });
   remote = {}; // tout sera renvoyé vers ce compte
   save();
 }

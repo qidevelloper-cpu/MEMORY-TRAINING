@@ -161,7 +161,7 @@ async function cloud() {
           push();
         }
         status();
-        if (b !== JSON.stringify(S) && !g && !C && !LS && !fl && !A.contains(document.activeElement))
+        if (b !== JSON.stringify(S) && !g && !C && !LS && !fl && !LE && !A.contains(document.activeElement))
           render();
       },
       () => {
@@ -697,7 +697,7 @@ function proV() {
  ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${entryName(e.d)}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br>${e.t ? `<span class="m">${e.t > 99 ? Math.round(e.t / 60) + " min" : sec(+e.t)}</span>` : ""}</td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}${backupV()}<p class="m" id="sync"></p></div>`;
 }
 const tv = (i) => S.tab.v[i]?.w ?? T0[i];
-const VI = { seance: 1, bible: 1, championnat: 1, duel: 1, progres: 1, atelier: 1 },
+const VI = { seance: 1, cours: 1, bible: 1, championnat: 1, duel: 1, progres: 1, atelier: 1 },
   view = () => (VI[location.hash.slice(1)] ? location.hash.slice(1) : "seance");
 function render() {
   if (g) return draw();
@@ -721,7 +721,7 @@ function render() {
     ? `${programmeV()}<div class="opt" style="margin-top:36px"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public.</p></details>`
     : setup
       ? setV()
-      : { bible: longV, championnat: champV, duel: duelV, progres: proV, atelier: atV }[v]();
+      : { cours: coursesV, bible: longV, championnat: champV, duel: duelV, progres: proV, atelier: atV }[v]();
   noOrphans(A);
   status();
 }

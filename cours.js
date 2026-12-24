@@ -1,0 +1,283 @@
+/* Rubrique Cours : lire une leçon, suivre un exemple pas à pas, réussir la série, puis la revoir plus tard.
+   Progression dans S.docs.cours.u["cours.leçon"] = [étape, jour dû, dernier jour, meilleur temps en s]. */
+const COURSES = [
+  {
+    id: "tr",
+    t: "Méthode Trachtenberg",
+    about:
+      "Multiplier, additionner, diviser et trouver des racines presque sans tables, de tête. La méthode entière.",
+    from: "D'après The Trachtenberg Speed System",
+    l: TRACHTENBERG,
+  },
+  {
+    id: "art",
+    t: "L'art de la mémoire",
+    about: "Images, palais, noms, textes, discours et cours. La base de tout le reste.",
+    from: "D'après les livres de Dominic O'Brien, La Clé de votre mémoire et le manuel USM",
+    l: ART_MEMOIRE,
+  },
+  {
+    id: "ch",
+    t: "Chiffres et cartes",
+    about: "Le code des sons, cent images, personnages et actions, paquets de cartes et binaires.",
+    from: "D'après Dominic O'Brien et La Clé de votre mémoire",
+    l: CHIFFRES_CARTES,
+  },
+  {
+    id: "lt",
+    t: "Retenir longtemps",
+    about: "Révisions, séances, concentration et sommeil. Ce qui fait tenir toute la Bible.",
+    from: "D'après Quantum Memory Power, La Clé de votre mémoire et le manuel USM",
+    l: LONG_TERME,
+  },
+  {
+    id: "cp",
+    t: "Devenir champion",
+    about: "Épreuves, tactique, semaine type et chemin jusqu'à une compétition internationale.",
+    from: "D'après l'expérience de champion de Dominic O'Brien",
+    l: CHAMPION,
+  },
+];
+const PASS = 0.8, // part de bonnes réponses pour acquérir une leçon
+  SERIES = 10,
+  MASTERED = 3; // étape de révision à partir de laquelle une leçon est maîtrisée
+const allLessons = COURSES.flatMap((c) => c.l.map((l) => ({ c, l, key: c.id + "." + l.id })));
+const findLesson = (key) => allLessons.find((x) => x.key === key);
+const lessonUnit = (key) => unitsOf("cours")[key];
+const lessonsDue = () => allLessons.filter((x) => lessonUnit(x.key)?.[1] <= today());
+const nextLesson = (c) => c.l.find((l) => !lessonUnit(c.id + "." + l.id));
+/* Leçon conseillée : une révision due, sinon la suite du dernier cours suivi. */
+function suggestedLesson() {
+  const due = lessonsDue()[0];
+  if (due) return due;
+  const last = COURSES.find((c) => c.id === S.pref.v.cours) || COURSES[0],
+    c = nextLesson(last) ? last : COURSES.find(nextLesson);
+  return c && findLesson(c.id + "." + nextLesson(c).id);
+}
+// Leçon ouverte : { key, ph: "read" | "demo" | "ex" | "end", … } ; null = liste des cours.
+let LE = null;
+
+/* ---------- questions ---------- */
+function quizRun([i], lesson) {
+  const [q, good, ...bad] = lesson.quiz[i];
+  return {
+    head: esc(q),
+    steps: [{ say: `Réponse : ${esc(good)}.` }],
+    ans: [good],
+    choices: shuf([good, ...bad]),
+    text: 1,
+  };
+}
+function makeQuestion(lesson, k) {
+  if (lesson.exam) {
+    const source = TRACHTENBERG.find((l) => l.id === lesson.exam[k]);
+    return source.run(source.gen(5));
+  }
+  return lesson.quiz ? quizRun([LE.order[k]], lesson) : lesson.run(lesson.gen(k), lesson);
+}
+const seriesLength = (l) => l.quiz?.length || l.exam?.length || l.n || SERIES;
+const cleanAnswer = (x) => norm(String(x)).replace(/[\s\u202f\u00a0]/g, "");
+const isRight = (q, given) => q.ans.every((a, i) => cleanAnswer(a) === cleanAnswer(given[i] ?? ""));
+
+/* ---------- affichage d'un calcul ---------- */
+/* Le tableau : chiffres du haut, multiplicateur, réponse en construction. */
+function board(q, step) {
+  if (!q.d)
+    return `<div class="big calc">${q.head}</div>${step?.out ? `<p class="outn">${esc(step.out)}</p>` : ""}`;
+  const out = String(step?.out || ""),
+    width = Math.max(q.d.length, out.length),
+    cell = (x, c = "") => `<i class="${c}">${x}</i>`,
+    top = range(width).map((i) => {
+      const j = i - (width - q.d.length);
+      return cell(q.d[j] ?? "", step?.on?.includes(j) ? "on" : step?.by?.includes(j) ? "by" : "");
+    }),
+    low = range(width).map((i) => cell(out[i - (width - out.length)] ?? ""));
+  return `<div class="board"><div>${top.join("")}</div><div class="mul">×${q.m.map((x, i) => cell(x, step?.mon?.includes(i) ? "on" : "")).join("")}</div><div class="low">${low.join("")}</div></div>`;
+}
+const stepList = (steps) => `<ol class="way">${steps.map((s) => `<li>${s.say}</li>`).join("")}</ol>`;
+
+/* ---------- pages ---------- */
+function lessonState(key) {
+  const u = lessonUnit(key);
+  if (!u) return "";
+  if (u[1] <= today()) return "À revoir";
+  return u[0] >= MASTERED ? "Maîtrisée" : "Acquise";
+}
+function coursesV() {
+  if (LE) return lessonV();
+  const next = suggestedLesson(),
+    done = allLessons.filter((x) => lessonUnit(x.key)).length;
+  return `<div class="st" style="gap:36px"><div class="st"><h1>Cours</h1><p>${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}. Lis, suis l'exemple, puis réussis huit réponses sur dix. Chaque leçon revient ensuite d'elle-même, pour ne plus la perdre.</p>
+  ${next ? `<div><button class="b p" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div>` : "<p>Tout est à jour.</p>"}</div>
+  ${COURSES.map(
+    (
+      c,
+    ) => `<section class="st"><div class="r sp"><h2>${c.t}</h2><span class="m">${c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length} / ${c.l.length}</span></div><p>${c.about}</p><details class="less" ${next?.c === c ? "open" : ""}><summary>Les ${c.l.length} leçons</summary>
+    <ol>${c.l
+      .map((l) => {
+        const key = c.id + "." + l.id,
+          state = lessonState(key);
+        return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><span>${l.t}</span><small>${state}</small></button></li>`;
+      })
+      .join(
+        "",
+      )}</ol></details><p class="m">${c.from}, réécrit en français avec d'autres mots et d'autres exemples.</p></section>`,
+  ).join("")}</div>`;
+}
+function lessonV() {
+  const { c, l } = findLesson(LE.key),
+    n = c.l.indexOf(l) + 1,
+    top = `<div class="r sp"><button class="b" data-a="crquit">Tous les cours</button><span class="m">${c.t}, ${n} / ${c.l.length}</span></div>`;
+  return `<div class="st lesson">${top}<h1>${l.t}</h1>${{ read: readV, demo: demoV, ex: exerciseV, end: lessonEndV }[LE.ph](l)}</div>`;
+}
+function readV(l) {
+  const u = lessonUnit(LE.key),
+    count = seriesLength(l);
+  return `<article class="read">${l.read}</article>${u ? `<p class="m">Leçon acquise. Prochaine révision ${dayLabel(u[1] - today())}${u[3] ? `, meilleur temps ${sec(u[3])}` : ""}.</p>` : ""}
+  <div class="r">${l.run ? '<button class="b" data-a="crdemo">Exemple pas à pas</button>' : ""}<button class="b p" data-a="crex">${l.exam ? "Passer l'examen" : `Les ${count} questions`}</button>${l.go ? `<button class="b" data-a="${l.go[1]}">${l.go[0]}</button>` : ""}</div>`;
+}
+function demoV(l) {
+  const { q, at } = LE,
+    step = q.steps[at - 1],
+    end = at === q.steps.length;
+  return `<div class="box st">${board(q, step)}<div aria-live="polite">${at ? stepList(q.steps.slice(0, at)) : "<p>Cherche d'abord la première étape de tête, puis vérifie.</p>"}</div>
+  ${end ? `<p><b>Réponse : ${q.ans.map((a, i) => (q.lab?.[i] ? q.lab[i].toLowerCase() + " " : "") + (typeof a === "number" ? fmt(a) : esc(a))).join(", ")}.</b></p>` : ""}
+  <div class="r">${end ? '<button class="b p" data-a="crdemo">Autre exemple</button>' : '<button class="b p" data-a="crstep">Étape suivante</button>'}<button class="b" data-a="crback" ${at ? "" : "disabled"}>Étape d'avant</button></div></div>
+  ${l.free ? `<div class="box st"><h3>Avec tes nombres</h3><div class="r">${l.free.map(([name, size], i) => `<label class="free">${name}<input type="text" id="crf${i}" inputmode="numeric" autocomplete="off" maxlength="${size}"></label>`).join("")}<button class="b" data-a="crfree">Montrer les étapes</button></div><p class="m" id="crmsg" role="status"></p></div>` : ""}
+  <div class="r"><button class="b" data-a="crread">Relire la leçon</button><button class="b p" data-a="crex">Les questions</button></div>`;
+}
+function exerciseV() {
+  const { q, n, len, given } = LE,
+    right = given && isRight(q, given);
+  const form = q.choices
+    ? `<div class="r">${q.choices.map((c, i) => `<button class="b" data-a="crpick:${i}">${esc(c)}</button>`).join("")}</div>`
+    : `<div class="r">${q.ans.map((_, i) => `<label class="free">${q.lab?.[i] || "Réponse"}<input type="text" id="cra${i}" ${q.text ? "" : 'inputmode="numeric"'} autocomplete="off" autocapitalize="off"></label>`).join("")}<button class="b p" data-a="crok">Valider</button></div>`;
+  const reply = given
+    ? `<div class="st" role="status"><p><b>${right ? "Juste." : `Pas encore. Réponse : ${q.ans.map((a, i) => (q.lab?.[i] ? q.lab[i].toLowerCase() + " " : "") + (typeof a === "number" ? fmt(a) : esc(a))).join(", ")}.`}</b></p>${right ? "" : stepList(q.steps)}<div><button class="b p" data-a="crnext">${n + 1 === len ? "Voir le résultat" : "Question suivante"}</button></div></div>`
+    : form;
+  return `<p class="m">Question ${n + 1} sur ${len}, ${LE.ok} juste${LE.ok > 1 ? "s" : ""}</p><div class="box st"><div class="big calc ${q.choices && q.text ? "ask" : ""}">${q.head}</div>${reply}</div><div><button class="b" data-a="crread">Relire la leçon</button></div>`;
+}
+function lessonEndV(l) {
+  const { c } = findLesson(LE.key),
+    won = LE.ok / LE.len >= PASS,
+    next = c.l[c.l.indexOf(l) + 1],
+    u = lessonUnit(LE.key);
+  return `<div class="box st"><div class="big">${LE.ok}<span style="font-size:.45em"> / ${LE.len}</span></div><p>${won ? `Leçon acquise en ${LE.t > 99 ? Math.round(LE.t / 60) + " min" : sec(LE.t)}. Elle revient ${dayLabel(u[1] - today())}.` : `Il faut ${Math.ceil(PASS * LE.len)} bonnes réponses. Relis la règle, suis un exemple, puis recommence.`}</p>
+  <div class="r">${won && next ? `<button class="b p" data-a="cropen:${c.id}.${next.id}">Suivante : ${next.t}</button>` : ""}<button class="b ${won ? "" : "p"}" data-a="crex">Refaire la série</button><button class="b" data-a="crread">Relire la leçon</button>${won && l.go ? `<button class="b" data-a="${l.go[1]}">${l.go[0]}</button>` : ""}</div></div>`;
+}
+
+/* ---------- déroulement ---------- */
+function showLesson(patch) {
+  LE = { ...LE, ...patch };
+  render();
+  scrollTo(0, 0);
+}
+function answer(given) {
+  if (LE.given) return;
+  LE.given = given;
+  LE.ok += +isRight(LE.q, given);
+  render();
+  $('[data-a="crnext"]')?.focus({ preventScroll: true });
+}
+function askNext() {
+  const { l } = findLesson(LE.key);
+  LE.q = makeQuestion(l, LE.n);
+  LE.given = null;
+  render();
+  $("#cra0")?.focus({ preventScroll: true });
+}
+function finishSeries() {
+  const spent = (Date.now() - LE.t0) / 1000,
+    old = lessonUnit(LE.key),
+    won = LE.ok / LE.len >= PASS;
+  logPractice("cou", LE.ok, LE.len);
+  if (won || old) {
+    // Refaire une leçon avant la date prévue ne repousse pas sa révision.
+    const early = old && old[1] > today(),
+      unit = !old ? newUnit() : early && won ? old.slice(0, 3) : graded(old, won ? 2 : 0),
+      best = won ? Math.min(old?.[3] || Infinity, spent) : old?.[3] || 0;
+    setUnit("cours", LE.key, [...unit, Math.round(best)]);
+  }
+  showLesson({ ph: "end", t: spent });
+}
+/* Nombres choisis par l'utilisateur : même calcul, étapes montrées. */
+function freeExample() {
+  const { l } = findLesson(LE.key),
+    v = l.free.map((_, i) => +$("#crf" + i).value.replace(/\D/g, "")),
+    size = l.free.map(([, s]) => s),
+    msg = (t) => ($("#crmsg").textContent = t);
+  if (v.some((x) => !x)) return msg("Écris un nombre plus grand que zéro dans chaque case.");
+  if (v.some((x, i) => String(x).length > size[i])) return msg("Un des nombres est trop long.");
+  if (l.id.startsWith("div")) {
+    if (v[0] < v[1]) return msg("Le dividende doit être plus grand que le diviseur.");
+    if (l.id !== "divsimple" && String(v[1]).length !== size[1])
+      return msg(`Le diviseur doit avoir ${size[1]} chiffres.`);
+  }
+  showLesson({ q: l.run(v, l), at: 0 });
+}
+Object.assign(act, {
+  cropen(key) {
+    if (view() !== "cours") location.hash = "cours";
+    save("pref", { ...S.pref.v, cours: key.split(".")[0] });
+    LE = null;
+    showLesson({ key, ph: "read" });
+  },
+  crquit() {
+    LE = null;
+    render();
+    scrollTo(0, 0);
+  },
+  crread() {
+    showLesson({ ph: "read" });
+  },
+  crdemo() {
+    const { l } = findLesson(LE.key);
+    showLesson({ ph: "demo", at: 0, q: l.run(l.gen(4), l) });
+  },
+  crstep() {
+    LE.at++;
+    render();
+  },
+  crback() {
+    LE.at = Math.max(0, LE.at - 1);
+    render();
+  },
+  crfree: freeExample,
+  crex() {
+    const { l } = findLesson(LE.key),
+      len = seriesLength(l);
+    LE = { key: LE.key, ph: "ex", n: 0, ok: 0, len, t0: Date.now(), order: shuf(range(len)) };
+    askNext();
+    scrollTo(0, 0);
+  },
+  crpick(i) {
+    answer([LE.q.choices[+i]]);
+  },
+  crok() {
+    const given = LE.q.ans.map((_, i) => $("#cra" + i).value.trim());
+    if (given.every(Boolean)) answer(given);
+  },
+  crnext() {
+    LE.n++;
+    if (LE.n >= LE.len) finishSeries();
+    else askNext();
+  },
+  goBible() {
+    location.hash = "bible";
+  },
+  goChamp() {
+    location.hash = "championnat";
+  },
+  goDuel() {
+    location.hash = "duel";
+  },
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || !/^cr[af]\d$/.test(e.target.id)) return;
+  e.preventDefault(); // sinon la même touche appuierait aussi sur le bouton qui prend la main
+  const [, kind, i] = e.target.id.match(/(cr.)(\d)/),
+    after = $("#" + kind + (+i + 1));
+  if (after && !after.value) after.focus();
+  else if (kind === "cra") act.crok();
+  else act.crfree();
+});

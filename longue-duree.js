@@ -26,7 +26,7 @@ function graded(unit, grade) {
 }
 
 /* ---------- ce qui est appris ---------- */
-// Documents : "b43" = un livre de la Bible ; "t…" = un texte personnel.
+// Documents : "b43" = un livre de la Bible ; "t…" = un texte personnel ; "cours" = les leçons (cours.js).
 const unitsOf = (id) => S.docs[id]?.v.u || {};
 const saveDoc = (id, v) => {
   S.docs = { ...S.docs, [id]: { t: later(S.docs[id]), v } };
@@ -43,7 +43,7 @@ const byKey = (a, b) => {
 function dueList(limit = today()) {
   const out = [];
   for (const [id, d] of Object.entries(S.docs)) {
-    if (d.v.x) continue;
+    if (d.v.x || id === "cours") continue;
     for (const key of Object.keys(unitsOf(id)).sort(byKey))
       if (unitsOf(id)[key][1] <= limit) out.push({ id, key });
   }
@@ -53,10 +53,12 @@ const learnedCount = (id) => Object.keys(unitsOf(id)).length;
 const bibleTotal = BIBLE.reduce((a, b) => a + b[2].reduce((x, y) => x + y, 0), 0);
 const bibleLearned = () => BIBLE.reduce((a, _, i) => a + learnedCount("b" + i), 0);
 const newToday = () =>
-  Object.keys(S.docs).reduce(
-    (a, id) => a + Object.values(unitsOf(id)).filter((u) => u[0] === 0 && u[2] === today()).length,
-    0,
-  );
+  Object.keys(S.docs)
+    .filter((id) => id !== "cours")
+    .reduce(
+      (a, id) => a + Object.values(unitsOf(id)).filter((u) => u[0] === 0 && u[2] === today()).length,
+      0,
+    );
 
 /* ---------- textes ---------- */
 const packs = {};

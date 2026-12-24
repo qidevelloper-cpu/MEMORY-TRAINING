@@ -80,7 +80,7 @@ def controler_code(racine, r):
             continue
         lignes = (racine / f).read_text(encoding="utf-8").split("\n")
         controler_noms(f, lignes, vus, r)
-        if not f.startswith("donnees"):
+        if not f.startswith(("donnees", "cours-")):  # listes de mots et leçons : du texte, pas du code
             controler_style(f, lignes, r)
     if scripts and scripts[-1] != "demarrage.js":
         r.note("BLOQUANT", "index.html", "demarrage.js doit être chargé en dernier")

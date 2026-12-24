@@ -1,4 +1,4 @@
-/* Atelier : palais, table 00–99 (image, personnage, action), cartes, concentration, calcul rapide. */
+/* Atelier : palais, table 00–99 (image, personnage, action), cartes, concentration. */
 const DOMINIC = "OABCDESGHN"; // lettres du système Dominic : 0 = O, 1 = A … 6 = S, 7 = G, 8 = H, 9 = N
 const initials = (i) => DOMINIC[Math.floor(i / 10)] + DOMINIC[i % 10];
 /* Les cartes réutilisent la table : pique 1, cœur 2, trèfle 3, carreau 4, puis la valeur (10 = 0).
@@ -25,8 +25,7 @@ const peopled = () => range(100).filter((i) => person(i) && action(i));
 let fl = null, // exercice en cours
   shT = false, // table visible
   tens = 0, // dizaine affichée
-  cc = null, // compte à rebours de concentration
-  cal = null; // calcul rapide
+  cc = null; // compte à rebours de concentration
 const drillMode = () => S.pref.v.drill || "img";
 /* Les nombres ratés ou lents reviennent plus souvent. */
 function weighted(ids) {
@@ -75,36 +74,6 @@ function tableV() {
     .join(
       "",
     )}</div><p class="m">Colonnes : image, personnage, action. Les deux lettres sont les initiales du système Dominic, pour t'aider à trouver un personnage (14 = A D). Prends des gens que tu connais ou admires : famille, amis, artistes, sportifs.</p><div>${rows.join("")}</div>`;
-}
-/* ---------- calcul rapide (méthode Trachtenberg) ---------- */
-const RULES = {
-  11: "Écris chaque chiffre plus son voisin de droite. Le dernier s'écrit tel quel, le premier aussi, avec la retenue. 423 × 11 : 3, 2+3, 4+2, 4 = 4653.",
-  12: "Double chaque chiffre et ajoute son voisin de droite. 413 × 12 : 6, 2+3, 8+1, 4 = 4956.",
-  5: "Prends la moitié du voisin de droite (sans la virgule), plus 5 si le chiffre est impair. 426 × 5 : 0, 3, 1, 2 = 2130.",
-  6: "Chaque chiffre plus la moitié de son voisin, plus 5 si le chiffre est impair. 246 × 6 : 6, 4+3, 2+2, 1 = 1476.",
-  7: "Double chaque chiffre, ajoute la moitié du voisin, plus 5 s'il est impair. 242 × 7 : 4, 8+1 = 9, 4+2 = 6, 1 = 1694.",
-  9: "Ôte le dernier chiffre de 10, les autres de 9 en ajoutant le voisin, puis ôte 1 au premier. 213 × 9 : 7, 8+3 = 11, 7+1+1 = 9, 2−1 = 1 = 1917.",
-};
-const CALC_LENGTH = 10;
-function newCalc(m) {
-  const digits = 3 + Math.floor((cal?.ok || 0) / 4);
-  cal = {
-    m,
-    x: 10 ** (digits - 1) + rnd(9 * 10 ** (digits - 1)),
-    ok: cal?.ok || 0,
-    n: cal?.n || 0,
-    t0: cal?.t0 || Date.now(),
-    msg: cal?.msg || "",
-  };
-}
-function calcV() {
-  if (!cal)
-    return `<div class="seg">${Object.keys(RULES)
-      .map((m) => `<button data-a="calgo:${m}">× ${m}</button>`)
-      .join("")}</div>`;
-  if (cal.n >= CALC_LENGTH)
-    return `<div class="box st"><div class="big">${cal.ok}<span style="font-size:.45em"> / ${CALC_LENGTH}</span></div><p>en ${Math.round(cal.t / 1000)} secondes. ${cal.msg}</p><div class="r"><button class="b p" data-a="calgo:${cal.m}">Recommencer</button><button class="b" data-a="calx">Fermer</button></div></div>`;
-  return `<div class="box st"><p>${RULES[cal.m]}</p><p class="m">${cal.n + 1} / ${CALC_LENGTH}. ${cal.msg}</p><div class="big">${cal.x} × ${cal.m}</div><div class="r"><input type="text" id="calr" inputmode="numeric" autocomplete="off" aria-label="Résultat" style="max-width:220px"><button class="b p" data-a="calok">Valider</button><button class="b" data-a="calx">Arrêter</button></div></div>`;
 }
 /* ---------- concentration ---------- */
 const COUNT_FROM = 50,
@@ -156,7 +125,7 @@ function atV() {
  ${shT && !fl ? tableV() : ""}
  <details class="box"><summary>Les cartes avec la même table</summary><p>Pique = 1, cœur = 2, trèfle = 3, carreau = 4, puis la valeur ; le 10 compte 0. As de pique = 11, 7 de cœur = 27. Valets, dames et rois : pique 51 à 53, cœur 54 à 56, trèfle 57 à 59, carreau 60 à 62.</p></details></section>
  <section class="st"><h2>Concentration</h2><p>Trois minutes de compte à rebours de ${COUNT_FROM} à 1, avant de t'entraîner. Une chose à la fois, téléphone en silencieux.</p><div><button class="b p" data-a="ccgo">Commencer</button></div></section>
- <section class="st"><h2>Calcul rapide</h2><p>La méthode Trachtenberg multiplie sans tables, de droite à gauche. Elle n'augmente pas ta mémoire, mais elle t'habitue à manier vite les chiffres. Le « voisin » est le chiffre juste à droite.</p>${calcV()}</section></div>`;
+ <section class="st"><h2>Calcul rapide</h2><p>La méthode Trachtenberg a maintenant son cours complet, avec exemples pas à pas et exercices.</p><div><a class="b" href="#cours">Aller aux cours</a></div></section></div>`;
 }
 Object.assign(act, {
   tens(d) {
@@ -213,31 +182,6 @@ Object.assign(act, {
     clearInterval(ccTimer);
     render();
   },
-  calgo(m) {
-    cal = null;
-    newCalc(+m);
-    render();
-    $("#calr").focus();
-  },
-  calok() {
-    const v = $("#calr").value.replace(/\D/g, ""),
-      right = cal.x * cal.m;
-    if (!v) return;
-    const ok = +v === right;
-    cal.ok += +ok;
-    cal.n++;
-    cal.msg = ok ? "Juste." : `Non : ${cal.x} × ${cal.m} = ${right}.`;
-    if (cal.n >= CALC_LENGTH) {
-      cal.t = Date.now() - cal.t0;
-      logPractice("cal", cal.ok, cal.n);
-    } else newCalc(cal.m);
-    render();
-    $("#calr")?.focus();
-  },
-  calx() {
-    cal = null;
-    render();
-  },
 });
 document.addEventListener("input", (e) => {
   const x = e.target.dataset.pa;
@@ -246,8 +190,7 @@ document.addEventListener("input", (e) => {
   save("tab", { ...S.tab.v, [i]: { ...entry(i), [f]: e.target.value } });
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && e.target.id === "calr") act.calok();
-  else if (fl && !fl.o && e.key === " " && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) {
+  if (fl && !fl.o && e.key === " " && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) {
     e.preventDefault();
     act.fo();
   }

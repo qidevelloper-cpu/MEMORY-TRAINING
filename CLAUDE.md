@@ -41,7 +41,10 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `app.js` | État `S`, sauvegarde, fusion, six épreuves d'une minute (`g`), duel (`M`), progrès, `act` |
 | `longue-duree.js` | Bible, textes, π : apprentissage, révisions espacées, contrôle au mot près (`LS`) |
 | `championnat.js` | Huit épreuves au barème de compétition (`CH`, `C`) |
-| `atelier.js` | Palais, table 00–99, personnages et actions, cartes, concentration, calcul |
+| `atelier.js` | Palais, table 00–99, personnages et actions, cartes, concentration |
+| `cours-trachtenberg.js` | Leçons de la méthode Trachtenberg ; `gen` tire les nombres, `run` calcule toutes les étapes |
+| `cours-memoire.js` | Leçons de mémoire, chiffres, révision et compétition |
+| `cours.js` | Liste des cours, lecture, exemple pas à pas, questions, révision des leçons (`COURSES`, `LE`) |
 | `programme.js` | Programme de 12 semaines, tâches du jour, copie de la progression |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
 
@@ -50,7 +53,7 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 État (`localStorage`, clé `palais1`, et base `data/users/<id>/`) :
 - `log` : parties jouées `{i, h, j, d, s, n, t, l}` ; un document par mois.
 - `pref`, `pal`, `tab`, `seen` : `{t, v}`, le plus récent gagne. `tab.v[14] = {w: image, p: personnage, a: action, e: erreurs}`.
-- `docs` : `b42` (livre de la Bible, rang à partir de 0) ou `t…` (texte). `u["3.16"] = [étape, jour dû, dernier jour]`, en jours depuis 1970. Fusion passage par passage.
+- `docs` : `b42` (livre de la Bible, rang à partir de 0) ou `t…` (texte). `u["3.16"] = [étape, jour dû, dernier jour]`, en jours depuis 1970. Fusion passage par passage. `docs.cours.u["tr.x11"]` suit la même forme, avec le meilleur temps en 4e.
 
 ## Règles
 
@@ -59,6 +62,6 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Pas d'`alert`, `confirm`, ni téléchargement : bloqués dans l'artifact. Une action qui efface demande un second appui.
 - Pas de `light-dark()` ni de nouveauté CSS : vieux téléphones. Zones touchables de 44 px, textes de 14 px au moins. Vérifier à 360 et 390 px, clair et sombre.
 - Vraies photos libres seulement, tirées « le moins vu d'abord ». Voir le skill `photos-palais-de-memoire`.
-- Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt.
+- Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt. Les leçons sont écrites avec nos mots et nos exemples.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
 - Pas de promesse sans preuve : l'appli dit les vrais délais.

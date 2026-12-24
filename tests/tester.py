@@ -280,7 +280,7 @@ def bareme_de_competition(o):
 
 
 @test
-def atelier_table_cartes_et_calcul(o):
+def atelier_table_et_cartes(o):
     p = o.page(hash="#atelier")
     p.click("[data-a=tt]")
     p.click('[data-a="tens:1"]')
@@ -301,13 +301,117 @@ def atelier_table_cartes_et_calcul(o):
             p.click("[data-a=fo]")
             p.click('[data-a="fk:1"]')
         assert p.evaluate("S.log[S.log.length - 1].d + S.log[S.log.length - 1].s") == "tab20"
-    for m in (5, 6, 7, 9, 11, 12):
-        p.click(f'[data-a="calgo:{m}"]')
-        for _ in range(10):
-            p.fill("#calr", str(p.evaluate("cal.x * cal.m")))
-            p.keyboard.press("Enter")
-        assert p.evaluate("cal.ok") == 10
-        p.click("[data-a=calx]")
+
+
+@test
+def cours_chaque_calcul_est_juste(o):
+    """Les étapes affichées mènent au vrai résultat, sur des milliers de nombres."""
+    p = o.page()
+    r = p.evaluate(
+        """() => { const faux = [], vu = {};
+      const vrai = { x11:11, x12:12, x6:6, x7:7, x5:5, x9:9, x8:8, x4:4, x3:3 };
+      for (const l of allLessons.map(x => x.l).filter(l => l.gen)) { vu[l.id] = 0;
+        for (let t = 0; t < 400; t++) { const v = l.gen(t % 20), q = l.run(v, l), f = String(q.steps[q.steps.length - 1].out ?? "");
+          let bon = true;
+          const produit = vrai[l.id] ? v[0] * vrai[l.id] : /^(melange|direct|doigts)/.test(l.id) ? v[0] * v[1] : null;
+          if (produit !== null) bon = +f === produit && q.ans[0] === produit;
+          if (l.id === "addition") bon = +f === v.reduce((a, b) => a + b, 0);
+          if (/^div/.test(l.id)) bon = q.ans[0] === Math.floor(v[0] / v[1]) && q.ans[1] === v[0] % v[1] && +f === q.ans[0] && !/-\\d|−-/.test(JSON.stringify(q.steps));
+          if (/^carre/.test(l.id)) bon = +f === v[0] ** 2;
+          if (/^racine/.test(l.id)) bon = q.ans[0] ** 2 + q.ans[1] === v[0] && (q.ans[0] + 1) ** 2 > v[0];
+          if (l.id === "cube") bon = +f === q.ans[0] && q.ans[0] ** 3 === v[0];
+          if (l.id === "neuf") bon = v.length === 1 ? q.ans[0] === v[0] % 9 : (q.ans[0] === "Accepté") === (v[0] * v[1] === v[2]);
+          if (l.id === "onze") bon = v.length === 1 ? q.ans[0] === v[0] % 11 : (q.ans[0] === "Accepté") === (v[0] * v[1] === v[2]);
+          if (l.id === "colonne") { const c = v.slice(0, -2), s = c.reduce((a, b) => a + b, 0); bon = (q.ans[0] === "Accepté") === (s === 11 * v[v.length - 2] + v[v.length - 1]); }
+          if (l.id === "quotidien") bon = q.ans[0] === DAYS[new Date(Date.UTC(v[2], v[1] - 1, v[0])).getUTCDay()];
+          if (q.choices && (!q.choices.includes(q.ans[0]) || new Set(q.choices).size !== q.choices.length)) bon = false;
+          if (/NaN|undefined|null/.test(JSON.stringify([q.head, q.steps, q.ans]))) bon = false;
+          vu[l.id]++; if (!bon && faux.length < 6) faux.push([l.id, v, q.ans, f]); } }
+      return { faux, lecons: Object.keys(vu).length }; }"""
+    )
+    assert r["faux"] == [] and r["lecons"] >= 30, r
+
+
+@test
+def cours_grands_nombres_et_nombres_choisis(o):
+    p = o.page()
+    r = p.evaluate(
+        """() => { const faux = [], L = (id) => TRACHTENBERG.find(l => l.id === id);
+      for (let t = 0; t < 3000; t++) { const d2 = 10 + rnd(90), d3 = 100 + rnd(900), n = 1000 + rnd(1e9), r = 1 + rnd(9999), n2 = r * r + rnd(2 * r + 1);
+        for (const [id, d] of [["divrapide", d2], ["divrapide3", d3], ["divsimple", d3]]) { const q = L(id).run([n, d]); if (q.ans[0] !== Math.floor(n / d) || q.ans[1] !== n % d || +q.steps[q.steps.length - 1].out !== q.ans[0]) faux.push([id, n, d]); }
+        const q = L("racine3").run([n2]); if (q.ans[0] !== r || q.ans[1] !== n2 - r * r) faux.push(["racine", n2]); }
+      return faux.slice(0, 5); }"""
+    )
+    assert r == [], r
+    p.click('[href="#cours"]')
+    p.evaluate("act.cropen('tr.divrapide')")
+    p.click("[data-a=crdemo]")
+    p.fill("#crf0", "50")
+    p.fill("#crf1", "62")
+    p.click("[data-a=crfree]")
+    assert "plus grand" in p.locator("#crmsg").inner_text()
+    p.fill("#crf0", "8384")
+    p.fill("#crf1", "32")
+    p.click("[data-a=crfree]")
+    while p.locator("[data-a=crstep]").count():
+        p.click("[data-a=crstep]")
+    assert "quotient 262, reste 0" in p.locator(".lesson").inner_text()
+    o.photo(p, "division", True)
+
+
+@test
+def cours_toutes_les_lecons_se_reussissent(o):
+    p = o.page(largeur=360)
+    p.goto(o.url + "#cours")
+    o.photo(p, "cours", True)
+    cles = p.evaluate("allLessons.map(x => x.key)")
+    assert len(set(cles)) == len(cles) and len(cles) >= 55, len(cles)
+    p.evaluate("() => { window.repondre = () => { const q = LE.q; if (q.choices) act.crpick(q.choices.indexOf(q.ans[0])); else { q.ans.forEach((a, i) => $('#cra' + i).value = a); act.crok(); } }; }")
+    for cle in cles:
+        p.evaluate("(k) => act.cropen(k)", cle)
+        o.largeur_ok(p)
+        if p.locator("[data-a=crdemo]").count():
+            p.click("[data-a=crdemo]")
+            while p.locator("[data-a=crstep]").count():
+                p.evaluate("act.crstep()")
+            o.largeur_ok(p)
+            assert p.evaluate("(() => { const w = $('.way'); return w.scrollHeight <= w.clientHeight + 2; })()"), "étapes qui se chevauchent"
+            if cle in ("tr.x7", "tr.addition", "tr.doigts2", "tr.racine2", "ch.cartes"):
+                o.photo(p, "demo_" + cle, True)
+        else:
+            o.photo(p, "lecon_" + cle.replace(".", "_"), True) if cle in ("art.palais", "tr.pourquoi") else None
+        p.locator("[data-a=crex]").first.click()
+        for _ in range(p.evaluate("LE.len")):
+            o.largeur_ok(p)
+            assert p.evaluate("LE && LE.ph") == "ex", cle
+            p.evaluate("repondre()")
+            assert "Juste." in p.locator(".lesson").inner_text(), cle
+            p.evaluate("act.crnext()")
+        assert "Leçon acquise" in p.locator(".lesson").inner_text(), cle
+    assert p.evaluate("allLessons.every(x => lessonUnit(x.key)[1] === today() + 1)")
+    # Les leçons ne se mélangent pas aux versets, et reviennent le lendemain.
+    assert p.evaluate("[dueList(today() + 9).length, newToday(), lessonsDue().length]") == [0, 0, 0]
+    p.evaluate("() => { const v = Date.now; Date.now = () => v() + 864e5; act.crquit(); }")
+    assert p.evaluate("lessonsDue().length") == len(cles)
+
+
+@test
+def cours_echec_et_correction(o):
+    p = o.page(hash="#cours")
+    p.evaluate("act.cropen('tr.x11')")
+    o.photo(p, "lecon", True)
+    p.click("[data-a=crex]")
+    for i in range(10):
+        p.fill("#cra0", "1")
+        p.keyboard.press("Enter")
+        assert p.locator(".way li").count() >= 3, "la correction montre les étapes"
+        if i == 0:
+            o.photo(p, "correction")
+        p.click("[data-a=crnext]")
+    assert "Il faut 8 bonnes" in p.locator(".lesson").inner_text()
+    assert not p.evaluate("!!lessonUnit('tr.x11')")
+    # Boutons « pratiquer » : chacun mène à une action qui existe.
+    assert p.evaluate("allLessons.filter(x => x.l.go).map(x => x.l.go[1].split(':')).filter(([a, x]) => !act[a] || (a === 'play' && !D[x]) || (a === 'chset' && !CH[x]))") == []
 
 
 @test
@@ -380,7 +484,7 @@ def sauvegarde_en_ligne_simulee(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#bible", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#cours", "#bible", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

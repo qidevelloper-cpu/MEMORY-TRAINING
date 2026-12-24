@@ -13,8 +13,9 @@ const hot = self.claude?.hot,
       preload(C.load);
     }
     if (d?.LS) LS = d.LS;
+    if (d?.LE) LE = d.LE;
     render();
     cloud();
   };
-hot?.snapshot?.(() => ({ g, M, setup, LS, C: C && { ...C, bad: C.bad && [...C.bad] } }));
+hot?.snapshot?.(() => ({ g, M, setup, LS, LE, C: C && { ...C, bad: C.bad && [...C.bad] } }));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);

@@ -3,10 +3,11 @@
 Application personnelle d'entraînement à la mémorisation, en français.
 
 - **Séance** : six épreuves d'une minute dans l'esprit de Memory League, et le programme du jour.
+- **Cours** : cinq cours, 59 leçons avec exemples pas à pas et exercices, dont la méthode Trachtenberg.
 - **Longue durée** : la Bible, des textes et des nombres au mot près, avec révisions espacées.
 - **Championnat** : huit épreuves au barème de compétition.
 - **Progrès** : records, historique, transfert entre comptes.
-- **Atelier** : palais, table 00–99, personnages et actions, concentration, calcul rapide.
+- **Atelier** : palais, table 00–99, personnages et actions, concentration.
 
 ## Lancer
 

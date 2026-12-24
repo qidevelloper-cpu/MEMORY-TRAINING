@@ -10,7 +10,13 @@ Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La struct
 | D. O'Brien, *How to Develop a Perfect Memory* | Bases des trajets, listes, cartes, dates | Mots, Cartes, Dates |
 | Delourmel, *La Clé de votre mémoire* | Table phonétique française 00–99, apprise par petits groupes et vérifiée le lendemain ; sommeil et sport | Table 00–99, Programme |
 | Manuel USM | Compte à rebours de concentration, images exagérées et émotionnelles, premières révisions proches | Concentration, conseils |
-| Système Trachtenberg | Règles de multiplication rapide. C'est du calcul, pas de la mémoire | Calcul rapide |
+| Système Trachtenberg | Toute la méthode : multiplications sans tables, méthode directe, unités et dizaines, additions, contrôles par 9 et 11, divisions, carrés, racines. C'est du calcul, pas de la mémoire | Cours « Méthode Trachtenberg », 30 leçons |
+
+## Les cours
+
+Cinq cours, 59 leçons : Trachtenberg (30), L'art de la mémoire (10), Chiffres et cartes (10), Retenir longtemps (5), Devenir champion (4). Leçons réécrites en français avec nos mots et nos exemples, sans suivre le texte des livres.
+
+Pas encore traités : orthographe, capitales, itinéraires, blagues, quiz, exercices détaillés de lecture rapide.
 
 ## Écarté
 

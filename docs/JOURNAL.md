@@ -4,15 +4,24 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798137140-7162`.
+- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798138175-c384`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
 ## Idées pour la suite
 
+- Leçons restantes, voir la fin de « Les cours » dans `docs/LIVRES.md`.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-24 : cours
+
+- Daniel veut lire les leçons des livres et maîtriser toute la méthode Trachtenberg.
+- Rubrique Cours : 59 leçons à lire, exemples pas à pas, calcul avec ses propres nombres, questions corrigées étape par étape.
+- Une leçon est acquise à 80 %, puis revient à 1, 7, 30, 90, 180 et 365 jours. Une leçon par jour dans le programme.
+- L'ancien « Calcul rapide » de l'Atelier est remplacé par le cours.
+- Tests : les étapes de chaque leçon calculée sont comparées au vrai résultat sur 400 tirages.
 
 ## 2026-12-24 : livres, Bible, championnat, dépôt partagé
 
