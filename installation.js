@@ -1,11 +1,24 @@
 /* Version installable (GitHub Pages) : écran d'accueil du téléphone, hors connexion, mises à jour.
    Dans l'artifact claude.ai, rien de tout cela ne s'active. */
 const INSTALLABLE = location.hostname.endsWith(".github.io") || /[?&]sw\b/.test(location.search);
+const INSTALL_URL = "https://qidevelloper-cpu.github.io/MEMORY-TRAINING/";
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent);
 let installPrompt = null, // proposition d'Android, gardée jusqu'à l'appui sur « Installer »
   waiting = null, // nouvelle version prête
   offline = ""; // état du téléchargement complet
+/* Télécharge un fichier ; en 4G, une coupure passagère mérite un nouvel essai après une courte pause. */
+async function fetchPatiently(file, tries = 4) {
+  try {
+    const r = await fetch(file);
+    if (!r.ok) throw new Error(`${file} : ${r.status}`);
+    await r.blob();
+  } catch (e) {
+    if (tries <= 1) throw e;
+    await new Promise((ok) => setTimeout(ok, 1500));
+    return fetchPatiently(file, tries - 1);
+  }
+}
 /* Encart de l'accueil, tant que l'appli n'est pas installée. */
 function installV() {
   if (!INSTALLABLE || standalone() || S.pref.v.noinstall) return "";
@@ -18,7 +31,8 @@ function installV() {
 }
 /* Rubrique Progrès : tout garder pour les endroits sans réseau. */
 function offlineV() {
-  if (!INSTALLABLE) return "";
+  if (!INSTALLABLE)
+    return `<section class="st"><h2>Sur ton téléphone</h2><p>Ouvre ce lien sur ton téléphone pour installer l'appli et t'entraîner sans connexion. Là-bas, la progression reste sur le téléphone : copie-la d'abord avec le bouton ci-dessus, puis réunis-la dans l'appli installée.</p><div><a class="b" href="${INSTALL_URL}" target="_blank" rel="noopener">Ouvrir la page d'installation</a></div></section>`;
   return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les 16 Mo, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
 }
 function showUpdate(worker) {
@@ -80,9 +94,7 @@ Object.assign(act, {
     try {
       for (const f of files) {
         say(`Téléchargement : ${done} sur ${files.length}`);
-        const r = await fetch(f);
-        if (!r.ok) throw new Error(f);
-        await r.blob();
+        await fetchPatiently(f);
         done++;
       }
       say("Tout est sur ce téléphone.");

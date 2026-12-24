@@ -453,6 +453,8 @@ def installation_et_hors_connexion(o):
     assert p.evaluate("document.fonts.load('700 16px Poppins').then(f => f.length)") == 1
     c.set_offline(False)
     p.goto(o.url + "?sw#progres")
+    # Deux coupures passagères au milieu : le téléchargement continue tout seul.
+    p.evaluate("() => { const f = window.fetch; let n = 0; window.fetch = (x) => (/pack-14/.test(x) && n++ < 2 ? Promise.reject(new Error('coupure')) : f(x)); }")
     p.click("[data-a=offline]")
     p.wait_for_function("document.querySelector('#offmsg').textContent.includes('Tout est')", timeout=60000)
     assert p.evaluate("caches.keys().then(async k => (await (await caches.open(k.find(x => x.includes('donnees')))).keys()).length)") == 34
@@ -462,6 +464,9 @@ def installation_et_hors_connexion(o):
     # Dans l'artifact (sans « ?sw »), rien ne s'installe.
     q = o.page()
     assert q.evaluate("INSTALLABLE") is False and q.locator(".banner").count() == 0
+    q.click("a.round")
+    q.wait_for_selector('main a[href*="github.io"]')
+    assert q.locator('main a[href*="github.io"]').count() == 1
 
 
 @test
