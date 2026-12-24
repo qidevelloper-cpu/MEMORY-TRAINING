@@ -246,12 +246,14 @@ function longV() {
     first = next[0]?.key.split(".")[0],
     week = [1, 2, 3, 4, 5, 6, 7].map((d) => dueList(today() + d).length - dueList(today() + d - 1).length),
     top = Math.max(1, ...week);
-  return `<div class="st" style="gap:40px"><section class="st"><h1>${due.length ? `${due.length} à réviser aujourd'hui` : "Rien à réviser aujourd'hui"}</h1><p>Ce que tu apprends ici revient au bon moment : le lendemain, à une semaine, un mois, trois mois, six mois, puis chaque année.</p>${due.length ? '<div><button class="b p" data-a="lreview" style="font-size:18px;min-height:54px">Réviser maintenant</button></div>' : ""}
-  <div class="wk" aria-label="Révisions des sept prochains jours">${week.map((x, i) => `<span><i style="height:${(x / top) * 56 + 2}px"></i>${x}<small>${i ? "+" + (i + 1) + " j" : "demain"}</small></span>`).join("")}</div></section>
-  <section class="st"><h2>La Bible</h2><p>${fmt(bibleLearned())} verset${bibleLearned() > 1 ? "s" : ""} sur ${fmt(bibleTotal)}, traduction Louis Segond 1910. ${projection()}</p>
+  const known = bibleLearned();
+  return `<div class="st" style="gap:44px">${pageHead("bible", "Bible", `${fmt(known)} verset${known > 1 ? "s" : ""} appris sur ${fmt(bibleTotal)}`)}
+  <section class="st"><h2>1. Réviser</h2><p>${due.length ? `<b>${due.length} passage${due.length > 1 ? "s" : ""}</b> à réciter aujourd'hui.` : "Rien à réviser aujourd'hui."}</p>${due.length ? '<div><button class="b p big1" data-a="lreview">Réviser maintenant</button></div>' : ""}
+  <details><summary>Quand un verset revient-il ?</summary><p>Le lendemain, puis après une semaine, un mois, trois mois, six mois, et chaque année.</p>${week.some(Boolean) ? `<h3 style="margin-top:14px">Les sept prochains jours</h3><div class="wk" aria-label="Révisions des sept prochains jours">${week.map((x, i) => `<span><i style="height:${(x / top) * 56 + 2}px"></i>${x}<small>${i ? "+" + (i + 1) + " j" : "demain"}</small></span>`).join("")}</div>` : ""}</details></section>
+  <section class="st"><h2>2. Apprendre</h2>${next.length ? `<div><button class="b p big1" data-a="blearn">Commencer : ${esc(refOf(next[0].id, next[0].key))}${next.length > 1 ? ` et ${next.length - 1} de plus` : ""}</button></div>` : "<p>Tout ce passage est appris. Choisis un autre livre ou chapitre.</p>"}<h3>Choisir le passage</h3>
   <div class="opt"><label class="st" style="gap:6px"><b>Livre</b><select id="bbook">${BIBLE.map((b, i) => `<option value="${i}" ${i === p.book ? "selected" : ""}>${esc(b[0])}</option>`).join("")}</select></label><label class="st" style="gap:6px"><b>Chapitre</b><select id="bch">${book[2].map((n, i) => `<option value="${i}" ${i === p.ch ? "selected" : ""}>${i + 1} (${n} versets)</option>`).join("")}</select></label>
   <div><h3>Versets nouveaux par jour</h3><div class="seg">${[1, 3, 5, 10, 20].map((n) => `<button data-a="bn:${n}" aria-pressed="${n === p.n}">${n}</button>`).join("")}</div></div>${first ? palaceSelect(`b${p.book}.${first}`, `Palais pour ${esc(book[0])} ${first}`) : ""}</div>
-  ${next.length ? `<div><button class="b p" data-a="blearn">Apprendre ${esc(refOf(next[0].id, next[0].key))}${next.length > 1 ? ` et ${next.length - 1} de plus` : ""}</button></div>` : "<p>Tout ce passage est appris. Choisis un autre livre ou chapitre.</p>"}
+  <details><summary>Combien de temps pour toute la Bible ?</summary><p>${projection()} Traduction Louis Segond 1910.</p></details>
   <details class="map"><summary>Ma progression livre par livre</summary><div class="books">${BIBLE.map(
     (b, i) => {
       const t = b[2].reduce((x, y) => x + y, 0),
@@ -259,7 +261,7 @@ function longV() {
       return `<button data-a="bopen:${i}"><span>${esc(b[0])}</span><span class="tr"><i style="width:${(l / t) * 100}%"></i></span><span>${l} / ${t}</span></button>`;
     },
   ).join("")}</div></details></section>
-  <section class="st"><h2>Mes textes et mes nombres</h2><p>Un discours, un cours, un poème : une ligne par lieu. Pour les chiffres à vie, commence par les décimales de π.</p>
+  <section class="st"><h2>3. Mes textes</h2><p>Un discours, un cours, un poème, ou les décimales de π.</p>
   ${texts().map(textCard).join("")}
   <div class="r"><button class="b p" data-a="tnew">Ajouter un texte</button>${texts().some(([, d]) => d.v.num) ? "" : '<button class="b" data-a="tpi">Ajouter 1 000 décimales de π</button>'}</div></section><p class="m" id="sync"></p></div>`;
 }

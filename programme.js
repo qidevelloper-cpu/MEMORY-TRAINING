@@ -155,73 +155,66 @@ function programme() {
     phase = p.phases.find((x) => week <= x.to);
   return { p, total, week, over: since > total, phase, theme: THEMES[new Date().getDay()] };
 }
-/* Couleur d'une tâche selon son genre ; deux voisines ne portent jamais la même. */
-const TINTS = ["var(--menthe)", "var(--sun)", "var(--bleu)", "var(--violet)", "var(--act)", "var(--rose)"];
-function tinted(tasks) {
-  tasks.forEach((x, i) => {
-    const near = [tasks[i - 1]?.c, tasks[i + 1]?.c];
-    if (x.c === near[0]) x.c = TINTS.find((c) => !near.includes(c));
-  });
-  return tasks;
-}
-/* Tâches du jour : { t: texte, a: action, ok: fait, c: couleur }. Tout se coche tout seul. */
+/* Tâches du jour : { t: texte, a: action, ok: fait, s: rubrique }. Tout se coche tout seul. */
 function dayTasks({ phase, theme, week = 1 }) {
   const due = dueList().length,
     quota = bpref().n,
-    long = [
-      {
-        t: due ? `Réviser ${due} passage${due > 1 ? "s" : ""}` : "Révisions à jour",
-        a: "lreview",
-        ok: !due,
-        c: "var(--rose)",
-      },
-      {
-        t: `Apprendre ${quota} verset${quota > 1 ? "s" : ""} nouveau${quota > 1 ? "x" : ""}`,
-        a: "blearn",
-        ok: newToday() >= quota,
-        c: "var(--bleu)",
-      },
+    event = theme[2][week % theme[2].length],
+    advice = suggestedLesson(),
+    plural = quota > 1 ? "s" : "";
+  const review = {
+      t: due ? `Réviser ${due} passage${due > 1 ? "s" : ""}` : "Révisions à jour",
+      a: "lreview",
+      ok: !due,
+      s: "bible",
+    },
+    learn = { t: `Apprendre ${quota} verset${plural}`, a: "blearn", ok: newToday() >= quota, s: "bible" },
+    warm = [
+      { t: "Concentration, 3 minutes", a: "ccgo", ok: doneToday("cc"), s: "atelier" },
+      { t: `Table 00–99, ${DRILL_LENGTH} questions`, a: "fsgo", ok: doneToday("tab"), s: "atelier" },
     ],
-    table = { t: `Table 00–99, ${DRILL_LENGTH} questions`, a: "fsgo", ok: doneToday("tab"), c: "var(--sun)" },
+    lesson = advice ? [{ t: advice.l.t, a: "cropen:" + advice.key, ok: doneToday("cou"), s: "cours" }] : [],
     short = theme[1].map((k) => ({
-      t: `${D[k].n}, ${lvN(k)} ${D[k].u} en une minute`,
+      t: `${D[k].n} : ${lvN(k)} en une minute`,
       a: "play:" + k,
       ok: doneToday(k),
-      c: {
-        im: "var(--rose)",
-        nb: "var(--sun)",
-        ca: "var(--menthe)",
-        mo: "var(--act)",
-        pr: "var(--bleu)",
-        ni: "var(--violet)",
-      }[k],
+      s: "seance",
     })),
-    event = theme[2][week % theme[2].length],
-    champ = event
-      ? [
-          {
-            t: `${CH[event].n}, format compétition`,
-            a: "chset:" + event,
-            ok: doneToday("c_" + event),
-            c: "var(--act)",
-          },
-        ]
-      : [],
-    focus = { t: "Concentration, 3 minutes", a: "ccgo", ok: doneToday("cc"), c: "var(--menthe)" },
-    advice = suggestedLesson(),
-    lesson = advice
-      ? [{ t: `Leçon : ${advice.l.t}`, a: "cropen:" + advice.key, ok: doneToday("cou"), c: "var(--violet)" }]
-      : [];
-  const palace = theme[0].includes("palais")
-    ? [{ t: "Ajouter un palais dans l'Atelier", a: "goat", ok: S.pal.v.length >= week, c: "var(--rose)" }]
-    : [];
+    champ =
+      event && phase.kind !== "base"
+        ? [{ t: CH[event].n, a: "chset:" + event, ok: doneToday("c_" + event), s: "championnat" }]
+        : [];
   // Dimanche : les révisions et une leçon, rien d'autre.
-  if (!theme[1].length) return tinted([long[0], ...lesson]);
-  if (phase.kind === "base") return tinted([focus, table, ...short, ...palace, ...lesson, ...long]);
-  if (phase.kind === "speed")
-    return tinted([focus, table, ...short, ...champ, ...palace, ...lesson, ...long]);
-  return tinted([focus, ...champ, ...short, table, ...palace, ...lesson, ...long]);
+  if (!theme[1].length) return [review, ...lesson];
+  if (theme[0].includes("palais"))
+    warm.push({ t: "Ajouter un palais", a: "goat", ok: S.pal.v.length >= week, s: "atelier" });
+  const middle = phase.kind === "long" ? [...champ, ...short] : [...short, ...champ];
+  return [...warm, ...middle, ...lesson, review, learn];
 }
+const GROUPS = {
+  atelier: "Échauffement",
+  seance: "Épreuves d'une minute",
+  championnat: "Défi de 5 minutes",
+  cours: "Leçon",
+  bible: "Bible",
+};
+/* Les tâches rangées par rubrique : même couleur et même icône que dans la barre du bas. */
+function taskGroups(tasks) {
+  return [...new Set(tasks.map((x) => x.s))]
+    .map(
+      (s) =>
+        `<div class="grp" style="--c:${SEC[s]}"><h3>${icon(s)}${GROUPS[s]}</h3><div class="tasks">${tasks
+          .filter((x) => x.s === s)
+          .map(
+            (x) =>
+              `<button data-a="${x.a}" class="${x.ok ? "ok" : ""}"><i aria-hidden="true">${x.ok ? "✓" : ""}</i><span>${x.t}</span><small>${x.ok ? "Fait" : ""}</small></button>`,
+          )
+          .join("")}</div></div>`,
+    )
+    .join("");
+}
+/* Couleurs des étapes du programme. */
+const TINTS = ["var(--menthe)", "var(--sun)", "var(--bleu)", "var(--violet)", "var(--act)", "var(--rose)"];
 const frDate = (d) =>
   fromDay(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 /* Un jour compté depuis 1970 (heure locale) devient une date. */
@@ -241,16 +234,17 @@ function planCards() {
 function programmeV() {
   const p = programme();
   if (!p)
-    return `<section class="st" style="margin-top:32px"><h2>Choisis ton programme</h2><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche. Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier.</p>${planCards()}</section>`;
-  const tasks = dayTasks(p),
-    left = tasks.filter((x) => !x.ok).length;
-  return `<section class="st" style="margin-top:32px"><div class="r sp"><h2>${left ? "Programme du jour" : "Programme du jour terminé"}</h2><span class="m">${p.p.n}, semaine ${p.week} sur ${p.total}</span></div>${p.over ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>" : `<p>Thème : <b>${p.theme[0]}</b>. ${p.phase.n} : ${p.phase.goal}</p>`}<div class="tasks">${tasks.map((x) => `<button style="--c:${x.c}" data-a="${x.a}" class="${x.ok ? "ok" : ""}"><i aria-hidden="true">${x.ok ? "✓" : ""}</i><span>${x.t}</span><small>${x.ok ? "Fait" : ""}</small></button>`).join("")}</div><div><a class="b" href="#programme">Mon programme et mon calendrier</a></div></section>`;
+    return `<section class="st"><h2>Choisis ton programme</h2><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche. Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier.</p>${planCards()}</section>`;
+  const head = p.over
+    ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
+    : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
+  return `<section class="st"><h2>À faire aujourd'hui</h2>${head}${taskGroups(dayTasks(p))}<div><a class="b" href="#programme">Mon programme et mon calendrier</a></div></section>`;
 }
 /* ---------- page « Mon programme » ---------- */
 function planV() {
   const p = programme();
   if (!p)
-    return `<div class="st"><h1>Mon programme</h1><p>Choisis une durée. Tu pourras en changer sans perdre tes résultats.</p>${planCards()}</div>`;
+    return `<div class="st">${back("seance", "Accueil")}${pageHead("seance", "Mon programme", "Choisis une durée. Tu pourras en changer sans perdre tes résultats.")}${planCards()}</div>`;
   let from = 1;
   const steps = p.p.phases
     .map((x, i) => {
@@ -261,15 +255,16 @@ function planV() {
       return html;
     })
     .join("");
-  return `<div class="st" style="gap:36px"><section class="st"><h1>Mon programme : ${p.p.n}</h1><p>${p.over ? "Il est terminé." : `Semaine ${p.week} sur ${p.total}.`} ${p.p.aim}</p><p class="m">Ces étapes sont un repère, pas une promesse : elles dépendent de ta régularité.</p><ol class="line3">${steps}</ol></section>
+  return `<div class="st" style="gap:44px">${back("seance", "Accueil")}${pageHead("seance", "Mon programme", `${p.p.n}. ${p.over ? "Il est terminé." : `Semaine ${p.week} sur ${p.total}.`}`)}
+  <section class="st"><h2>Les étapes</h2><p>${p.p.aim}</p><ol class="line3">${steps}</ol><p class="m">Un repère, pas une promesse : tout dépend de ta régularité.</p></section>
   ${calendarV()}
-  <section class="st"><h2>La semaine</h2><ul class="weekplan">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<li><b>${DAY_NAMES[d]}</b><span>${d ? THEMES[d][0] : "Jour léger : révisions et une leçon"}</span></li>`).join("")}</ul></section>
+  <section class="st"><h2>Ma semaine</h2><ul class="weekplan">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<li><b>${DAY_NAMES[d]}</b><span>${d ? THEMES[d][0] : "Jour léger : révisions et une leçon"}</span></li>`).join("")}</ul></section>
   <section class="st"><h2>Changer de durée</h2><p>Ta date de départ et tes résultats restent.</p>${planCards()}<div><button class="b" data-a="pstart">Repartir d'aujourd'hui</button></div></section></div>`;
 }
 /* ---------- calendrier ---------- */
 const planTime = () => S.pref.v.at || "18:30";
 function calendarV() {
-  return `<section class="st"><h2>Dans mon calendrier</h2><label class="free">Heure de la séance<input type="time" id="ptime" value="${planTime()}"></label>
+  return `<section class="st"><h2>Mon calendrier</h2><label class="free">Heure de la séance<input type="time" id="ptime" value="${planTime()}"></label>
   ${
     INSTALLABLE
       ? '<p>Le fichier contient toutes les séances jusqu\'à la fin, avec le thème de chaque jour et un rappel 10 minutes avant. Télécharge-le, touche-le dans tes téléchargements, puis accepte d\'ajouter les événements.</p><div><button class="b p" data-a="pics">Télécharger pour mon calendrier</button></div><p class="m" id="icsmsg" role="status">Règle bien l\'heure avant : ensuite, les séances se modifient dans le calendrier.</p>'
@@ -428,13 +423,13 @@ Object.assign(act, {
       "Fichier téléchargé. Ouvre-le depuis la notification ou tes téléchargements, avec Google Agenda ou ton calendrier.";
   },
   fsgo() {
-    location.hash = "atelier";
+    goTo("atelier/table");
     act.fs();
     scrollTo(0, 0);
     setTimeout(() => $(".front")?.scrollIntoView({ block: "center" }), 60);
   },
   goat() {
-    location.hash = "atelier";
+    goTo("atelier/palais");
   },
   async bkcopy() {
     const code = JSON.stringify(S);

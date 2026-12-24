@@ -100,32 +100,51 @@ function ccTick() {
 /* ---------- page ---------- */
 function palacesV() {
   const total = S.pal.v.reduce((a, p) => a + lo(p).length, 0);
-  return `<section class="st"><h2>Mes palais</h2><p>${total ? `${S.pal.v.length} palais, ${total} lieux. ` : ""}Un palais est un trajet que tu connais par cœur. Écris un lieu par ligne, dans l'ordre du parcours. Un champion en a des dizaines : ajoute un palais par semaine.</p>
+  return `<div class="st">${back("atelier", "Atelier")}${pageHead("atelier", "Mes palais", total ? `${S.pal.v.length} palais, ${total} lieux` : "")}<p>Un palais est un trajet que tu connais par cœur. Écris un lieu par ligne, dans l'ordre du parcours. Ajoute un palais par semaine.</p>
   <details class="box"><summary>Construire un bon palais</summary><ul><li>Prends un lieu vécu, chargé d'émotion : maison d'enfance, école, église, marché.</li><li>Marche-le vraiment, ou en pensée, toujours dans le même sens.</li><li>Choisis des lieux différents entre eux, espacés de quelques pas.</li><li>Récite-le à l'endroit, à l'envers, puis en partant du milieu.</li><li>Garde certains palais pour la compétition, d'autres pour la Bible. Ne les mélange pas.</li><li>Pour agrandir : choisis cinq petits lieux dans chaque pièce, toujours dans le sens des aiguilles d'une montre.</li></ul></details>
-  ${S.pal.v.map((p) => `<div class="box st"><input type="text" id="n${esc(p.i)}" data-p="n:${esc(p.i)}" value="${esc(p.n)}" aria-label="Nom du palais" placeholder="Nom, par exemple : ma maison"><textarea id="l${esc(p.i)}" rows="7" data-p="l:${esc(p.i)}" aria-label="Lieux, un par ligne" placeholder="Portail&#10;Porte d'entrée&#10;Canapé">${esc(p.l)}</textarea><div class="r sp"><span class="m" id="c${esc(p.i)}">${lo(p).length} lieux</span><button class="b" data-a="pdel:${esc(p.i)}">Supprimer</button></div></div>`).join("")}<div><button class="b p" data-a="padd">Ajouter un palais</button></div></section>`;
+  ${S.pal.v.map((p) => `<div class="box st"><input type="text" id="n${esc(p.i)}" data-p="n:${esc(p.i)}" value="${esc(p.n)}" aria-label="Nom du palais" placeholder="Nom, par exemple : ma maison"><textarea id="l${esc(p.i)}" rows="7" data-p="l:${esc(p.i)}" aria-label="Lieux, un par ligne" placeholder="Portail&#10;Porte d'entrée&#10;Canapé">${esc(p.l)}</textarea><div class="r sp"><span class="m" id="c${esc(p.i)}">${lo(p).length} lieux</span><button class="b" data-a="pdel:${esc(p.i)}">Supprimer</button></div></div>`).join("")}<div><button class="b p" data-a="padd">Ajouter un palais</button></div></div>`;
 }
 function atV() {
   if (cc) return focusV();
+  if (sub() === "palais") return palacesV();
+  if (sub() === "table" || fl) return tablePageV();
+  const total = S.pal.v.reduce((a, p) => a + lo(p).length, 0);
+  return `<div class="st" style="gap:44px">${pageHead("atelier", "Atelier", "Tes quatre outils de champion.")}<div class="menu">${[
+    {
+      go: "#atelier/palais",
+      glyph: icon("seance"),
+      t: "Mes palais",
+      d: total ? `${S.pal.v.length} palais, ${total} lieux` : "Des trajets où ranger tes images",
+    },
+    {
+      go: "#atelier/table",
+      glyph: "07",
+      t: "Table 00–99",
+      d: "Une image pour chaque nombre et chaque carte",
+    },
+    { go: "ccgo", glyph: "50", t: "Concentration", d: "Trois minutes de compte à rebours" },
+    { go: "#cours/tr", glyph: "×", t: "Calcul rapide", d: "Le cours Trachtenberg" },
+  ]
+    .map(tile)
+    .join("")}</div></div>`;
+}
+function tablePageV() {
+  const top = back("atelier", "Atelier");
+  if (fl) return `<div class="st">${top}<h2>Table 00–99</h2>${drillV()}</div>`;
   const mode = drillMode(),
     ready = peopled().length,
     blocked = (mode === "pa" || mode === "cx") && ready < 2;
-  return `<div class="st" style="gap:40px"><div class="st"><h1>Atelier</h1><p>Tes outils de champion : des palais où ranger les images, et une image fixe pour chaque nombre et chaque carte.</p></div>
- ${palacesV()}
- <section class="st"><h2>Table 00–99</h2><p>Chaque chiffre a ses sons : 0 = s, z · 1 = t, d · 2 = n · 3 = m · 4 = r · 5 = l · 6 = ch, j · 7 = k, g dur · 8 = f, v · 9 = p, b. Les voyelles, les lettres muettes et les sons on, an, in ne comptent pas. Ainsi 14 = t + r = tour.</p>
- <p>Ensuite, donne à chaque nombre un personnage et son action. Quatre chiffres tiennent alors dans une seule scène : le personnage du premier nombre fait l'action du second. ${ready} sur 100 prêts.</p>
- ${
-   fl
-     ? drillV()
-     : `<div class="seg">${Object.entries(DRILLS)
-         .map(([k, d]) => `<button data-a="drill:${k}" aria-pressed="${k === mode}">${d.n}</button>`)
-         .join(
-           "",
-         )}</div>${blocked ? '<p class="m">Remplis d\'abord au moins deux personnages avec leur action dans la table.</p>' : ""}<div class="r"><button class="b p" data-a="fs" ${blocked ? "disabled" : ""}>S'entraîner, ${DRILL_LENGTH} questions</button><button class="b" data-a="tt">${shT ? "Cacher la table" : "Voir et modifier la table"}</button></div>`
- }
- ${shT && !fl ? tableV() : ""}
- <details class="box"><summary>Les cartes avec la même table</summary><p>Pique = 1, cœur = 2, trèfle = 3, carreau = 4, puis la valeur ; le 10 compte 0. As de pique = 11, 7 de cœur = 27. Valets, dames et rois : pique 51 à 53, cœur 54 à 56, trèfle 57 à 59, carreau 60 à 62.</p></details></section>
- <section class="st"><h2>Concentration</h2><p>Trois minutes de compte à rebours de ${COUNT_FROM} à 1, avant de t'entraîner. Une chose à la fois, téléphone en silencieux.</p><div><button class="b p" data-a="ccgo">Commencer</button></div></section>
- <section class="st"><h2>Calcul rapide</h2><p>La méthode Trachtenberg a maintenant son cours complet, avec exemples pas à pas et exercices.</p><div><a class="b" href="#cours">Aller aux cours</a></div></section></div>`;
+  return `<div class="st" style="gap:44px">${top}${pageHead("atelier", "Table 00–99", "Une image fixe pour chaque nombre.")}
+  <section class="st"><h2>S'entraîner</h2><div class="seg">${Object.entries(DRILLS)
+    .map(([k, d]) => `<button data-a="drill:${k}" aria-pressed="${k === mode}">${d.n}</button>`)
+    .join(
+      "",
+    )}</div>${blocked ? '<p class="m">Remplis d\'abord au moins deux personnages avec leur action dans la table.</p>' : ""}<div><button class="b p big1" data-a="fs" ${blocked ? "disabled" : ""}>Commencer, ${DRILL_LENGTH} questions</button></div></section>
+  <section class="st"><h2>Ma table</h2><p>${ready} personnage${ready > 1 ? "s" : ""} sur 100.</p><div><button class="b" data-a="tt">${shT ? "Cacher la table" : "Voir et modifier la table"}</button></div>${shT ? tableV() : ""}</section>
+  <section class="st"><h2>Comment ça marche</h2>
+  <details class="box"><summary>Les sons des chiffres</summary><p>0 = s, z · 1 = t, d · 2 = n · 3 = m · 4 = r · 5 = l · 6 = ch, j · 7 = k, g dur · 8 = f, v · 9 = p, b. Les voyelles, les lettres muettes et les sons on, an, in ne comptent pas. Ainsi 14 = t + r = tour.</p></details>
+  <details class="box"><summary>Personnages et actions</summary><p>Donne à chaque nombre un personnage et son action. Quatre chiffres tiennent alors dans une seule scène : le personnage du premier nombre fait l'action du second.</p></details>
+  <details class="box"><summary>Les cartes avec la même table</summary><p>Pique = 1, cœur = 2, trèfle = 3, carreau = 4, puis la valeur ; le 10 compte 0. As de pique = 11, 7 de cœur = 27. Valets, dames et rois : pique 51 à 53, cœur 54 à 56, trèfle 57 à 59, carreau 60 à 62.</p></details></section></div>`;
 }
 Object.assign(act, {
   tens(d) {

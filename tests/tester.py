@@ -281,7 +281,7 @@ def bareme_de_competition(o):
 
 @test
 def atelier_table_et_cartes(o):
-    p = o.page(hash="#atelier")
+    p = o.page(hash="#atelier/table")
     p.click("[data-a=tt]")
     p.click('[data-a="tens:1"]')
     p.fill("#tp14", "Didier")
@@ -449,7 +449,7 @@ def installation_et_hors_connexion(o):
     c.set_offline(True)
     p.goto(o.url + "?sw#bible")
     p.reload()
-    assert "La Bible" in p.locator("main").inner_text()
+    assert "Apprendre" in p.locator("main").inner_text()
     assert p.evaluate("textOf('b0', '1.1')").startswith("Au commencement")
     assert p.evaluate("document.fonts.load('700 16px Poppins').then(f => f.length)") == 1
     c.set_offline(False)
@@ -482,13 +482,13 @@ def programme_du_jour(o):
     p.wait_for_selector(".tasks")
     o.largeur_ok(p)
     o.photo(p, "accueil", True)
-    # Chaque tâche ouvre un écran, deux voisines n'ont pas la même couleur : tous les plans, phases, jours.
+    # Chaque tâche ouvre un écran et porte la couleur de sa rubrique : tous les plans, phases, jours.
     casse = p.evaluate(
         """() => { const mauvais = []; for (const pl of Object.values(PLANS)) for (const phase of pl.phases) for (const week of [1, 2]) for (const theme of THEMES) {
       const l = dayTasks({phase, theme, week});
       if (l.length < 2) mauvais.push("vide");
       l.forEach((t, i) => { const [a, x] = t.a.split(":");
-        if (!t.c || (i && l[i - 1].c === t.c)) mauvais.push(["couleur", theme[0], t.t]);
+        if (!SEC[t.s] || !GROUPS[t.s]) mauvais.push(["rubrique", theme[0], t.t]);
         if (!act[a] || (a === "play" && !D[x]) || (a === "chset" && !CH[x])) mauvais.push(t.a); }); } return mauvais; }"""
     )
     assert casse == [], casse[:5]
@@ -500,6 +500,48 @@ def programme_du_jour(o):
     assert p.evaluate("(() => { save('pref', { start: today() - 30 }); const x = programme(); return [x.p.n, x.week, x.phase.n]; })()") == ["3 mois", 5, "Vitesse"]
     assert p.evaluate("(() => { save('pref', { start: today() - 400, plan: 3 }); render(); return programme().over; })()")
     assert "Programme terminé" in p.locator("main").inner_text()
+
+
+@test
+def se_reperer_et_revenir(o):
+    """Chaque page a un grand titre à sa couleur ; la touche Retour remonte d'un cran, en haut de page."""
+    p = o.page()
+    p.evaluate("() => { logEntry({ d: 'im', s: 6, n: 6, t: 20, l: 60 }); render(); }")
+    b = p.locator(".badge").bounding_box()
+    assert b["width"] <= 50, f"le smiley « Fait » cache l'image : {b}"
+    titres = {"cours": "Cours", "bible": "Bible", "championnat": "Défis", "atelier": "Atelier", "progres": "Progrès"}
+    couleurs = set()
+    for h, titre in titres.items():
+        p.evaluate("scrollTo(0, 900)")
+        p.click(f'header a[href="#{h}"]')
+        p.wait_for_selector(".head h1")
+        assert p.locator("h1").count() == 1 and p.locator(".head h1").inner_text() == titre
+        assert p.evaluate("scrollY") == 0, "on arrive en haut de la page"
+        taille = p.evaluate("['.head h1', 'main h2', 'main p'].map(s => $(s) ? parseFloat(getComputedStyle($(s)).fontSize) : 0)")
+        assert taille[0] >= 36 and (not taille[1] or taille[0] > taille[1] >= 28 > taille[2]), f"{h} : {taille}"
+        bande = p.evaluate("getComputedStyle($('.head')).backgroundColor")
+        assert bande == p.evaluate(f"getComputedStyle($('header a[href=\"#{h}\"]')).backgroundColor") or h == "progres"
+        couleurs.add(bande)
+    assert len(couleurs) == 5
+    p.click('nav [href="#cours"]')
+    p.click('a.tile[href="#cours/art"]')
+    p.click('[data-a="cropen:art.palais"]')
+    p.wait_for_selector(".read")
+    p.go_back()
+    p.wait_for_selector(".less")
+    assert p.locator("h1").inner_text() == "L'art de la mémoire"
+    p.go_back()
+    p.wait_for_selector(".menu")
+    p.click('nav [href="#championnat"]')
+    p.click('[data-a="chset:da"]')
+    p.wait_for_selector("[data-a=chgo]")
+    p.click('nav [href="#championnat"]')
+    p.wait_for_selector(".menu")
+    p.click('nav [href="#atelier"]')
+    p.click('a[href="#atelier/palais"]')
+    p.wait_for_selector("[data-a=padd]")
+    p.click(".back")
+    p.wait_for_selector(".menu")
 
 
 @test
@@ -607,7 +649,7 @@ def sauvegarde_en_ligne_simulee(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#programme", "#cours", "#bible", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(
@@ -615,7 +657,7 @@ def telephone_clair_et_sombre(o):
                 )
                 assert not petits, f"{h} : zones trop petites {petits[:3]}"
                 if theme == "dark" and largeur == 390:
-                    o.photo(p, "sombre" + (h[1:] or "accueil"))
+                    o.photo(p, "sombre" + (h[1:].replace("/", "_") or "accueil"))
                 p.context.close()
 
 

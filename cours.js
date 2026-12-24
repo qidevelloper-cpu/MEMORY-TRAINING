@@ -135,26 +135,38 @@ function lessonState(key) {
 }
 function coursesV() {
   if (LE) return lessonV();
+  const open = COURSES.find((c) => c.id === sub());
+  if (open) return courseV(open);
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
-  return `<div class="st" style="gap:28px"><div class="st"><h1>Cours</h1><p>${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}. Lis, suis l'exemple, puis réussis huit réponses sur dix. Chaque leçon revient ensuite d'elle-même.</p>
-  ${next ? `<div><button class="b p" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div>` : "<p>Tout est à jour.</p>"}</div>
-  <div class="shelf">${COURSES.map((c) => courseCard(c)).join("")}</div></div>`;
+  return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
+  ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
+  <section class="st"><h2>Les ${COURSES.length} cours</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${COURSES.map(
+    (c, i) => {
+      const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;
+      return tile({
+        go: "#cours/" + c.id,
+        glyph: i + 1,
+        t: c.t,
+        d: `${known} sur ${c.l.length} leçons`,
+        bar: known / c.l.length,
+      });
+    },
+  ).join("")}</div></section></div>`;
 }
-function courseCard(c) {
-  const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length,
-    row = (l, i) => {
-      const key = c.id + "." + l.id,
-        state = lessonState(key);
-      return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><i class="num">${i + 1}</i><span>${l.t}</span><small>${state}</small></button></li>`;
-    };
-  return `<section class="course" style="--c:${c.c}"><header><div class="r sp"><h2>${c.t}</h2><b>${known} / ${c.l.length}</b></div><p>${c.about}</p><span class="tr full"><i style="width:${(known / c.l.length) * 100}%"></i></span></header><div><details class="less"><summary>Les ${c.l.length} leçons</summary><ol>${c.l.map(row).join("")}</ol></details><p class="m">${c.from}, réécrit avec d'autres mots et d'autres exemples.</p></div></section>`;
+function courseV(c) {
+  const row = (l, i) => {
+    const key = c.id + "." + l.id,
+      state = lessonState(key);
+    return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><i class="num">${i + 1}</i><span>${l.t}</span><small>${state}</small></button></li>`;
+  };
+  return `<div class="st">${back("cours", "Tous les cours")}${pageHead("cours", c.t, c.about)}<section class="st"><h2>Les ${c.l.length} leçons</h2><ol class="less">${c.l.map(row).join("")}</ol></section><p class="m">${c.from}, réécrit avec d'autres mots et d'autres exemples.</p></div>`;
 }
 function lessonV() {
   const { c, l } = findLesson(LE.key),
-    n = c.l.indexOf(l) + 1,
-    top = `<div class="r sp"><button class="b" data-a="crquit">Tous les cours</button><span class="m">${c.t}, ${n} / ${c.l.length}</span></div>`;
-  return `<div class="st lesson">${top}<h1>${l.t}</h1>${{ read: readV, demo: demoV, ex: exerciseV, end: lessonEndV, speed: speedV }[LE.ph](l)}</div>`;
+    where = `${c.t}, leçon ${c.l.indexOf(l) + 1} sur ${c.l.length}`,
+    title = LE.ph === "read" ? pageHead("cours", l.t, where) : `<h2>${l.t}</h2>`;
+  return `<div class="st lesson">${back("cours/" + c.id, "Les leçons")}${title}${{ read: readV, demo: demoV, ex: exerciseV, end: lessonEndV, speed: speedV }[LE.ph](l)}</div>`;
 }
 function readV(l) {
   const u = lessonUnit(LE.key),
@@ -301,15 +313,15 @@ function freeExample() {
 }
 Object.assign(act, {
   cropen(key) {
-    if (view() !== "cours") location.hash = "cours";
+    goTo("cours/" + key);
     save("pref", { ...S.pref.v, cours: key.split(".")[0] });
     LE = null;
     showLesson({ key, ph: "read" });
   },
   crquit() {
     LE = null;
+    goTo("cours");
     render();
-    scrollTo(0, 0);
   },
   crread() {
     showLesson({ ph: "read" });

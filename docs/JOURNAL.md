@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798144370-bb0a`.
+- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798153952-491c`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,16 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-24 : se repérer facilement
+
+Daniel avait du mal à s'y retrouver. Constats de l'audit et corrections :
+- Le smiley « Fait » s'affichait en géant et cachait les épreuves : corrigé, testé.
+- Les couleurs ne voulaient rien dire : maintenant une couleur par rubrique.
+- Titres trop proches du texte : trois tailles bien distinctes, bandeau de couleur, trait entre les sections.
+- Accueil : deux départs concurrents ; maintenant la prochaine tâche d'abord, le programme rangé par rubrique, le jeu libre ensuite.
+- Atelier et Cours en longues pages : menus, puis une page par outil et par cours.
+- La touche Retour quittait la page et on arrivait au milieu de l'écran : adresses par sous-écran, retour en haut.
 
 ## 2026-12-24 : nouveau nom, Memory Training
 

@@ -71,4 +71,5 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt. Les leçons sont écrites avec nos mots et nos exemples.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
 - Décor choisi par Daniel (24/12/2026) : fond papier ou noir, contours noirs, ombres nettes, orange, jaune, bleu, violet, menthe, notes au pinceau. Texte noir sur les couleurs. Barre de cinq rubriques en bas.
+- Se repérer d'abord (demande de Daniel, 24/12/2026) : une couleur = une rubrique (`SEC`), partout. Chaque page : `pageHead` (titre 36 px et plus), sections `section.st` avec trait et `h2` de 28 px et plus, texte de 17 px. Un seul grand bouton par section, explications longues dans un `details`. Un sous-écran a son adresse (`#cours/tr.x7`, lu par `route()`) pour que la touche Retour marche.
 - Pas de promesse sans preuve : l'appli dit les vrais délais.

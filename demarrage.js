@@ -14,6 +14,7 @@ const hot = self.claude?.hot,
     }
     if (d?.LS) LS = d.LS;
     if (d?.LE) LE = d.LE;
+    if (!g && !C) route();
     render();
     cloud();
   };

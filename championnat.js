@@ -411,18 +411,23 @@ function champV() {
   const rec = (k) => Math.max(0, ...S.log.filter((e) => !e.x && e.d === "c_" + k).map((e) => e.s));
   if (chSet) {
     const d = CH[chSet.k];
-    return `<div class="st"><div><button class="b" data-a="chback">Retour</button></div><h1>${d.n}</h1><p>${d.tip}</p><div class="box"><b>Barème</b><p>${d.rule}</p></div>${d.rows.length > 1 ? `<div class="st" style="gap:8px"><h3>Quantité</h3><div class="seg">${d.rows.map((r) => `<button data-a="chrows:${r}" aria-pressed="${r === chSet.r}">${r * d.row}</button>`).join("")}</div><p class="m">Vise un peu plus que ce que tu tiens : en compétition, une ligne avec deux erreurs vaut zéro.</p></div>` : ""}<p>${d.mem ? `${d.mem / 60} minutes pour mémoriser, ${d.rec / 60} pour restituer.` : "Un chiffre par seconde, puis 5 minutes pour restituer."} ${rec(chSet.k) ? `Ton record : ${rec(chSet.k)} points.` : ""}</p><div><button class="b p" data-a="chgo" style="font-size:18px;min-height:54px">Commencer</button></div></div>`;
+    return `<div class="st">${back("championnat", "Défis")}${pageHead("championnat", d.n, d.tip)}<div class="box"><b>Barème</b><p>${d.rule}</p></div>${d.rows.length > 1 ? `<div class="st" style="gap:8px"><h3>Quantité</h3><div class="seg">${d.rows.map((r) => `<button data-a="chrows:${r}" aria-pressed="${r === chSet.r}">${r * d.row}</button>`).join("")}</div><p class="m">Vise un peu plus que ce que tu tiens : en compétition, une ligne avec deux erreurs vaut zéro.</p></div>` : ""}<p>${d.mem ? `${d.mem / 60} minutes pour mémoriser, ${d.rec / 60} pour restituer.` : "Un chiffre par seconde, puis 5 minutes pour restituer."} ${rec(chSet.k) ? `Ton record : ${rec(chSet.k)} points.` : ""}</p><div><button class="b p" data-a="chgo" style="font-size:18px;min-height:54px">Commencer</button></div></div>`;
   }
-  return `<div class="st"><h1>Défis de championnat</h1><p>Les épreuves officielles en version 5 minutes, avec le barème de l'Association internationale de mémoire. Ici, la précision compte autant que la vitesse.</p><div class="events">${CK.map((k) => `<button data-a="chset:${k}"><b>${CH[k].n}</b><span>${rec(k) ? `Record : ${rec(k)} points` : "Jamais joué"}</span></button>`).join("")}</div><h2>Duel rapide</h2><p>Un match au format Memory League contre un adversaire simulé.</p><div><a class="b" href="#duel">Aller au duel</a></div></div>`;
+  return `<div class="st" style="gap:44px">${pageHead("championnat", "Défis", "Comme en championnat. La précision compte autant que la vitesse.")}<section class="st"><h2>Les huit épreuves</h2><p>Cinq minutes, au barème de l'Association internationale de mémoire.</p><div class="menu">${CK.map((k) => tile({ go: "chset:" + k, glyph: GLYPHS[k], t: CH[k].n, d: rec(k) ? `Record : ${rec(k)} points` : "Jamais joué" })).join("")}</div></section><section class="st"><h2>Duel</h2><p>Un match rapide contre un adversaire simulé.</p><div><a class="b p big1" href="#duel">Aller au duel</a></div></section></div>`;
+}
+const GLYPHS = { nb: "123", bi: "010", mo: "Aa", da: "1960", no: "Aya", ca: "A♠", im: "▲●", pa: "♪ 7" };
+/* Réglage de départ d'une épreuve : la dernière quantité jouée. */
+function chPick(k) {
+  const last = S.log.filter((e) => e.d === "c_" + k).pop(),
+    r = last
+      ? (k === "no" ? last.n / 2 : last.n) / CH[k].row
+      : CH[k].rows[Math.min(1, CH[k].rows.length - 1)];
+  return { k, r: CH[k].rows.includes(r) ? r : CH[k].rows[0] };
 }
 Object.assign(act, {
   chset(k) {
-    const last = S.log.filter((e) => e.d === "c_" + k).pop();
-    const r = last
-      ? (k === "no" ? last.n / 2 : last.n) / CH[k].row
-      : CH[k].rows[Math.min(1, CH[k].rows.length - 1)];
-    chSet = { k, r: CH[k].rows.includes(r) ? r : CH[k].rows[0] };
-    if (view() !== "championnat") location.hash = "championnat";
+    chSet = chPick(k);
+    goTo("championnat/" + k);
     render();
     scrollTo(0, 0);
   },
@@ -434,6 +439,7 @@ Object.assign(act, {
   chagain: () => chStart(C.k, C.n / CH[C.k].row),
   chback() {
     C = chSet = null;
+    goTo("championnat");
     render();
     scrollTo(0, 0);
   },

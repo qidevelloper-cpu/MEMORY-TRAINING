@@ -585,7 +585,7 @@ function duelV() {
   if (!M) {
     const o = S.pref.v.op ?? 1,
       l = S.pref.v.lg ?? 0;
-    return `<div class="st"><h1>Duel</h1><p>Affronte un adversaire simulé par l'appli, comme dans un match de ligue. Le meilleur score gagne la manche ; à égalité, le plus rapide. Toi et lui choisissez l'épreuve à tour de rôle.</p><div class="opt"><div><h3>Adversaire</h3><div class="seg">${OP.map((x, i) => `<button data-a="op:${i}" aria-pressed="${i === o}">${x[0]}</button>`).join("")}</div></div><div><h3>Format</h3><div class="seg"><button data-a="lg:0" aria-pressed="${!l}">Court : 2 manches gagnantes</button><button data-a="lg:1" aria-pressed="${!!l}">Ligue : 4 points, 2 d'écart, 8 manches max</button></div></div></div><div><button class="b p" data-a="mstart">Lancer le match</button></div>${wins()}</div>`;
+    return `<div class="st">${back("championnat", "Défis")}${pageHead("championnat", "Duel")}<p>Affronte un adversaire simulé par l'appli, comme dans un match de ligue. Le meilleur score gagne la manche ; à égalité, le plus rapide. Toi et lui choisissez l'épreuve à tour de rôle.</p><div class="opt"><div><h3>Adversaire</h3><div class="seg">${OP.map((x, i) => `<button data-a="op:${i}" aria-pressed="${i === o}">${x[0]}</button>`).join("")}</div></div><div><h3>Format</h3><div class="seg"><button data-a="lg:0" aria-pressed="${!l}">Court : 2 manches gagnantes</button><button data-a="lg:1" aria-pressed="${!!l}">Ligue : 4 points, 2 d'écart, 8 manches max</button></div></div></div><div><button class="b p" data-a="mstart">Lancer le match</button></div>${wins()}</div>`;
   }
   const [a, b] = M.sc;
   if (over()) {
@@ -613,12 +613,30 @@ function oppPick() {
 }
 
 /* ---------- vues ---------- */
-function hero() {
+/* Une couleur = une rubrique, partout : barre du bas, bandeau de page, tâches du jour, boutons. */
+const SEC = {
+  seance: "var(--act)",
+  cours: "var(--violet)",
+  bible: "var(--bleu)",
+  championnat: "var(--sun)",
+  atelier: "var(--menthe)",
+  progres: "var(--rose)",
+};
+const secOf = (v) => ({ duel: "championnat", programme: "seance" })[v] || v;
+const icon = (k) => document.querySelector(`nav a[href="#${k}"] svg, a.round[href="#${k}"] svg`).outerHTML;
+/* Bandeau en haut de chaque page : on sait tout de suite où l'on est. */
+const pageHead = (k, title, sub = "", more = "") =>
+  `<header class="head" style="--c:${SEC[k]}"><span class="ic">${icon(k)}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}${more}</header>`;
+const back = (hash, label) => `<div><a class="b back" href="#${hash}">← ${label}</a></div>`;
+/* Grande ligne à toucher : repère à gauche, titre, une phrase, avancement. */
+const tile = ({ go, glyph, t, d = "", bar = null }) =>
+  `<${go.startsWith("#") ? `a href="${go}"` : `button data-a="${go}"`} class="tile"><span class="gl">${glyph}</span><span class="tx"><b>${t}</b>${d ? `<span>${d}</span>` : ""}${bar === null ? "" : `<span class="tr full"><i style="width:${bar * 100}%"></i></span>`}</span></${go.startsWith("#") ? "a" : "button"}>`;
+function weekRow() {
   const s = days(),
     d = new Date(),
     mon = new Date(d);
   mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  const wk = [..."LMMJVSD"]
+  return [..."LMMJVSD"]
     .map((x, i) => {
       const e = new Date(mon);
       e.setDate(mon.getDate() + i);
@@ -626,25 +644,36 @@ function hero() {
       return `<span class="${s.has(j) ? "on " : ""}${j === day() ? "now" : ""}"><i>${s.has(j) ? "✓" : ""}</i>${x}</span>`;
     })
     .join("");
-  const done = (k) => logs(k).some((e) => e.j === day()),
-    c = K.filter(done).length,
-    nx = K.find((k) => !done(k)),
-    n = streak();
-  const title =
-      c === 6
-        ? 'Séance du jour <span class="hl">terminée</span>'
-        : 'Que <span style="white-space:nowrap">veux-tu</span> <span class="hl">retenir</span> aujourd\'hui ?',
-    verses = bibleLearned(),
-    lessons = allLessons.filter((x) => lessonUnit(x.key)).length;
-  return `<div class="w"><section class="splash"><svg class="doodle" style="right:14px;top:12px;width:58px" viewBox="0 0 58 44" aria-hidden="true"><path d="M6 36L3 10l14 12L29 5l12 17 14-12-3 26z" fill="#ffd23f"/></svg><p class="note">${c === 6 ? "Bravo !" : c ? `Encore ${6 - c} sur 6` : "Une minute par épreuve"}</p><h1>${title}</h1>
- <div class="weekcard"><div class="week">${wk}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div>
- <button class="b y" data-a="${nx ? "play:" + nx : "set:im"}">${nx ? (c ? "Continuer" : "Commencer") + " : " + lvN(nx) + " " + D[nx].u + (nx === "ni" ? " du monde" : "") : "Rejouer une épreuve"}</button></section>
- <div class="trio"><a class="sticker" style="background:var(--violet)" href="#progres"><b>${days().size}</b><span>jour${days().size > 1 ? "s" : ""} joué${days().size > 1 ? "s" : ""}</span></a><a class="sticker" style="background:var(--menthe)" href="#bible"><b>${fmt(verses)}</b><span>verset${verses > 1 ? "s" : ""} appris</span></a><a class="sticker" style="background:var(--bleu)" href="#cours"><b>${lessons}</b><span>leçon${lessons > 1 ? "s" : ""} acquise${lessons > 1 ? "s" : ""}</span></a></div>
- <h2 style="margin-top:32px">Les six épreuves</h2>
- <div class="rooms">${K.map((k) => {
-   const on = done(k);
-   return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
- }).join("")}</div></div>`;
+}
+const doneNow = (k) => logs(k).some((e) => e.j === day());
+/* Accueil : une seule chose à faire en premier, la prochaine tâche du programme. */
+function hero() {
+  const p = programme(),
+    n = streak(),
+    tasks = p && !p.over ? dayTasks(p) : [],
+    left = tasks.filter((x) => !x.ok),
+    first = K.find((k) => !doneNow(k)) || "im";
+  let title =
+      'Que <span style="white-space:nowrap">veux-tu</span> <span class="hl">retenir</span> aujourd\'hui ?',
+    note = "Une minute par épreuve",
+    main = `<button class="b y" data-a="play:${first}">Commencer : ${lvN(first)} ${D[first].u}</button>`;
+  if (tasks.length) {
+    title = left.length
+      ? 'Ta séance <span class="hl">du jour</span>'
+      : 'Séance du jour <span class="hl">terminée</span>';
+    note = left.length ? `${tasks.length - left.length} sur ${tasks.length} faits` : "Bravo !";
+    main = `<span class="tr full"><i style="width:${(1 - left.length / tasks.length) * 100}%"></i></span>${left.length ? `<button class="b y" data-a="${left[0].a}">${left.length === tasks.length ? "Commencer" : "Continuer"} : ${left[0].t}</button>` : ""}`;
+  }
+  return `<div class="w"><section class="splash"><svg class="doodle" style="right:14px;top:12px;width:58px" viewBox="0 0 58 44" aria-hidden="true"><path d="M6 36L3 10l14 12L29 5l12 17 14-12-3 26z" fill="#ffd23f"/></svg><p class="note">${note}</p><h1>${title}</h1>${main}
+ <div class="weekcard"><div class="week">${weekRow()}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div></section></div>`;
+}
+function roomsV() {
+  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux.</p><div class="rooms">${K.map(
+    (k) => {
+      const on = doneNow(k);
+      return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
+    },
+  ).join("")}</div></section>`;
 }
 const SMILE =
   '<svg class="badge" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M14 14v4M26 14v4M12 23c4 7 12 7 16 0" fill="none" stroke="#161513" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -658,7 +687,7 @@ function setV() {
     ps = pal.find((x) => x.i === S.pref.v.pal);
   const seg = (a, l, c) =>
     `<div class="seg">${l.map(([v, t]) => `<button data-a="${a}:${v}" aria-pressed="${v === c}">${t}</button>`).join("")}</div>`;
-  return `<div class="st"><div class="r"><button class="b" data-a="home">Retour</button></div><div><h1>${d.n}</h1><p style="margin-top:8px">${d.how}</p>${stock(k)}</div><p>${lv === 10 ? "Les 10 niveaux sont réussis : joue la vitesse." : `Niveau ${lv + 1} sur 10 : ${d.L[lv]} ${d.u} sans faute en une minute.`} ${b ? `Ton record : ${b.s} / ${b.n} en ${sec(b.t)}.` : ""}</p>
+  return `<div class="st">${back("seance", "Accueil")}${pageHead("seance", d.n, d.how)}${stock(k)}<p>${lv === 10 ? "Les 10 niveaux sont réussis : joue la vitesse." : `Niveau ${lv + 1} sur 10 : ${d.L[lv]} ${d.u} sans faute en une minute.`} ${b ? `Ton record : ${b.s} / ${b.n} en ${sec(b.t)}.` : ""}</p>
  <div class="opt"><div><h3>Quantité</h3>${seg(
    "q",
    d.L.map((x) => [x, x]),
@@ -713,12 +742,16 @@ const lo = (p) =>
     .map((x) => x.trim())
     .filter(Boolean);
 let pk = "im";
+let histOn = false;
 function proV() {
   const l = logs(pk).slice(-30),
     all = logs().slice(-40).reverse(),
     mx = Math.max(1, ...l.map((e) => e.s)),
     l10 = l.slice(-10);
-  return `<div class="st"><h1>Progrès</h1><p>${logs().length ? `${played().length} épreuve${played().length > 1 ? "s" : ""} courte${played().length > 1 ? "s" : ""} sur ${days().size} jour${days().size > 1 ? "s" : ""}. Série en cours : ${streak()}.` : "Tes niveaux, records et courbes se rempliront dès ta première épreuve."}</p><div class="lv">${K.map(
+  const versets = bibleLearned(),
+    lecons = allLessons.filter((x) => lessonUnit(x.key)).length,
+    fact = (x, one, many) => `<span><b>${fmt(x)}</b>${x > 1 ? many : one}</span>`;
+  return `<div class="st" style="gap:44px">${pageHead("progres", "Progrès", "", `<div class="facts">${fact(days().size, "jour joué", "jours joués")}${fact(streak(), "jour de série", "jours de série")}${fact(versets, "verset appris", "versets appris")}${fact(lecons, "leçon acquise", "leçons acquises")}</div>`)}<section class="st"><h2>Mes records</h2><p>Touche une épreuve pour voir ses derniers essais.</p><div class="lv">${K.map(
     (k) => {
       const b = best(k),
         v = level(k);
@@ -726,12 +759,28 @@ function proV() {
     },
   ).join("")}</div>
  <p class="m">La barre montre les niveaux réussis sur 10, à droite ton record en une minute ou moins.</p>
- <div class="st"><h2>${D[pk].n}, derniers essais</h2>${l.length ? `<div class="ch">${l.map((e) => `<i class="${e.s === e.n ? "f" : ""}" style="height:${(e.s / mx) * 100}%" title="${e.j} : ${e.s} / ${e.n} en ${sec(e.t)}"></i>`).join("")}</div><p class="m">Hauteur = score, le plus haut vaut ${mx}. En jaune : sans faute. Moyenne récente : ${(l10.reduce((a, e) => a + e.s, 0) / l10.length).toFixed(1).replace(".", ",")}.</p>` : `<p class="m">Pas encore d'essai.</p><div><button class="b p" data-a="set:${pk}">Jouer ${D[pk].n}</button></div>`}</div>
- ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${entryName(e.d)}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br>${e.t ? `<span class="m">${e.t > 99 ? Math.round(e.t / 60) + " min" : sec(+e.t)}</span>` : ""}</td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}${backupV()}${offlineV()}<p class="m" id="sync"></p></div>`;
+ <h3>${D[pk].n}, derniers essais</h3>${l.length ? `<div class="ch">${l.map((e) => `<i class="${e.s === e.n ? "f" : ""}" style="height:${(e.s / mx) * 100}%" title="${e.j} : ${e.s} / ${e.n} en ${sec(e.t)}"></i>`).join("")}</div><p class="m">Hauteur = score, le plus haut vaut ${mx}. En jaune : sans faute. Moyenne récente : ${(l10.reduce((a, e) => a + e.s, 0) / l10.length).toFixed(1).replace(".", ",")}.</p>` : `<p class="m">Pas encore d'essai.</p><div><button class="b p" data-a="set:${pk}">Jouer ${D[pk].n}</button></div>`}</section>
+ ${all.length ? `<section class="st"><h2>Historique</h2><div><button class="b" data-a="hist">${histOn ? "Cacher" : `Voir mes ${all.length} dernières séances`}</button></div>${histOn ? `<table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${entryName(e.d)}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br>${e.t ? `<span class="m">${e.t > 99 ? Math.round(e.t / 60) + " min" : sec(+e.t)}</span>` : ""}</td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table>` : ""}</section>` : ""}${backupV()}${offlineV()}<p class="m" id="sync"></p></div>`;
 }
 const tv = (i) => S.tab.v[i]?.w ?? T0[i];
 const VI = { seance: 1, programme: 1, cours: 1, bible: 1, championnat: 1, duel: 1, progres: 1, atelier: 1 },
-  view = () => (VI[location.hash.slice(1)] ? location.hash.slice(1) : "seance");
+  place = () => location.hash.slice(1).split("/"), // « cours/tr.x11 » : rubrique, puis détail
+  view = () => (VI[place()[0]] ? place()[0] : "seance"),
+  sub = () => place()[1] || "";
+/* Remet l'écran en accord avec l'adresse, pour que la touche Retour du téléphone remonte d'un cran. */
+function route() {
+  const v = view(),
+    s = sub();
+  if (v !== "seance" || !D[s]) setup = null;
+  else if (setup?.k !== s) setup = { k: s, n: lvN(s) };
+  if (v !== "championnat" || !CH[s]) chSet = null;
+  else if (chSet?.k !== s) chSet = chPick(s);
+  if (v !== "cours" || !findLesson(s)) LE = null;
+  else if (LE?.key !== s) LE = { key: s, ph: "read" };
+}
+function goTo(hash) {
+  if (location.hash !== "#" + hash) location.hash = hash;
+}
 function render() {
   if (g) return draw();
   if (C) return chDraw();
@@ -741,17 +790,16 @@ function render() {
   $("#hd").hidden = !!(LS && view() === "bible");
   const v = view(),
     h = v === "seance" && !setup;
+  document.body.style.setProperty("--sec", SEC[secOf(v)]);
   document
     .querySelectorAll("nav a, a.round")
     .forEach((a) =>
-      a.hash === "#" + ({ duel: "championnat", programme: "seance" }[v] || v)
-        ? a.setAttribute("aria-current", "page")
-        : a.removeAttribute("aria-current"),
+      a.hash === "#" + secOf(v) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"),
     );
   $("#hero").hidden = !h;
   $("#hero").innerHTML = h ? hero() : "";
   A.innerHTML = h
-    ? `${installV()}${programmeV()}<div class="opt" style="margin-top:36px"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public. Polices : Poppins et Caveat Brush, licence SIL OFL.</p></details>`
+    ? `<div class="st" style="gap:44px">${programmeV()}${installV()}${roomsV()}</div><details class="cred" style="margin-top:36px"><summary>Comment marchent les scores</summary><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></details><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public. Polices : Poppins et Caveat Brush, licence SIL OFL.</p></details>`
     : setup
       ? setV()
       : {
@@ -781,17 +829,21 @@ const editPal = (i, o) =>
     S.pal.v.map((p) => (p.i === i ? { ...p, ...o } : p)),
   );
 const act = {
+  hist() {
+    histOn = !histOn;
+    render();
+  },
   home() {
     g = null;
     setup = null;
-    if (view() !== "seance") location.hash = "seance";
+    goTo("seance");
     render();
     scrollTo(0, 0);
   },
   set(k) {
     g = null;
     setup = { k, n: lvN(k) };
-    if (view() !== "seance") location.hash = "seance";
+    goTo("seance/" + k);
     render();
     scrollTo(0, 0);
   },
@@ -1028,6 +1080,15 @@ addEventListener("hashchange", () => {
   if (C) C = null;
   if (LS && view() !== "bible") LS = null;
   if ((g && view() !== "seance") || g?.ph === "res") g = null;
-  if (view() !== "seance") setup = null;
+  route();
   render();
+  scrollTo(0, 0);
+});
+/* Toucher la rubrique où l'on est déjà ramène à son début. */
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("nav a, a.brand, a.round");
+  if (!a || a.hash !== location.hash) return;
+  LE = setup = chSet = fl = null;
+  render();
+  scrollTo(0, 0);
 });
