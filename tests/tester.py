@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Teste l'application dans un vrai navigateur (Chromium, Playwright).
+
+Usage : python3 tests/tester.py [--captures DOSSIER] [nom_du_test …]
+Installe si besoin : pip install playwright && playwright install chromium
+Affiche RÉSULTAT n / m et sort avec le code 1 si un test échoue.
+"""
+import argparse
+import functools
+import http.server
+import re
+import sys
+import threading
+import traceback
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+RACINE = Path(__file__).resolve().parent.parent
+TESTS = []
+
+
+def test(f):
+    TESTS.append(f)
+    return f
+
+
+class Muet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def serveur():
+    s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Muet, directory=str(RACINE)))
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{s.server_address[1]}/index.html"
+
+
+class Outils:
+    """Une page neuve par test ; toute erreur JavaScript fait échouer le test."""
+
+    def __init__(self, nav, url, captures):
+        self.nav, self.url, self.captures, self.erreurs = nav, url, captures, []
+
+    def page(self, theme="light", largeur=390, hauteur=844, hash=""):
+        p = self.nav.new_context(viewport={"width": largeur, "height": hauteur}, color_scheme=theme).new_page()
+        p.set_default_timeout(9000)
+        p.on("pageerror", lambda e: self.erreurs.append(str(e)))
+        p.goto(self.url + hash)
+        return p
+
+    def photo(self, page, nom, entiere=False):
+        if self.captures:
+            page.screenshot(path=str(self.captures / f"{nom}.png"), full_page=entiere)
+
+    @staticmethod
+    def largeur_ok(page):
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "la page déborde sur le côté"
+
+    @staticmethod
+    def valider(page, bouton):
+        page.wait_for_timeout(750)  # délai anti double appui
+        page.click(bouton)
+        if page.locator(bouton).count():
+            page.click(bouton)
+
+
+@test
+def six_epreuves_format_complet(o):
+    p = o.page()
+    for k in ("im", "nb", "ca", "mo", "pr", "ni"):
+        p.goto(o.url)
+        p.reload()
+        p.click(f'[data-a="set:{k}"]')
+        p.locator('[data-a^="q:"]').last.click()
+        p.click('[data-a="v:all"]')
+        p.click("[data-a=go]")
+        p.wait_for_selector("[data-a=done]")
+        o.largeur_ok(p)
+        p.click("[data-a=done]")
+        # Réponses exactes, saisies comme un joueur.
+        if k in ("im", "ca"):
+            for i in range(p.evaluate("g.n")):
+                p.click(f'#pool [data-a="put:{i}"]')
+        elif k == "nb":
+            p.keyboard.type("".join(map(str, p.evaluate("g.it"))))
+        else:
+            for i, mot in enumerate(p.evaluate("g.it.map(x => x.p || x)")):
+                p.fill(f"#r{i}", mot)
+        o.largeur_ok(p)
+        o.valider(p, "[data-a=sub]")
+        n, m = p.locator(".big").inner_text().split("/")
+        assert int(n) == int(m), f"{k} : {n} / {m}"
+
+
+@test
+def tirage_sans_repetition(o):
+    p = o.page()
+    r = p.evaluate(
+        """() => { const R = {};
+      for (const [k, n, total] of [["im",30,IMG.length],["mo",50,WORDS.length],["pr",30,FACE_SHEETS*96]]) {
+        S.seen = {t:0,v:{}}; const vus = new Set(); let premiere = null, partie = 0, faux = 0;
+        while (vus.size < total && partie < 500) { const it = gen(k, n); partie++;
+          const ids = it.map(x => k === "mo" ? WORDS.indexOf(x) : k === "im" ? x : x.f);
+          if (new Set(ids).size !== n) faux++;
+          if (k === "im" && new Set(ids.map(i => IMG[i])).size !== n) faux++;
+          if (premiere === null && ids.some(i => vus.has(i))) premiere = partie;
+          ids.forEach(i => vus.add(i)); markSeen({k, it}); }
+        R[k] = {premiere, minimum: Math.floor(total / n * 0.85), faux}; }
+      return R; }"""
+    )
+    for k, v in r.items():
+        assert v["faux"] == 0 and v["premiere"] >= v["minimum"], f"{k} : {v}"
+
+
+@test
+def photos_absentes_puis_reessai(o):
+    p = o.page(largeur=360, hauteur=640)
+    p.route("**/*.webp", lambda r: r.abort())
+    p.click('[data-a="set:im"]')
+    p.click("[data-a=go]")
+    p.wait_for_selector("[data-a=retry]")
+    p.unroute("**/*.webp")
+    p.click("[data-a=retry]")
+    p.wait_for_selector("[data-a=done]")
+
+
+@test
+def bible_complete_et_juste(o):
+    p = o.page(hash="#bible")
+    r = p.evaluate(
+        """async () => { let manque = 0, total = 0;
+      for (let b = 0; b < BIBLE.length; b++) for (let c = 0; c < BIBLE[b][2].length; c++)
+        for (let v = 1; v <= BIBLE[b][2][c]; v++) { total++; if (!(await textOf("b" + b, (c+1) + "." + v))) manque++; }
+      return {livres: BIBLE.length, total, manque, jean: await textOf("b42", "3.16"), genese: await textOf("b0", "1.1")}; }"""
+    )
+    assert r["livres"] == 66 and r["manque"] == 0 and r["total"] == p.evaluate("bibleTotal"), r
+    assert r["jean"].startswith("Car Dieu a tant aimé le monde") and "unique, afin" in r["jean"], r["jean"]
+    assert r["genese"] == "Au commencement, Dieu créa les cieux et la terre."
+
+
+@test
+def revisions_aux_bons_jours(o):
+    p = o.page()
+    jours = p.evaluate(
+        """() => { let u = newUnit(); const out = [u[1] - today()], vrai = Date.now; let decal = 0;
+      Date.now = () => vrai() + decal * 864e5;
+      for (let i = 0; i < 6; i++) { decal += u[1] - today(); u = graded(u, 2); out.push(u[1] - today()); }
+      const oubli = graded(u, 0); Date.now = vrai; return [out, oubli[0]]; }"""
+    )
+    assert jours == [[1, 7, 30, 90, 180, 365, 365], 0], jours
+
+
+@test
+def comparaison_au_mot_pres(o):
+    p = o.page()
+    f = "(a) => { const r = compareWords(a[0], a[1]); return [r.errors, r.extra, r.words.filter(x => !x.ok).map(x => x.w)]; }"
+    texte = "Au commencement, Dieu créa les cieux et la terre."
+    assert p.evaluate(f, [texte, "au commencement dieu crea les cieux et la terre"]) == [0, 0, []]
+    assert p.evaluate(f, [texte, "au commencement dieu fit les cieux et terre"]) == [2, 1, ["créa", "la"]]
+    assert p.evaluate(f, ["J’espère en l’Éternel", "j'espere en l'eternel"]) == [0, 0, []]
+
+
+@test
+def apprendre_puis_reviser_un_verset(o):
+    p = o.page()
+    p.evaluate("""() => { save("pal", [{i:"p1", n:"Maison", l:"Portail\\nPorte\\nCanapé"}]); save("pref", {...S.pref.v, bible:{book:42, ch:2, n:3}, lieux:{"b42.3":"p1"}}); }""")
+    p.goto(o.url + "#bible")
+    p.reload()
+    o.largeur_ok(p)
+    o.photo(p, "bible", True)
+    p.click("[data-a=blearn]")
+    for i, lieu in enumerate(("Portail", "Porte", "Canapé")):
+        assert p.locator(".lieu b").inner_text() == lieu
+        if i == 0:
+            o.photo(p, "verset")
+        for n in (1, 2, 3):
+            p.click(f'[data-a="lstage:{n}"]')
+        p.click("[data-a=lshow]")
+        p.click('[data-a="lgrade:2"]')
+    p.click("[data-a=lchain]")
+    for _ in range(3):
+        p.fill("#recite", p.evaluate("LS.text"))
+        p.click("[data-a=lshow]")
+        assert "Au mot près" in p.locator(".stage").inner_text()
+        p.click('[data-a="lgrade:2"]')
+    p.click("[data-a=lquit]")
+    assert p.evaluate("dueList().length") == 0 and p.evaluate("dueList(today() + 1).length") == 3
+    # Le lendemain : la révision est proposée, un oubli revient le jour suivant.
+    p.evaluate("() => { const v = Date.now; Date.now = () => v() + 864e5; render(); }")
+    p.click("[data-a=lreview]")
+    for note in (2, 1, 0):
+        p.fill("#recite", "presque rien")
+        p.click("[data-a=lshow]")
+        assert p.locator("mark").count() > 3
+        if note == 2:
+            o.photo(p, "revision")
+        p.click(f'[data-a="lgrade:{note}"]')
+    p.click("[data-a=lquit]")
+    assert p.evaluate("Object.values(unitsOf('b42')).map(u => u[1] - today())") == [7, 1, 1]
+
+
+@test
+def textes_et_decimales_de_pi(o):
+    p = o.page(hash="#bible")
+    p.click("[data-a=tpi]")
+    pi = p.evaluate("Object.values(S.docs)[0].v.l.join(' ').replace(/ /g, '')")
+    assert len(pi) == 1000 and pi.startswith("14159265358979323846") and pi.endswith("64201989"), pi[-12:]
+    p.click("[data-a=tnew]")
+    ident = p.evaluate("texts().find(([, d]) => !d.v.num)[0]")
+    p.fill(f"#tn{ident}", "Mon discours")
+    p.fill(f"#tl{ident}", "Bonjour à tous\n\nMerci d'être là\nAu revoir")
+    p.click(f'[data-a="tok:{ident}"]')
+    p.click(f'[data-a="tlearn:{ident}"]')
+    for _ in range(3):
+        for n in (1, 2, 3):
+            p.click(f'[data-a="lstage:{n}"]')
+        p.click("[data-a=lshow]")
+        p.click('[data-a="lgrade:2"]')
+    p.click("[data-a=lquit]")
+    p.click(f'[data-a="tedit:{ident}"]')
+    p.fill(f"#tl{ident}", "Titre ajouté\nBonjour à tous\nMerci d'être là")
+    p.click(f'[data-a="tok:{ident}"]')
+    assert p.evaluate(f"Object.keys(unitsOf('{ident}'))") == ["2", "3"], "les révisions suivent leur ligne"
+
+
+@test
+def championnat_toutes_les_epreuves(o):
+    p = o.page(hash="#championnat")
+    o.photo(p, "championnat", True)
+    attendu = {"nb": 80, "bi": 60, "mo": 40, "da": 20, "no": 20, "ca": 52, "im": 20, "pa": 20}
+    for k, points in attendu.items():
+        p.click(f'[data-a="chset:{k}"]')
+        if k != "ca":
+            p.locator('[data-a^="chrows:"]').nth(1).click()
+        o.largeur_ok(p)
+        p.click("[data-a=chgo]")
+        p.wait_for_function("C && C.ph === 'mem'")
+        o.largeur_ok(p)
+        o.photo(p, f"c_{k}")
+        if k == "pa":
+            p.evaluate("chGo('rec')")
+        else:
+            p.click("[data-a=chdone]")
+        if k in ("nb", "bi", "pa"):
+            for r in range(2):
+                p.fill(f"#cr{r}", p.evaluate(f"rowOf({r}).map(i => C.it[i]).join('')"))
+        elif k == "ca":
+            for i in range(52):
+                p.click(f'[data-a="chcard:{i}"]')
+        elif k == "im":
+            for i in range(p.evaluate("C.n")):
+                p.click(f'[data-a="chimg:{i}"]')
+        else:
+            for i in range(p.evaluate("C.n")):
+                p.fill(f"#ca{i}", str(p.evaluate(f"C.k === 'da' ? C.it[{i}].y : C.it[{i}].p || C.it[{i}]")))
+                if k == "no":
+                    p.fill(f"#cl{i}", p.evaluate(f"C.it[{i}].l"))
+        o.largeur_ok(p)
+        o.valider(p, "[data-a=chsub]")
+        assert int(p.locator(".big").inner_text().split("/")[0]) == points, f"{k} : {p.locator('.big').inner_text()}"
+        p.click("[data-a=chback]")
+
+
+@test
+def bareme_de_competition(o):
+    p = o.page()
+    # Lignes de 40 : juste, une erreur, deux erreurs, puis dernière ligne inachevée (10 justes).
+    r = p.evaluate(
+        """() => { const it = range(160).map(() => 7), l = (n, faux) => range(n).map(i => i < faux ? 1 : 7).join("");
+      C = {k:"nb", n:160, it, t:10, ans:Array(160).fill(null), rows:{0:l(40,0), 1:l(40,1), 2:l(40,2), 3:l(10,0)}};
+      chFinish(); const a = C.s;
+      C = {k:"da", n:10, it:range(10).map(i => ({y:1500+i, e:"x"})), t:10, ans:range(10).map(i => i < 6 ? String(1500+i) : i < 8 ? "1000" : null)};
+      chFinish(); const b = C.s;
+      C = {k:"im", n:15, it:range(15), t:10, ans:[1,2,3,4,5, 2,1,3,4,5, ...Array(5).fill(null)]}; chFinish(); const c = C.s;
+      C = {k:"pa", n:20, it:Array(20).fill(3), t:0, ans:Array(20).fill(null), rows:{0:"3333333", 1:"3333333333"}}; chFinish(); const d = C.s;
+      C = null; return [a, b, c, d]; }"""
+    )
+    assert r == [40 + 20 + 0 + 10, 5, 4, 7], r
+
+
+@test
+def atelier_table_cartes_et_calcul(o):
+    p = o.page(hash="#atelier")
+    p.click("[data-a=tt]")
+    p.click('[data-a="tens:1"]')
+    p.fill("#tp14", "Didier")
+    p.fill("#ta14", "marque un but")
+    p.fill("#tp15", "Maman")
+    p.fill("#ta15", "danse")
+    o.largeur_ok(p)
+    o.photo(p, "table", True)
+    assert p.evaluate("initials(14)") == "AD"
+    codes = p.evaluate("range(52).map(cardCode)")
+    assert len(set(codes)) == 52 and codes[0] == 11 and codes[13 + 6] == 27 and codes[51] == 62, codes
+    p.click("[data-a=tt]")
+    for mode in ("img", "inv", "pa", "cx", "card"):
+        p.click(f'[data-a="drill:{mode}"]')
+        p.click("[data-a=fs]")
+        for _ in range(20):
+            p.click("[data-a=fo]")
+            p.click('[data-a="fk:1"]')
+        assert p.evaluate("S.log[S.log.length - 1].d + S.log[S.log.length - 1].s") == "tab20"
+    for m in (5, 6, 7, 9, 11, 12):
+        p.click(f'[data-a="calgo:{m}"]')
+        for _ in range(10):
+            p.fill("#calr", str(p.evaluate("cal.x * cal.m")))
+            p.keyboard.press("Enter")
+        assert p.evaluate("cal.ok") == 10
+        p.click("[data-a=calx]")
+
+
+@test
+def programme_du_jour(o):
+    p = o.page()
+    p.click("[data-a=pstart]")
+    o.largeur_ok(p)
+    o.photo(p, "accueil", True)
+    assert p.evaluate("dayTasks(programme()).length") >= 5
+    # Chaque tâche ouvre bien un écran, pour les sept jours et les trois phases.
+    casse = p.evaluate(
+        """() => { const mauvais = []; for (const phase of PHASES) for (const theme of THEMES)
+      for (const t of dayTasks({phase, theme})) { const [a, x] = t.a.split(":");
+        if (!act[a] || (a === "play" && !D[x]) || (a === "chset" && !CH[x])) mauvais.push(t.a); } return mauvais; }"""
+    )
+    assert casse == [], casse
+    p.click('.tasks [data-a="ccgo"]')
+    p.wait_for_selector("#ccn")
+    p.evaluate("cc.t0 -= 1e6")
+    p.wait_for_selector(".tasks .ok")
+
+
+@test
+def ancienne_progression_et_transfert(o):
+    # Une sauvegarde de la première version (sans documents) doit s'ouvrir.
+    ancien = {"log": [{"i": "a1", "h": 1, "j": "2026-12-24", "d": "im", "s": 6, "n": 6, "t": 20, "l": 60}], "pref": {"t": 1, "v": {}}, "pal": {"t": 1, "v": []}, "tab": {"t": 1, "v": {"14": {"w": "taureau"}}}}
+    a = o.page()
+    a.evaluate("(x) => localStorage.setItem('palais1', JSON.stringify(x))", ancien)
+    a.reload()
+    assert a.evaluate("level('im')") == 1 and a.evaluate("tv(14)") == "taureau"
+    a.evaluate("() => { setUnit('b42', '3.16', [2, today() + 30, today()]); }")
+    code = a.evaluate("JSON.stringify(S)")
+    b = o.page(hash="#progres")
+    b.evaluate("() => { logPractice('tab', 5, 20); setUnit('b42', '3.16', [0, today(), today() - 5]); setUnit('b42', '1.1', newUnit()); }")
+    b.fill("#bk", code)
+    b.click("[data-a=bkload]")
+    assert b.evaluate("[S.log.length, unitsOf('b42')['3.16'][0], !!unitsOf('b42')['1.1']]") == [2, 2, True]
+    b.fill("#bk", "{oups")
+    b.click("[data-a=bkload]")
+    assert "pas complet" in b.locator("#bkmsg").inner_text()
+
+
+@test
+def sauvegarde_en_ligne_simulee(o):
+    """Deux appareils, un faux serveur : la progression se rejoint sans boucle."""
+    p = o.nav.new_context().new_page()
+    p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    p.add_init_script(
+        """const B = window.BASE = {}; let ecoute = null, ecrits = window.ECRITS = [];
+      const envoi = () => ecoute && ecoute({metadata:{fromCache:false}, docs:Object.entries(B).map(([id, d]) => ({id, data:() => d}))});
+      window.recevoir = (id, d) => { B[id] = d; envoi(); };
+      window.claude = {use: async (n) => n === "user" ? {id: async () => "u1"} : {
+        collection: () => ({onSnapshot: (f) => { ecoute = f; setTimeout(envoi, 20); }}),
+        doc: (c) => ({set: async (d) => { const id = c.split("/").pop(); ecrits.push(id); B[id] = JSON.parse(JSON.stringify(d)); envoi(); }})}};"""
+    )
+    p.goto(o.url)
+    p.wait_for_timeout(200)
+    p.evaluate("() => { setUnit('b0', '1.1', newUnit()); logPractice('tab', 1, 2); }")
+    p.wait_for_timeout(900)
+    assert p.evaluate("Object.keys(BASE).sort().join()").startswith("b0,log-")
+    p.evaluate("""() => recevoir("b0", {k:"doc", t:Date.now() + 5000, j:JSON.stringify({u:{"1.2":[1, 9, 9]}})})""")
+    p.wait_for_timeout(1500)
+    assert p.evaluate("Object.keys(unitsOf('b0')).sort()") == ["1.1", "1.2"]
+    assert p.evaluate("Object.keys(JSON.parse(BASE.b0.j).u).length") == 2
+    assert p.evaluate("ECRITS.length") <= 5, "trop d'écritures : boucle de synchronisation"
+    assert "sur ton compte" in p.locator("#sync").inner_text()
+
+
+@test
+def telephone_clair_et_sombre(o):
+    for theme in ("light", "dark"):
+        for largeur, hauteur in ((390, 844), (360, 640)):
+            for h in ("", "#bible", "#championnat", "#duel", "#progres", "#atelier"):
+                p = o.page(theme, largeur, hauteur, h)
+                o.largeur_ok(p)
+                petits = p.evaluate(
+                    "[...document.querySelectorAll('button,nav a,select,input[type=text]')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.outerHTML.slice(0, 80))"
+                )
+                assert not petits, f"{h} : zones trop petites {petits[:3]}"
+                if theme == "dark" and largeur == 390:
+                    o.photo(p, "sombre" + (h[1:] or "accueil"))
+                p.context.close()
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("noms", nargs="*")
+    a.add_argument("--captures", type=Path)
+    a = a.parse_args()
+    if a.captures:
+        a.captures.mkdir(parents=True, exist_ok=True)
+    choisis = [t for t in TESTS if not a.noms or any(n in t.__name__ for n in a.noms)]
+    reussis = 0
+    with sync_playwright() as pw:
+        nav = pw.chromium.launch()
+        url = serveur()
+        for t in choisis:
+            o = Outils(nav, url, a.captures)
+            try:
+                t(o)
+                assert not o.erreurs, f"erreurs JavaScript : {o.erreurs[:3]}"
+                reussis += 1
+                print("OK    ", t.__name__)
+            except Exception as e:  # un test cassé ne doit pas arrêter les autres
+                ligne = [x for x in traceback.extract_tb(e.__traceback__) if x.filename == __file__][-1].lineno
+                print("ÉCHEC ", t.__name__, f"(ligne {ligne})", re.sub(r"\s+", " ", str(e))[:400], o.erreurs[:2])
+    print(f"RÉSULTAT {reussis} / {len(choisis)}")
+    sys.exit(reussis != len(choisis))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,64 @@
+# Palais de mémoire
+
+Appli personnelle de Daniel pour s'entraîner chaque jour à la mémorisation. Trois buts : longues suites de chiffres, toute la Bible à long terme, compétition internationale. Réponds-lui en français, avec des mots simples et des phrases courtes.
+
+Ce dépôt est la seule source de vérité. Plusieurs comptes Claude y travaillent à tour de rôle, sans se transmettre de conversation ni de zip.
+
+## Commencer (toujours)
+
+1. `git pull --ff-only`
+2. `python3 -I tools/audit.py` : montre ce qui a été ajouté depuis le journal, et les défauts.
+3. Lire `docs/JOURNAL.md` : état, décisions, à faire. Lire `docs/LIVRES.md` si la demande touche à la méthode.
+4. Si des commits ne sont pas expliqués dans le journal, lire leur `git diff` avant de coder.
+
+## Finir (toujours)
+
+1. `npx --yes prettier@3.3.3 --write --print-width 110 *.js *.html style.css` (sauf `donnees-bible.js`)
+2. `python3 -I tools/audit.py` : 0 bloquant.
+3. `python3 tests/tester.py` : tous les tests passent. Ajouter un test pour chaque nouveauté.
+4. Compléter `docs/JOURNAL.md` : ce qui a changé, pourquoi, ce qui reste. Le mettre dans le même commit.
+5. `git pull --rebase` puis `git push`. Jamais de `--force`. En cas de conflit, garder le travail des deux côtés.
+
+Daniel a demandé que le travail arrive dans ce dépôt : une demande de modification vaut accord pour le commit et le push sur `main`.
+
+## Publier
+
+L'appli tourne comme artifact claude.ai (page + base de données par utilisateur). Seul le compte propriétaire de l'artifact peut le mettre à jour ; l'adresse et la version sont dans le journal.
+
+- Compte propriétaire : publier les fichiers changés par-dessus l'artifact existant, puis noter la nouvelle version dans le journal.
+- Autre compte : pousser le code, écrire « à publier » dans le journal. S'il veut l'appli chez lui, créer un artifact séparé avec les capacités `db` et `user`, et noter son adresse aussi. La progression passe d'un compte à l'autre avec Progrès, « Emporter ma progression ».
+
+À publier : `index.html`, `style.css`, tous les `*.js`, `*.webp`, `bible/*.json`. Pas `docs`, `tests`, `tools`.
+
+## Architecture
+
+Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les mêmes variables globales ; l'ordre de chargement dans `index.html` compte.
+
+| Fichier | Rôle |
+|---|---|
+| `donnees.js` | Noms des photos, mots, prénoms, réglages des six épreuves (`D`) |
+| `donnees-bible.js`, `bible/` | Louis Segond 1910, produits par `tools/bible.py` ; ne pas modifier à la main |
+| `app.js` | État `S`, sauvegarde, fusion, six épreuves d'une minute (`g`), duel (`M`), progrès, `act` |
+| `longue-duree.js` | Bible, textes, π : apprentissage, révisions espacées, contrôle au mot près (`LS`) |
+| `championnat.js` | Huit épreuves au barème de compétition (`CH`, `C`) |
+| `atelier.js` | Palais, table 00–99, personnages et actions, cartes, concentration, calcul |
+| `programme.js` | Programme de 12 semaines, tâches du jour, copie de la progression |
+| `demarrage.js` | Lancement ; toujours chargé en dernier |
+
+Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute ses actions avec `Object.assign(act, {…})`.
+
+État (`localStorage`, clé `palais1`, et base `data/users/<id>/`) :
+- `log` : parties jouées `{i, h, j, d, s, n, t, l}` ; un document par mois.
+- `pref`, `pal`, `tab`, `seen` : `{t, v}`, le plus récent gagne. `tab.v[14] = {w: image, p: personnage, a: action, e: erreurs}`.
+- `docs` : `b42` (livre de la Bible, rang à partir de 0) ou `t…` (texte). `u["3.16"] = [étape, jour dû, dernier jour]`, en jours depuis 1970. Fusion passage par passage.
+
+## Règles
+
+- Ne jamais casser une progression déjà enregistrée : toute nouvelle forme lit l'ancienne.
+- Texte saisi par l'utilisateur : `esc()` avant `innerHTML`.
+- Pas d'`alert`, `confirm`, ni téléchargement : bloqués dans l'artifact. Une action qui efface demande un second appui.
+- Pas de `light-dark()` ni de nouveauté CSS : vieux téléphones. Zones touchables de 44 px, textes de 14 px au moins. Vérifier à 360 et 390 px, clair et sombre.
+- Vraies photos libres seulement, tirées « le moins vu d'abord ». Voir le skill `photos-palais-de-memoire`.
+- Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt.
+- Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
+- Pas de promesse sans preuve : l'appli dit les vrais délais.

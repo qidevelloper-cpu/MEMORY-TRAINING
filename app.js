@@ -28,7 +28,14 @@ const pad = (n) => String(n).padStart(2, "0"),
 const sec = (t) => t.toFixed(2).replace(".", ",") + " s";
 
 /* ---------- stockage : appareil + compte ---------- */
-let S = { log: [], pref: { t: 0, v: {} }, pal: { t: 0, v: [] }, tab: { t: 0, v: {} } },
+let S = {
+    log: [],
+    pref: { t: 0, v: {} },
+    pal: { t: 0, v: [] },
+    tab: { t: 0, v: {} },
+    seen: { t: 0, v: {} },
+    docs: {},
+  },
   remote = {},
   put = null,
   sync = "local",
@@ -37,6 +44,8 @@ try {
   const x = JSON.parse(localStorage.getItem("palais1"));
   if (x && x.log) S = { ...S, ...x };
 } catch {}
+const KEYS = ["pref", "pal", "tab", "seen"];
+const fmt = (x) => x.toLocaleString("fr-FR");
 const sig = (l) =>
   l
     .map((e) => e.i + (e.x ? 1 : 0))
@@ -50,8 +59,10 @@ const months = () => {
   }
   return o;
 };
+/* Date d'un changement : toujours après la précédente, même si l'horloge du téléphone retarde. */
+const later = (old) => Math.max(Date.now(), (old?.t || 0) + 1);
 function save(k, v) {
-  if (k) S[k] = { t: Date.now(), v };
+  if (k) S[k] = { t: later(S[k]), v };
   try {
     localStorage.setItem("palais1", JSON.stringify(S));
   } catch {}
@@ -65,8 +76,10 @@ function push() {
     const out = [];
     for (const [m, l] of Object.entries(months()))
       if (remote["log-" + m] !== sig(l)) out.push(["log-" + m, { k: "log", l }, sig(l)]);
-    for (const k of ["pref", "pal", "tab"])
+    for (const k of KEYS)
       if (S[k].t > (remote[k] || 0)) out.push([k, { k, t: S[k].t, j: JSON.stringify(S[k].v) }, S[k].t]);
+    for (const [id, d] of Object.entries(S.docs))
+      if (d.t > (remote[id] || 0)) out.push([id, { k: "doc", t: d.t, j: JSON.stringify(d.v) }, d.t]);
     for (const [id, doc, s] of out)
       q = q
         .then(() => put(id, doc))
@@ -92,13 +105,41 @@ function merge(id, d) {
       if (!o || e.x) m.set(e.i, { ...e });
     }
     S.log = [...m.values()].sort((a, b) => a.h - b.h);
-  } else if (["pref", "pal", "tab"].includes(d.k)) {
+  } else if (KEYS.includes(d.k)) {
     remote[d.k] = d.t;
     if (d.t > S[d.k].t)
       try {
         S[d.k] = { t: d.t, v: JSON.parse(d.j) };
       } catch {}
+  } else if (d.k === "doc") mergeDoc(id, d);
+}
+/* Un livre ou un texte modifié sur deux appareils : on garde, passage par passage, la révision la plus récente. */
+function mergeDoc(id, d) {
+  remote[id] = d.t;
+  const mine = S.docs[id];
+  if (mine && mine.t === d.t) return;
+  let theirs;
+  try {
+    theirs = JSON.parse(d.j);
+  } catch {
+    return;
   }
+  if (!mine) {
+    S.docs[id] = { t: d.t, v: theirs };
+    return;
+  }
+  const newest = d.t > mine.t ? theirs : mine.v,
+    u = { ...(theirs.u || {}) };
+  for (const [key, unit] of Object.entries(mine.v.u || {}))
+    if (!u[key] || unit[2] > u[key][2] || (unit[2] === u[key][2] && mine.t > d.t)) u[key] = unit;
+  const v = newest.x
+      ? newest
+      : {
+          ...newest,
+          u: newest.l ? Object.fromEntries(Object.entries(u).filter(([k]) => +k <= newest.l.length)) : u,
+        },
+    same = JSON.stringify(v.u) === JSON.stringify(theirs.u) && newest === theirs;
+  S.docs[id] = { t: same ? d.t : Math.max(Date.now(), d.t + 1, mine.t + 1), v };
 }
 async function cloud() {
   try {
@@ -120,7 +161,8 @@ async function cloud() {
           push();
         }
         status();
-        if (b !== JSON.stringify(S) && !g && !A.contains(document.activeElement)) render();
+        if (b !== JSON.stringify(S) && !g && !C && !LS && !fl && !A.contains(document.activeElement))
+          render();
       },
       () => {
         sync = "err";
@@ -145,6 +187,7 @@ const status = () => {
 const P = (k) => ({ g: D[k].g, v: D[k].v, tl: 60, ...(S.pref.v[k] || {}) }),
   setP = (k, o) => save("pref", { ...S.pref.v, [k]: { ...(S.pref.v[k] || {}), ...o } });
 const logs = (k) => S.log.filter((e) => !e.x && (k ? e.d === k : e.d !== "duel"));
+const played = () => S.log.filter((e) => !e.x && D[e.d]);
 const better = (a, b) => !b || a.s > b.s || (a.s === b.s && a.t < b.t);
 const best = (k) =>
   logs(k)
@@ -181,7 +224,8 @@ const cell = (sheet, i, alt) =>
   `<span class="ph" role="img" aria-label="${esc(alt)}" style="background-image:url(${sheet});background-position:${((i % COLS) / (COLS - 1)) * 100}% ${(Math.floor(i / COLS) / (ROWS - 1)) * 100}%"></span>`;
 const objSheet = (i) => `objets-${Math.floor(i / PER_SHEET) + 1}.webp`;
 const objet = (i) => cell(objSheet(i), i % PER_SHEET, IMG[i]);
-const portrait = (i) => cell("portraits.webp", i, "Portrait");
+const faceSheet = (i) => `portraits-${Math.floor(i / PER_SHEET) + 1}.webp`;
+const portrait = (i) => cell(faceSheet(i), i % PER_SHEET, "Portrait");
 const loadOne = (url) =>
   new Promise((ok, ko) => {
     const i = new Image();
@@ -195,7 +239,7 @@ async function preload(game) {
     game.k === "im"
       ? [...new Set(game.it.map(objSheet))]
       : game.k === "pr" || game.k === "ni"
-        ? ["portraits.webp"]
+        ? [...new Set(game.it.map((x) => faceSheet(x.f)))]
         : [];
   game.ready = !sheets.length;
   game.failed = false;
@@ -214,17 +258,65 @@ let g = null,
   M = null,
   tm = null,
   setup = null;
+/* Tirage sans habitude : on sert d'abord ce qui a été vu le moins souvent.
+   Un élément ne revient que lorsque tous les autres sont passés. */
+const SIZES = { im: IMG.length, fa: FACE_SHEETS * PER_SHEET, mo: WORDS.length };
+const CATEGORY = { im: "im", mo: "mo", pr: "fa", ni: "fa" };
+const range = (n) => [...Array(n).keys()];
+const views = (cat) => {
+  const v = S.seen.v[cat];
+  return Array.isArray(v) && v.length === SIZES[cat] ? v : Array(SIZES[cat]).fill(0);
+};
+// Planches les moins vues d'abord : une épreuve n'en charge qu'une ou deux.
+function sheetOrder(cat) {
+  const v = views(cat),
+    total = (s) => v.slice(s * PER_SHEET, (s + 1) * PER_SHEET).reduce((x, y) => x + y, 0);
+  return shuf(range(SIZES[cat] / PER_SHEET)).sort((x, y) => total(x) - total(y));
+}
+// n photos parmi les cases [from, to[ des planches, la moins vue d'abord, sans deux fois le même nom.
+function drawPhotos(cat, n, from, to, sheets, name = (i) => i) {
+  const v = views(cat),
+    ids = sheets.flatMap((sheet, rank) =>
+      shuf(range(to - from)).map((i) => ({ i: sheet * PER_SHEET + from + i, rank })),
+    ),
+    names = new Set(),
+    out = [];
+  ids.sort((x, y) => v[x.i] - v[y.i] || x.rank - y.rank);
+  for (const { i } of ids) {
+    if (out.length === n) break;
+    if (names.has(name(i))) continue;
+    names.add(name(i));
+    out.push(i);
+  }
+  return out;
+}
+function drawWords(n) {
+  const v = views("mo");
+  return shuf(
+    shuf(range(WORDS.length))
+      .sort((x, y) => v[x] - v[y])
+      .slice(0, n),
+  ).map((i) => WORDS[i]);
+}
+function markSeen(game) {
+  const cat = CATEGORY[game.k];
+  if (!cat) return;
+  const v = [...views(cat)];
+  for (const x of game.it) v[cat === "mo" ? WORDS.indexOf(x) : cat === "fa" ? x.f : x]++;
+  save("seen", { ...S.seen.v, [cat]: v });
+}
 function gen(k, n) {
-  if (k === "im") return shuf([...IMG.keys()]).slice(0, n);
-  if (k === "ca") return shuf([...Array(52).keys()]).slice(0, n);
-  if (k === "mo") return shuf(WORDS).slice(0, n);
-  if (k === "nb") return [...Array(n)].map(() => rnd(10));
-  const names = { h: shuf(N[k].h), f: shuf(N[k].f) },
-    faces = { h: shuf([...Array(MEN).keys()]), f: shuf([...Array(FACES - MEN).keys()].map((i) => i + MEN)) };
-  return shuf([...Array(n).keys()]).map((i) => {
-    const s = i % 2 ? "h" : "f";
-    return { p: names[s].pop(), f: faces[s].pop() };
-  });
+  if (k === "im") return shuf(drawPhotos("im", n, 0, PER_SHEET, sheetOrder("im").slice(0, 2), (i) => IMG[i]));
+  if (k === "ca") return shuf(range(52)).slice(0, n);
+  if (k === "mo") return drawWords(n);
+  if (k === "nb") return range(n).map(() => rnd(10));
+  const men = Math.floor(n / 2),
+    sheets = sheetOrder("fa").slice(0, 2),
+    names = { h: shuf(N[k].h), f: shuf(N[k].f) };
+  return shuf([
+    ...drawPhotos("fa", men, 0, MEN_PER_SHEET, sheets).map((f) => ({ f, p: names.h.pop() })),
+    ...drawPhotos("fa", n - men, MEN_PER_SHEET, PER_SHEET, sheets).map((f) => ({ f, p: names.f.pop() })),
+  ]);
 }
 const card = (c) =>
   `<span class="ca${(c / 13) & 1 ? " red" : ""}">${RK[c % 13]}<em>${SU[(c / 13) | 0]}</em></span>`;
@@ -293,6 +385,7 @@ function tick() {
 function go(ph) {
   if (ph === "rec") g.t = Math.min(g.tl, (Date.now() - g.t0) / 1000);
   if (ph === "res") finish();
+  if (ph === "mem") markSeen(g);
   g.ph = ph;
   g.t0 = Date.now();
   draw();
@@ -532,7 +625,7 @@ function setV() {
     ps = pal.find((x) => x.i === S.pref.v.pal);
   const seg = (a, l, c) =>
     `<div class="seg">${l.map(([v, t]) => `<button data-a="${a}:${v}" aria-pressed="${v === c}">${t}</button>`).join("")}</div>`;
-  return `<div class="st"><div class="r"><button class="b" data-a="home">Retour</button></div><div><h1>${d.n}</h1><p style="margin-top:8px">${d.how}</p></div><p>${lv === 10 ? "Les 10 niveaux sont réussis : joue la vitesse." : `Niveau ${lv + 1} sur 10 : ${d.L[lv]} ${d.u} sans faute en une minute.`} ${b ? `Ton record : ${b.s} / ${b.n} en ${sec(b.t)}.` : ""}</p>
+  return `<div class="st"><div class="r"><button class="b" data-a="home">Retour</button></div><div><h1>${d.n}</h1><p style="margin-top:8px">${d.how}</p>${stock(k)}</div><p>${lv === 10 ? "Les 10 niveaux sont réussis : joue la vitesse." : `Niveau ${lv + 1} sur 10 : ${d.L[lv]} ${d.u} sans faute en une minute.`} ${b ? `Ton record : ${b.s} / ${b.n} en ${sec(b.t)}.` : ""}</p>
  <div class="opt"><div><h3>Quantité</h3>${seg(
    "q",
    d.L.map((x) => [x, x]),
@@ -555,7 +648,7 @@ function setV() {
    p.v,
  )}</div><div><h3>Taille des groupes</h3>${seg(
    "g",
-   (k === "nb" ? [6] : [4]).map((x) => [x, x]),
+   range(k === "nb" ? 6 : 4).map((x) => [x + 1, x + 1]),
    p.g,
  )}</div></div>
  <div><button class="b p" data-a="go" style="font-size:18px;min-height:54px">Commencer</button></div>
@@ -571,6 +664,16 @@ function setV() {
      : ""
  }</div>`;
 }
+// Ce qu'il reste à voir avant la première répétition.
+function stock(k) {
+  const cat = CATEGORY[k];
+  if (!cat) return "";
+  const v = views(cat),
+    min = Math.min(...v),
+    fr = (x) => x.toLocaleString("fr-FR"),
+    what = { im: "photos", mo: "mots", fa: "visages" }[cat];
+  return `<p class="m" style="margin-top:8px">${fr(SIZES[cat])} ${what} en réserve, dont ${fr(v.filter((x) => x === min).length)} à voir avant toute répétition.</p>`;
+}
 const lo = (p) =>
   String(p.l || "")
     .split("\n")
@@ -582,7 +685,7 @@ function proV() {
     all = logs().slice(-40).reverse(),
     mx = Math.max(1, ...l.map((e) => e.s)),
     l10 = l.slice(-10);
-  return `<div class="st"><h1>Progrès</h1><p>${logs().length ? `${logs().length} épreuve${logs().length > 1 ? "s" : ""} sur ${days().size} jour${days().size > 1 ? "s" : ""}. Série en cours : ${streak()}.` : "Tes niveaux, records et courbes se rempliront dès ta première épreuve."}</p><div class="lv">${K.map(
+  return `<div class="st"><h1>Progrès</h1><p>${logs().length ? `${played().length} épreuve${played().length > 1 ? "s" : ""} courte${played().length > 1 ? "s" : ""} sur ${days().size} jour${days().size > 1 ? "s" : ""}. Série en cours : ${streak()}.` : "Tes niveaux, records et courbes se rempliront dès ta première épreuve."}</p><div class="lv">${K.map(
     (k) => {
       const b = best(k),
         v = level(k);
@@ -591,51 +694,45 @@ function proV() {
   ).join("")}</div>
  <p class="m">La barre montre les niveaux réussis sur 10, à droite ton record en une minute ou moins.</p>
  <div class="st"><h2>${D[pk].n}, derniers essais</h2>${l.length ? `<div class="ch">${l.map((e) => `<i class="${e.s === e.n ? "f" : ""}" style="height:${(e.s / mx) * 100}%" title="${e.j} : ${e.s} / ${e.n} en ${sec(e.t)}"></i>`).join("")}</div><p class="m">Hauteur = score, le plus haut vaut ${mx}. En jaune : sans faute. Moyenne récente : ${(l10.reduce((a, e) => a + e.s, 0) / l10.length).toFixed(1).replace(".", ",")}.</p>` : `<p class="m">Pas encore d'essai.</p><div><button class="b p" data-a="set:${pk}">Jouer ${D[pk].n}</button></div>`}</div>
- ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${D[e.d]?.n || ""}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br><span class="m">${sec(+e.t)}</span></td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}<p class="m" id="sync"></p></div>`;
+ ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${entryName(e.d)}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br>${e.t ? `<span class="m">${e.t > 99 ? Math.round(e.t / 60) + " min" : sec(+e.t)}</span>` : ""}</td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}${backupV()}<p class="m" id="sync"></p></div>`;
 }
-let fl = null,
-  shT = false;
 const tv = (i) => S.tab.v[i]?.w ?? T0[i];
-function nextFl() {
-  const w = [...Array(100).keys()].flatMap((i) => Array(1 + Math.min(6, S.tab.v[i]?.e || 0)).fill(i));
-  let i;
-  do i = pick(w);
-  while (fl && i === fl.i);
-  fl = { i, o: false, ok: fl?.ok || 0, n: fl?.n || 0, h: Date.now() };
-}
-function atV() {
-  return `<div class="st" style="gap:40px"><div class="st"><h1>Atelier</h1><p>Tes outils de champion : des palais où ranger les images, et une image fixe pour chaque nombre.</p></div>
- <section class="st"><h2>Mes palais</h2><p>Un palais est un trajet que tu connais par cœur. Écris un lieu par ligne, dans l'ordre du parcours. Avec 15 lieux et deux images par lieu, tu tiens une épreuve complète de 30 images.</p>${S.pal.v.map((p) => `<div class="box st"><input type="text" id="n${esc(p.i)}" data-p="n:${esc(p.i)}" value="${esc(p.n)}" aria-label="Nom du palais" placeholder="Nom, par exemple : ma maison"><textarea id="l${esc(p.i)}" rows="7" data-p="l:${esc(p.i)}" aria-label="Lieux, un par ligne" placeholder="Portail&#10;Porte d'entrée&#10;Canapé">${esc(p.l)}</textarea><div class="r sp"><span class="m" id="c${esc(p.i)}">${lo(p).length} lieux</span><button class="b" data-a="pdel:${esc(p.i)}">Supprimer</button></div></div>`).join("")}<div><button class="b p" data-a="padd">Ajouter un palais</button></div></section>
- <section class="st"><h2>Table de rappel 00–99</h2><p>Chaque chiffre a ses sons : 0 = s, z · 1 = t, d · 2 = n · 3 = m · 4 = r · 5 = l · 6 = ch, j · 7 = k, g dur · 8 = f, v · 9 = p, b. Les voyelles, les lettres muettes et les sons on, an, in ne comptent pas. Ainsi 14 = t + r = tour.</p>
- ${fl ? `<div class="box st" style="justify-items:center;text-align:center"><div class="big">${pad(fl.i)}</div><p style="font-size:26px;font-weight:700;min-height:1.5em">${fl.o ? esc(tv(fl.i)) : ""}</p><div class="r" style="justify-content:center">${fl.o ? '<button class="b" data-a="fk:0">À revoir</button><button class="b p" data-a="fk:1">Je savais</button>' : '<button class="b p" data-a="fo">Montrer l\'image</button>'}<button class="b" data-a="fx">Arrêter</button></div><p class="m">${fl.ok} sur ${fl.n}${fl.o ? `, réponse en ${(fl.r / 1000).toFixed(1).replace(".", ",")} s` : ""}. Les nombres ratés reviennent plus souvent.</p></div>` : `<div class="r"><button class="b p" data-a="fs">S'entraîner sur la table</button><button class="b" data-a="tt">${shT ? "Cacher la table" : "Voir et modifier la table"}</button></div>`}
- ${shT && !fl ? `<div class="tb">${[...Array(100).keys()].map((i) => `<label><b>${pad(i)}</b><input type="text" id="t${i}" data-t="${i}" value="${esc(tv(i))}"></label>`).join("")}</div>` : ""}</section></div>`;
-}
-const VI = { seance: 1, duel: 1, progres: 1, atelier: 1 },
+const VI = { seance: 1, bible: 1, championnat: 1, duel: 1, progres: 1, atelier: 1 },
   view = () => (VI[location.hash.slice(1)] ? location.hash.slice(1) : "seance");
 function render() {
   if (g) return draw();
+  if (C) return chDraw();
   clearInterval(tm);
+  clearInterval(chTimer);
   document.body.classList.remove("play");
-  $("#hd").hidden = false;
+  $("#hd").hidden = !!(LS && view() === "bible");
   const v = view(),
     h = v === "seance" && !setup;
   document
     .querySelectorAll("nav a")
     .forEach((a) =>
-      a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"),
+      a.hash === "#" + (v === "duel" ? "championnat" : v)
+        ? a.setAttribute("aria-current", "page")
+        : a.removeAttribute("aria-current"),
     );
   $("#hero").hidden = !h;
   $("#hero").innerHTML = h ? hero() : "";
   A.innerHTML = h
-    ? `<div class="opt"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits des photos</summary><p>Portraits : <a href="https://github.com/cjdowner/interfaces">inter-faces</a>, 96 photos sous licence CC0. Images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, et quelques-unes d'Unsplash via <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (domaine public ou CC0).</p></details>`
+    ? `${programmeV()}<div class="opt" style="margin-top:36px"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public.</p></details>`
     : setup
       ? setV()
-      : v === "duel"
-        ? duelV()
-        : v === "progres"
-          ? proV()
-          : atV();
+      : { bible: longV, championnat: champV, duel: duelV, progres: proV, atelier: atV }[v]();
+  noOrphans(A);
   status();
+}
+/* En français, « : ; ! ? » ne doivent jamais commencer une ligne : espace insécable devant. */
+function noOrphans(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const n = walk.currentNode;
+    if (/ [:;!?]/.test(n.data) && n.parentNode.tagName !== "TEXTAREA")
+      n.data = n.data.replace(/ ([:;!?])/g, "\u00a0$1");
+  }
 }
 const editPal = (i, o) =>
   save(
@@ -767,17 +864,7 @@ const act = {
     g = null;
     location.hash = "duel";
     if (over()) {
-      S.log.push({
-        i: Date.now().toString(36) + rnd(1e6).toString(36),
-        h: Date.now(),
-        j: day(),
-        d: "duel",
-        s: M.sc[0],
-        n: M.sc[1],
-        t: 0,
-        l: 0,
-      });
-      save();
+      logPractice("duel", M.sc[0], M.sc[1]);
     } else if (M.h.length % 2 !== M.f) oppPick();
     render();
     scrollTo(0, 0);
@@ -819,33 +906,6 @@ const act = {
       "pal",
       S.pal.v.filter((p) => p.i !== i),
     );
-    render();
-  },
-  tt() {
-    shT = !shT;
-    render();
-  },
-  fs() {
-    fl = null;
-    nextFl();
-    render();
-  },
-  fx() {
-    fl = null;
-    render();
-  },
-  fo() {
-    fl.o = true;
-    fl.r = Date.now() - fl.h;
-    render();
-  },
-  fk(ok) {
-    const c = S.tab.v[fl.i] || {},
-      e = Math.max(0, (c.e || 0) + (+ok ? -1 : 2));
-    save("tab", { ...S.tab.v, [fl.i]: { ...c, e } });
-    fl.n++;
-    fl.ok += +ok;
-    nextFl();
     render();
   },
 };
@@ -920,27 +980,13 @@ document.addEventListener("keydown", (e) => {
       } else if (e.key === "ArrowRight") l[n + 1]?.focus();
       else if (e.key === "ArrowLeft") l[n - 1]?.focus();
     }
-  } else if (fl && !t.dataset.p && view() === "atelier" && e.key === " " && !fl.o && t.tagName !== "BUTTON") {
-    e.preventDefault();
-    act.fo();
   }
 });
 addEventListener("hashchange", () => {
-  if (g && g.ph !== "res") return;
+  if ((g && g.ph !== "res") || (C && C.ph !== "res")) return;
+  if (C) C = null;
+  if (LS && view() !== "bible") LS = null;
   if ((g && view() !== "seance") || g?.ph === "res") g = null;
   if (view() !== "seance") setup = null;
   render();
 });
-const hot = self.claude?.hot,
-  boot = (d) => {
-    if (d?.g) {
-      g = d.g;
-      M = d.M;
-      if (g.ph === "cd") preload(g);
-    } else if (d?.M) M = d.M;
-    if (d?.setup) setup = d.setup;
-    render();
-    cloud();
-  };
-hot?.snapshot?.(() => ({ g, M, setup }));
-hot?.ready ? hot.ready(boot) : boot(hot?.data);

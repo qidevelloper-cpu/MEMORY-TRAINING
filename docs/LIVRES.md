@@ -1,0 +1,24 @@
+# Ce que les livres apportent à l'appli
+
+Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La structure de chacun a été parcourue et les chapitres de méthode lus en détail, pas chaque page.
+
+| Livre | Idée retenue | Où dans l'appli |
+|---|---|---|
+| D. O'Brien, *Comment développer une mémoire extraordinaire* | Palais (trajets), personnage + action par nombre, cinq révisions, code binaire, semaine type d'un champion | Atelier, Longue durée, Championnat, Programme |
+| D. O'Brien, *Quantum Memory Power* | Révisions de plus en plus espacées, séances courtes avec pauses, relier image et trajet | Dates de révision, tâches de quelques minutes |
+| D. O'Brien, 52 étapes (*Week by Week*) | Texte au mot près : une ligne par lieu, image sur le premier mot ; progression par paliers | Apprentissage des versets et des textes |
+| D. O'Brien, *How to Develop a Perfect Memory* | Bases des trajets, listes, cartes, dates | Mots, Cartes, Dates |
+| Delourmel, *La Clé de votre mémoire* | Table phonétique française 00–99, apprise par petits groupes et vérifiée le lendemain ; sommeil et sport | Table 00–99, Programme |
+| Manuel USM | Compte à rebours de concentration, images exagérées et émotionnelles, premières révisions proches | Concentration, conseils |
+| Système Trachtenberg | Règles de multiplication rapide. C'est du calcul, pas de la mémoire | Calcul rapide |
+
+## Écarté
+
+- Appareils à ondes cérébrales et compléments comme le ginkgo : pas de preuve suffisante.
+- Promesses de mémoire « photographique » : la technique et la régularité font la différence.
+
+## Choix de méthode
+
+- Révisions à 1, 7, 30, 90, 180 puis 365 jours. « Hésitant » garde l'étape et revient le lendemain, « Oublié » repart de zéro.
+- Réciter avant de regarder : se tester retient mieux que relire.
+- Un palais par chapitre de la Bible, distinct des palais de compétition.
