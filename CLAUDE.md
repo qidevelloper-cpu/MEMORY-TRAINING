@@ -1,4 +1,6 @@
-# Palais de mémoire
+# Memory Training
+
+Nom choisi par Daniel le 24/12/2026 (avant : « Palais de mémoire »). Les identifiants internes gardent `palais` : clé `palais1`, caches, UID du calendrier. Les changer perdrait la progression.
 
 Appli personnelle de Daniel pour s'entraîner chaque jour à la mémorisation. Trois buts : longues suites de chiffres, toute la Bible à long terme, compétition internationale. Réponds-lui en français, avec des mots simples et des phrases courtes.
 

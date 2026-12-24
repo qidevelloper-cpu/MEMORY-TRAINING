@@ -298,7 +298,7 @@ function planEvents() {
         light = !wd;
       out.push({
         id: `palais-e${i + 1}-j${wd}`,
-        title: `Palais de mémoire : ${THEMES[wd][0]}`,
+        title: `Memory Training : ${THEMES[wd][0]}`,
         day: d,
         last,
         wd,
@@ -310,7 +310,7 @@ function planEvents() {
     }
     out.push({
       id: `palais-bilan${i + 1}`,
-      title: `Palais de mémoire : bilan « ${x.n} »`,
+      title: `Memory Training : bilan « ${x.n} »`,
       day: last,
       min: 20,
       after: SESSION_MIN,
@@ -338,7 +338,7 @@ const icsText = (t) => t.replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
 function planIcs() {
   const time = planTime(),
     now = new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
-    rows = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Palais de memoire//FR", "CALSCALE:GREGORIAN"];
+    rows = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Memory Training//FR", "CALSCALE:GREGORIAN"];
   for (const e of planEvents()) {
     const late = e.after || 0;
     rows.push(
@@ -377,7 +377,7 @@ function googleLinks() {
       if (!fromDay(first).getDay()) first++;
       const q = new URLSearchParams({
         action: "TEMPLATE",
-        text: `Palais de mémoire : ${x.n}`,
+        text: `Memory Training : ${x.n}`,
         dates: `${stamp(first, planTime())}/${stamp(first, planTime(), SESSION_MIN)}`,
         ctz: zone,
         recur: `RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR,SA;UNTIL=${stamp(last, "23:59")}Z`,
@@ -421,7 +421,7 @@ Object.assign(act, {
     const url = URL.createObjectURL(new Blob([planIcs()], { type: "text/calendar" })),
       a = document.createElement("a");
     a.href = url;
-    a.download = `palais-de-memoire-${S.pref.v.plan || 3}-mois.ics`;
+    a.download = `memory-training-${S.pref.v.plan || 3}-mois.ics`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     $("#icsmsg").textContent =

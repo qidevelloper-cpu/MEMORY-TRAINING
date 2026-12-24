@@ -1,4 +1,4 @@
-# Palais de mémoire
+# Memory Training
 
 Application personnelle d'entraînement à la mémorisation, en français.
 

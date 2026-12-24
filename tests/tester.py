@@ -440,6 +440,7 @@ def installation_et_hors_connexion(o):
     p = c.new_page()
     p.on("pageerror", lambda e: o.erreurs.append(str(e)))
     p.goto(o.url + "?sw")
+    assert p.title() == p.locator(".brand").inner_text() == p.evaluate("fetch('manifest.json').then(r => r.json()).then(m => m.short_name)") == "Memory Training"
     assert "Installe l'appli" in p.locator(".banner").inner_text()
     p.evaluate("navigator.serviceWorker.ready.then(() => 1)")
     p.reload()

@@ -1,4 +1,4 @@
-/* Palais de mémoire : logique de l'application. */
+/* Memory Training : logique de l'application. */
 
 const $ = (s) => document.querySelector(s),
   A = $("#app"),
