@@ -1,0 +1,946 @@
+/* Palais de mémoire : logique de l'application. */
+
+const $ = (s) => document.querySelector(s),
+  A = $("#app"),
+  esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt() + ";");
+const PHOTO_TIMEOUT_MS = 25000,
+  DOUBLE_TAP_MS = 700,
+  RECALL_S = 240;
+const rnd = (n) => Math.floor(Math.random() * n),
+  shuf = (a) => {
+    a = [...a];
+    for (let i = a.length; i > 1; ) {
+      const j = rnd(i--);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  },
+  pick = (a) => a[rnd(a.length)];
+const norm = (s) =>
+  String(s || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/œ/g, "oe")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+const pad = (n) => String(n).padStart(2, "0"),
+  day = (d = new Date()) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const sec = (t) => t.toFixed(2).replace(".", ",") + " s";
+
+/* ---------- stockage : appareil + compte ---------- */
+let S = { log: [], pref: { t: 0, v: {} }, pal: { t: 0, v: [] }, tab: { t: 0, v: {} } },
+  remote = {},
+  put = null,
+  sync = "local",
+  q = Promise.resolve();
+try {
+  const x = JSON.parse(localStorage.getItem("palais1"));
+  if (x && x.log) S = { ...S, ...x };
+} catch {}
+const sig = (l) =>
+  l
+    .map((e) => e.i + (e.x ? 1 : 0))
+    .sort()
+    .join();
+const months = () => {
+  const o = {};
+  for (const e of S.log) {
+    const m = e.j.slice(0, 7);
+    (o[m] = o[m] || []).push(e);
+  }
+  return o;
+};
+function save(k, v) {
+  if (k) S[k] = { t: Date.now(), v };
+  try {
+    localStorage.setItem("palais1", JSON.stringify(S));
+  } catch {}
+  push();
+}
+let pt;
+function push() {
+  if (!put) return;
+  clearTimeout(pt);
+  pt = setTimeout(() => {
+    const out = [];
+    for (const [m, l] of Object.entries(months()))
+      if (remote["log-" + m] !== sig(l)) out.push(["log-" + m, { k: "log", l }, sig(l)]);
+    for (const k of ["pref", "pal", "tab"])
+      if (S[k].t > (remote[k] || 0)) out.push([k, { k, t: S[k].t, j: JSON.stringify(S[k].v) }, S[k].t]);
+    for (const [id, doc, s] of out)
+      q = q
+        .then(() => put(id, doc))
+        .then(
+          () => {
+            remote[id] = s;
+            sync = "ok";
+            status();
+          },
+          () => {
+            sync = "err";
+            status();
+          },
+        );
+  }, 400);
+}
+function merge(id, d) {
+  if (d.k === "log" && Array.isArray(d.l)) {
+    remote[id] = sig(d.l);
+    const m = new Map(S.log.map((e) => [e.i, e]));
+    for (const e of d.l) {
+      const o = m.get(e.i);
+      if (!o || e.x) m.set(e.i, { ...e });
+    }
+    S.log = [...m.values()].sort((a, b) => a.h - b.h);
+  } else if (["pref", "pal", "tab"].includes(d.k)) {
+    remote[d.k] = d.t;
+    if (d.t > S[d.k].t)
+      try {
+        S[d.k] = { t: d.t, v: JSON.parse(d.j) };
+      } catch {}
+  }
+}
+async function cloud() {
+  try {
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    if (!db || !user) return;
+    const id = await user.id();
+    if (!id) return;
+    const base = "data/users/" + id;
+    db.collection(base).onSnapshot(
+      (s) => {
+        const b = JSON.stringify(S);
+        s.docs.forEach((x) => merge(x.id, x.data()));
+        try {
+          localStorage.setItem("palais1", JSON.stringify(S));
+        } catch {}
+        if (!s.metadata?.fromCache) {
+          put = (i, doc) => db.doc(base + "/" + i).set(doc);
+          sync = "ok";
+          push();
+        }
+        status();
+        if (b !== JSON.stringify(S) && !g && !A.contains(document.activeElement)) render();
+      },
+      () => {
+        sync = "err";
+        status();
+      },
+    );
+  } catch {
+    sync = "err";
+    status();
+  }
+}
+const status = () => {
+  const e = $("#sync");
+  if (e)
+    e.textContent =
+      sync === "ok"
+        ? "Progression enregistrée sur ton compte : tu la retrouves sur téléphone et ordinateur."
+        : sync === "err"
+          ? "La sauvegarde sur ton compte ne répond pas : la progression reste sur cet appareil."
+          : "Progression enregistrée sur cet appareil.";
+};
+const P = (k) => ({ g: D[k].g, v: D[k].v, tl: 60, ...(S.pref.v[k] || {}) }),
+  setP = (k, o) => save("pref", { ...S.pref.v, [k]: { ...(S.pref.v[k] || {}), ...o } });
+const logs = (k) => S.log.filter((e) => !e.x && (k ? e.d === k : e.d !== "duel"));
+const better = (a, b) => !b || a.s > b.s || (a.s === b.s && a.t < b.t);
+const best = (k) =>
+  logs(k)
+    .filter((e) => e.l <= 60)
+    .reduce((b, e) => (better(e, b) ? e : b), null);
+const level = (k) => {
+  const m = Math.max(
+    0,
+    ...logs(k)
+      .filter((e) => e.l <= 60 && e.s === e.n)
+      .map((e) => e.n),
+  );
+  return D[k].L.filter((x) => x <= m).length;
+}; // niveaux réussis 0..10
+const lvN = (k) => D[k].L[Math.min(9, level(k))];
+const days = () => new Set(logs().map((e) => e.j));
+function streak() {
+  const s = days(),
+    d = new Date();
+  let n = 0;
+  if (!s.has(day(d))) d.setDate(d.getDate() - 1);
+  while (s.has(day(d))) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+/* ---------- photos ---------- */
+const COLS = 12,
+  ROWS = 8,
+  PER_SHEET = COLS * ROWS;
+const cell = (sheet, i, alt) =>
+  `<span class="ph" role="img" aria-label="${esc(alt)}" style="background-image:url(${sheet});background-position:${((i % COLS) / (COLS - 1)) * 100}% ${(Math.floor(i / COLS) / (ROWS - 1)) * 100}%"></span>`;
+const objSheet = (i) => `objets-${Math.floor(i / PER_SHEET) + 1}.webp`;
+const objet = (i) => cell(objSheet(i), i % PER_SHEET, IMG[i]);
+const portrait = (i) => cell("portraits.webp", i, "Portrait");
+const loadOne = (url) =>
+  new Promise((ok, ko) => {
+    const i = new Image();
+    i.onload = ok;
+    i.onerror = ko;
+    i.src = url;
+  });
+// Le chrono ne part que lorsque les photos de l'épreuve sont chargées.
+async function preload(game) {
+  const sheets =
+    game.k === "im"
+      ? [...new Set(game.it.map(objSheet))]
+      : game.k === "pr" || game.k === "ni"
+        ? ["portraits.webp"]
+        : [];
+  game.ready = !sheets.length;
+  game.failed = false;
+  if (game.ready) return;
+  const late = new Promise((_, ko) => setTimeout(ko, PHOTO_TIMEOUT_MS));
+  try {
+    await Promise.race([Promise.all(sheets.map(loadOne)), late]);
+    game.ready = true;
+  } catch {
+    game.failed = true;
+  }
+}
+
+/* ---------- épreuves ---------- */
+let g = null,
+  M = null,
+  tm = null,
+  setup = null;
+function gen(k, n) {
+  if (k === "im") return shuf([...IMG.keys()]).slice(0, n);
+  if (k === "ca") return shuf([...Array(52).keys()]).slice(0, n);
+  if (k === "mo") return shuf(WORDS).slice(0, n);
+  if (k === "nb") return [...Array(n)].map(() => rnd(10));
+  const names = { h: shuf(N[k].h), f: shuf(N[k].f) },
+    faces = { h: shuf([...Array(MEN).keys()]), f: shuf([...Array(FACES - MEN).keys()].map((i) => i + MEN)) };
+  return shuf([...Array(n).keys()]).map((i) => {
+    const s = i % 2 ? "h" : "f";
+    return { p: names[s].pop(), f: faces[s].pop() };
+  });
+}
+const card = (c) =>
+  `<span class="ca${(c / 13) & 1 ? " red" : ""}">${RK[c % 13]}<em>${SU[(c / 13) | 0]}</em></span>`;
+const show = (k, x, i) =>
+  k === "im"
+    ? `<span class="im">${objet(x)}</span>`
+    : k === "ca"
+      ? card(x)
+      : k === "nb"
+        ? `<span>${x}</span>`
+        : k === "mo"
+          ? `<span><small>${i + 1}</small>${esc(x)}</span>`
+          : `<span class="fa">${portrait(x.f)}${esc(x.p)}</span>`;
+function start(k, n, o = {}) {
+  const p = P(k);
+  g = {
+    k,
+    n,
+    it: gen(k, n),
+    gr: p.g,
+    v: p.v,
+    tl: o.duel ? 60 : p.tl,
+    ph: "cd",
+    t0: Date.now(),
+    pos: 0,
+    cur: 0,
+    ans: Array(n).fill(null),
+    ...o,
+  };
+  g.ord = shuf([...Array(n).keys()]);
+  if (k === "ca") g.ord.sort((a, b) => g.it[a] - g.it[b]);
+  setup = null;
+  preload(g);
+  draw();
+  scrollTo(0, 0);
+}
+function tick() {
+  if (!g) return;
+  const e = (Date.now() - g.t0) / 1000,
+    c = $("#clk");
+  if (g.ph === "cd") {
+    const x = $(".cd");
+    if (g.failed) {
+      clearInterval(tm);
+      A.innerHTML = `<div class="st"><h2>Les photos ne se chargent pas</h2><p>Vérifie ta connexion, puis réessaie. Chiffres, cartes et mots se jouent sans photo.</p><div class="r"><button class="b p" data-a="retry">Réessayer</button><button class="b" data-a="home">Retour au palais</button></div></div>`;
+    } else if (e >= 3 && g.ready) go("mem");
+    else if (x) {
+      x.classList.toggle("wait", e >= 3);
+      x.textContent = e >= 3 ? "Chargement des photos…" : 3 - Math.floor(e);
+    }
+    return;
+  }
+  if (g.ph === "mem" || g.ph === "rec") {
+    const L = g.ph === "mem" ? g.tl : RECALL_S,
+      r = Math.max(0, L - e);
+    if (c) {
+      c.textContent =
+        L - e > 60 || g.ph === "rec"
+          ? Math.floor(Math.ceil(r) / 60) + ":" + pad(Math.ceil(r) % 60)
+          : r.toFixed(1).replace(".", ",");
+      $("#trk").style.width = (r / L) * 100 + "%";
+    }
+    if (r <= 0) g.ph === "mem" ? go("rec") : go("res");
+  }
+}
+function go(ph) {
+  if (ph === "rec") g.t = Math.min(g.tl, (Date.now() - g.t0) / 1000);
+  if (ph === "res") finish();
+  g.ph = ph;
+  g.t0 = Date.now();
+  draw();
+  scrollTo(0, 0);
+  if (ph === "rec") A.querySelector("input")?.focus({ preventScroll: true });
+}
+const lev1 = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  let x = a.slice(i),
+    y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1);
+};
+const WS = new Set(WORDS.map(norm));
+function right(i) {
+  const a = g.ans[i],
+    x = g.it[i];
+  if (a === null || a === "") return false;
+  if (g.k === "nb") return +a === x;
+  if (g.k === "im" || g.k === "ca") return a === i;
+  const w = norm(x.p || x),
+    z = norm(a);
+  return z === w || (g.k === "mo" && w.length > 4 && !WS.has(z) && lev1(z, w));
+}
+function finish() {
+  g.s = g.it.filter((_, i) => right(i)).length;
+  g.old = best(g.k);
+  g.lv = level(g.k);
+  const e = {
+    i: Date.now().toString(36) + rnd(1e6).toString(36),
+    h: Date.now(),
+    j: day(),
+    d: g.k,
+    s: g.s,
+    n: g.n,
+    t: Math.round(g.t * 100) / 100,
+    l: g.tl,
+  };
+  if (g.duel) e.m = 1;
+  S.log.push(e);
+  save();
+  g.e = { s: e.s, t: e.t };
+  if (g.duel) {
+    const c = D[g.k].L[g.op - 1],
+      r = c * (0.8 + Math.random() * 0.35),
+      os = Math.min(g.n, Math.round(r)),
+      ot =
+        os < g.n
+          ? 55 + Math.random() * 5
+          : Math.max(9, 60 * (g.n / r) ** 1.2 * (0.85 + Math.random() * 0.15));
+    g.o = { s: os, t: Math.min(60, ot) };
+    const w = better(g.e, g.o) ? 0 : 1;
+    M.sc[w]++;
+    M.h.push([g.k, w]);
+  }
+}
+function memV() {
+  const { k, it, gr } = g,
+    G = [];
+  for (let i = 0; i < it.length; i += gr) G.push(i);
+  const one = (i) =>
+    `<div class="g">${it
+      .slice(i, i + gr)
+      .map((x, j) => show(k, x, i + j))
+      .join("")}</div>`;
+  return `<div class="items on-${k} ${g.v}">${(g.v === "step" ? [G[g.pos]] : G).map(one).join("")}</div>${g.v === "step" ? `<div class="r" style="justify-content:center"><button class="b" data-a="prev" ${g.pos ? "" : "disabled"}>Précédent</button><span>${g.pos + 1} / ${G.length}</span><button class="b p" data-a="next">${g.pos < G.length - 1 ? "Suivant" : "Revoir du début"}</button></div>` : ""}`;
+}
+function tapV() {
+  const at = new Set(g.ans.filter((a) => a !== null));
+  $("#slots").innerHTML = g.ans
+    .map(
+      (a, i) =>
+        `<button data-a="slot:${i}" aria-label="Place ${i + 1}"><span class="${a === null ? "em" : g.k === "im" ? "im" : ""}${i === g.cur ? " cur" : ""}" ${a !== null && g.k === "ca" ? 'style="display:block;border-radius:8px"' : ""}>${a === null ? i + 1 : g.k === "im" ? objet(g.it[a]) : card(g.it[a])}</span></button>`,
+    )
+    .join("");
+  $("#pool").innerHTML = g.ord
+    .map((i) => `<button data-a="put:${i}" class="${at.has(i) ? "used" : ""}">${show(g.k, g.it[i])}</button>`)
+    .join("");
+}
+function recV() {
+  const k = g.k;
+  if (k === "im" || k === "ca")
+    return `<p class="m">Touche les ${D[k].u} dans l'ordre. Touche une place pour y revenir, ou une seconde fois pour la vider.</p><div class="slots ${k === "ca" ? "cas" : ""}" id="slots"></div><h3>À placer</h3><div class="pool" id="pool"></div>`;
+  if (k === "nb") {
+    let h = "";
+    for (let i = 0; i < g.n; i += g.gr)
+      h += `<span>${g.it
+        .slice(i, i + g.gr)
+        .map(
+          (_, j) =>
+            `<input type="text" inputmode="numeric" autocomplete="off" id="r${i + j}" data-r="${i + j}" value="${g.ans[i + j] ?? ""}" aria-label="Chiffre ${i + j + 1}">`,
+        )
+        .join("")}</span>`;
+    return `<p class="m">Tape les chiffres à la suite. Tu peux laisser des cases vides.</p><div class="dg">${h}</div>`;
+  }
+  const inp = (i) =>
+    `<input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" id="r${i}" data-r="${i}" value="${esc(g.ans[i] ?? "")}" aria-label="Réponse ${i + 1}">`;
+  return k === "mo"
+    ? `<div class="wl">${g.it.map((_, i) => `<label><span>${i + 1}</span>${inp(i)}</label>`).join("")}</div>`
+    : `<div class="items">${g.ord.map((i) => `<div class="fa">${portrait(g.it[i].f)}${inp(i)}</div>`).join("")}</div>`;
+}
+function resV() {
+  const k = g.k,
+    full = g.s === g.n,
+    rec = g.tl <= 60 && g.s > 0 && better(g.e, g.old),
+    nl = level(k);
+  let nxt = K.find((x) => !logs(x).some((e) => e.j === day()));
+  const msg = g.duel
+    ? ""
+    : g.tl > 60
+      ? "Temps long : l'essai compte pour ta série, pas pour les niveaux ni les records."
+      : nl > g.lv
+        ? nl === 10
+          ? "Niveau 10 réussi : format complet ! Place à la vitesse."
+          : `Niveau ${nl} réussi. Prochain objectif : ${D[k].L[nl]} ${D[k].u}.`
+        : full
+          ? "Sans faute. Essaie plus vite, ou avec une plus grande quantité."
+          : `Sans faute à ${lvN(k)} ${D[k].u}, tu passes le niveau ${Math.min(10, nl + 1)}.`;
+  const cor = g.it
+    .map((x, i) => {
+      const a = g.ans[i],
+        ok = right(i);
+      let you =
+        a === null || a === ""
+          ? "vide"
+          : k === "im"
+            ? esc(IMG[g.it[a]])
+            : k === "ca"
+              ? RK[g.it[a] % 13] + SU[(g.it[a] / 13) | 0]
+              : esc(a);
+      return `<div class="${ok ? "" : "ko"}">${k === "nb" ? `<span class="d">${x}</span>` : k === "mo" ? `<b>${i + 1}. ${esc(x)}</b>` : show(k, x, i)}${ok ? "" : you === "vide" ? '<span class="m">vide</span>' : `<s>${you}</s>`}</div>`;
+    })
+    .join("");
+  let du = "";
+  if (g.duel) {
+    const w = M.h[M.h.length - 1][1],
+      end = over();
+    du = `<div class="box st"><h3>${w ? "Manche pour l'adversaire" : "Manche pour toi"}</h3><p>Adversaire simulé : ${g.o.s} / ${g.n} en ${sec(g.o.t)}</p><p style="font-size:26px;font-weight:800">Toi ${M.sc[0]} – ${M.sc[1]} Adversaire</p><div class="r"><button class="b p" data-a="mnext">${end ? "Voir le résultat du match" : "Manche suivante"}</button></div></div>`;
+  }
+  return `<div class="r sp" style="align-items:end"><div><h2>${D[k].n}</h2><div class="big">${g.s}<span style="font-size:.45em"> / ${g.n}</span></div><p style="font-size:20px;font-weight:700">Mémorisé en ${sec(g.t)}</p>${rec && g.old ? '<p style="color:var(--ok);font-weight:700">Nouveau record personnel</p>' : ""}</div></div>${msg ? `<p>${msg}</p>` : ""}${du || `<div class="r">${nxt ? `<button class="b p" data-a="play:${nxt}">Suite de la séance : ${D[nxt].n}</button>` : ""}<button class="b${nxt ? "" : " p"}" data-a="again">Rejouer</button><button class="b" data-a="set:${k}">Réglages</button><button class="b" data-a="home">Retour au palais</button></div>`}<h3>Correction</h3><div class="cor">${cor}</div>`;
+}
+function draw() {
+  clearInterval(tm);
+  document.body.classList.add("play");
+  $("#hero").hidden = true;
+  $("#hd").hidden = g.ph !== "res";
+  if (g.ph === "cd")
+    A.innerHTML = `<div class="stage" style="text-align:center"><h2>${D[g.k].n} : ${g.n} ${D[g.k].u}</h2><div class="cd">3</div></div>`;
+  else if (g.ph === "res") A.innerHTML = `<div class="stage">${resV()}</div>`;
+  else {
+    const m = g.ph === "mem";
+    A.innerHTML = `<div class="stage"><div class="bar"><span id="clk"></span><span class="tr"><i id="trk"></i></span><button class="b p" data-a="${m ? "done" : "sub"}">${m ? "J'ai mémorisé" : "Valider"}</button><button class="b" data-a="quit">Quitter</button></div><h2 style="font-size:20px">${m ? "Mémorise" : "Restitue"}</h2><div id="zone" class="stage">${m ? memV() : recV()}</div></div>`;
+    if ($("#slots")) tapV();
+  }
+  if (g.ph !== "res") {
+    tm = setInterval(tick, 100);
+    tick();
+  }
+}
+
+/* ---------- duel ---------- */
+const over = () => {
+  const [a, b] = M.sc;
+  return M.lg ? (Math.max(a, b) >= 4 && Math.abs(a - b) >= 2) || a + b >= 8 : Math.max(a, b) >= 2;
+};
+const OP = [
+  ["Plus facile", -2],
+  ["À ta hauteur", 0],
+  ["Plus fort", 2],
+  ["Champion", 99],
+];
+function duelV() {
+  if (!M) {
+    const o = S.pref.v.op ?? 1,
+      l = S.pref.v.lg ?? 0;
+    return `<div class="st"><h1>Duel</h1><p>Affronte un adversaire simulé par l'appli, comme dans un match de ligue. Le meilleur score gagne la manche ; à égalité, le plus rapide. Toi et lui choisissez l'épreuve à tour de rôle.</p><div class="opt"><div><h3>Adversaire</h3><div class="seg">${OP.map((x, i) => `<button data-a="op:${i}" aria-pressed="${i === o}">${x[0]}</button>`).join("")}</div></div><div><h3>Format</h3><div class="seg"><button data-a="lg:0" aria-pressed="${!l}">Court : 2 manches gagnantes</button><button data-a="lg:1" aria-pressed="${!!l}">Ligue : 4 points, 2 d'écart, 8 manches max</button></div></div></div><div><button class="b p" data-a="mstart">Lancer le match</button></div>${wins()}</div>`;
+  }
+  const [a, b] = M.sc;
+  if (over()) {
+    return `<div class="st"><h1>${a > b ? "Match gagné" : a < b ? "Match perdu" : "Match nul"}</h1><div class="big">${a} – ${b}</div><p>${M.h.map(([k, w]) => D[k].n + " : " + (w ? "adversaire" : "toi")).join(" · ")}</p><div class="r"><button class="b p" data-a="mend">Nouveau match</button></div></div>`;
+  }
+  const me = M.h.length % 2 === M.f;
+  return `<div class="st"><h1>Toi ${a} – ${b} Adversaire</h1><p>${me ? "À toi de choisir l'épreuve de cette manche." : "L'adversaire a choisi : " + D[M.pk].n + "."}</p><div class="r">${
+    me
+      ? K.filter((k) => !M.u.includes(k))
+          .map(
+            (k) =>
+              `<button class="b" style="background:${D[k].c};border-color:${D[k].c};color:#14183a;font-weight:700" data-a="mplay:${k}">${D[k].n}</button>`,
+          )
+          .join("")
+      : `<button class="b p" data-a="mplay:${M.pk}">Jouer ${D[M.pk].n}</button>`
+  }</div><div><button class="b" data-a="mend">Abandonner le match</button></div></div>`;
+}
+const wins = () => {
+  const l = S.log.filter((e) => e.d === "duel" && !e.x);
+  if (!l.length) return "";
+  return `<p class="m">Matchs joués : ${l.length}, gagnés : ${l.filter((e) => e.s > e.n).length}.</p>`;
+};
+function oppPick() {
+  M.pk = pick(K.filter((k) => !M.ou.includes(k)));
+}
+
+/* ---------- vues ---------- */
+function hero() {
+  const s = days(),
+    d = new Date(),
+    mon = new Date(d);
+  mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  const wk = [..."LMMJVSD"]
+    .map((x, i) => {
+      const e = new Date(mon);
+      e.setDate(mon.getDate() + i);
+      const j = day(e);
+      return `<span class="${s.has(j) ? "on " : ""}${j === day() ? "now" : ""}"><i></i>${x}</span>`;
+    })
+    .join("");
+  const done = (k) => logs(k).some((e) => e.j === day()),
+    c = K.filter(done).length,
+    nx = K.find((k) => !done(k)),
+    n = streak();
+  return `<div class="w"><div class="top"><div><h1>${c === 6 ? "Tout le palais est allumé" : "Allume les six pièces"}</h1><p>${c === 6 ? "Séance du jour terminée. Tu peux rejouer pour battre tes records." : `${c} sur 6 aujourd'hui. Chaque épreuve : une minute pour mémoriser, quatre pour restituer.`}</p></div><div><div class="week">${wk}</div><p>${n ? `Série en cours : ${n} jour${n > 1 ? "s" : ""}` : "Ta série commence avec ta première épreuve"}</p></div></div>
+ <div class="pal"><svg class="roof" viewBox="0 0 860 120" aria-hidden="true"><path d="M430 2v26" stroke="#fff" stroke-width="4"/><path d="M432 3h40l-10 9 10 9h-40z" fill="#ff5a4e"/><path d="M430 24L852 108H8z" fill="#ff5a4e"/><path d="M430 24L8 108h422z" fill="#ff7b6e"/><path d="M430 44L740 104H120z" fill="#f3f5ff"/><circle cx="430" cy="80" r="19" fill="#2447d8"/><circle cx="430" cy="80" r="15" fill="${c === 6 ? "#ffd02e" : "#a9c1ff"}"/><path d="M430 65v30M415 80h30" stroke="#2447d8" stroke-width="3"/><path d="M20 106h820v14H20z" fill="#dbe1ff"/></svg>
+ <div class="rooms">${K.map((k) => {
+   const on = done(k);
+   return `<button class="room${on ? "" : " off"}" style="--c:${D[k].c}" data-a="set:${k}"><svg viewBox="0 0 120 84" aria-hidden="true"><path d="M0 0h120v84H0z" fill="${D[k].c}"/>${on ? '<path d="M60 9L18 76h84z" fill="#fff" opacity=".38"/>' : ""}<path d="M0 75h120v9H0z" fill="#0004"/>${ROOM[k]}<path d="M60 0v5" stroke="#14183a" stroke-width="1.5"/><path d="M53 10l4-5h6l4 5z" fill="#14183a"/><circle cx="60" cy="11" r="2.6" fill="${on ? "#fff6c9" : "#555b80"}"/></svg><span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
+ }).join("")}</div><div class="steps"></div><div class="steps"></div></div></div>
+ <div class="ground"><div class="w r" style="justify-content:center"><button class="b y" data-a="${nx ? "play:" + nx : "set:im"}" style="font-size:18px;min-height:54px">${nx ? (c ? "Continuer" : "Commencer") + " : " + D[nx].n + ", " + lvN(nx) + " " + D[nx].u : "Rejouer une épreuve"}</button></div></div>`;
+}
+function setV() {
+  const k = setup.k,
+    d = D[k],
+    p = P(k),
+    lv = level(k),
+    b = best(k),
+    pal = S.pal.v,
+    ps = pal.find((x) => x.i === S.pref.v.pal);
+  const seg = (a, l, c) =>
+    `<div class="seg">${l.map(([v, t]) => `<button data-a="${a}:${v}" aria-pressed="${v === c}">${t}</button>`).join("")}</div>`;
+  return `<div class="st"><div class="r"><button class="b" data-a="home">Retour</button></div><div><h1>${d.n}</h1><p style="margin-top:8px">${d.how}</p></div><p>${lv === 10 ? "Les 10 niveaux sont réussis : joue la vitesse." : `Niveau ${lv + 1} sur 10 : ${d.L[lv]} ${d.u} sans faute en une minute.`} ${b ? `Ton record : ${b.s} / ${b.n} en ${sec(b.t)}.` : ""}</p>
+ <div class="opt"><div><h3>Quantité</h3>${seg(
+   "q",
+   d.L.map((x) => [x, x]),
+   setup.n,
+ )}</div><div><h3>Temps de mémorisation</h3>${seg(
+   "tl",
+   [
+     [30, "30 s"],
+     [60, "1 min"],
+     [120, "2 min"],
+     [300, "5 min"],
+   ],
+   p.tl,
+ )}<p class="m">Niveaux et records : 1 minute ou moins.</p></div><div><h3>Affichage</h3>${seg(
+   "v",
+   [
+     ["all", "Tout à la fois"],
+     ["step", "Groupe par groupe"],
+   ],
+   p.v,
+ )}</div><div><h3>Taille des groupes</h3>${seg(
+   "g",
+   (k === "nb" ? [6] : [4]).map((x) => [x, x]),
+   p.g,
+ )}</div></div>
+ <div><button class="b p" data-a="go" style="font-size:18px;min-height:54px">Commencer</button></div>
+ ${
+   pal.length
+     ? `<div class="box st"><label class="st" style="gap:6px"><b>Réviser un palais avant de partir</b><select id="psel"><option value="">Aucun</option>${pal.map((x) => `<option value="${esc(x.i)}" ${ps === x ? "selected" : ""}>${esc(x.n || "Sans nom")}</option>`).join("")}</select></label>${
+         ps
+           ? `<ol class="loci">${lo(ps)
+               .map((x) => `<li>${esc(x)}</li>`)
+               .join("")}</ol>`
+           : ""
+       }</div>`
+     : ""
+ }</div>`;
+}
+const lo = (p) =>
+  String(p.l || "")
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
+let pk = "im";
+function proV() {
+  const l = logs(pk).slice(-30),
+    all = logs().slice(-40).reverse(),
+    mx = Math.max(1, ...l.map((e) => e.s)),
+    l10 = l.slice(-10);
+  return `<div class="st"><h1>Progrès</h1><p>${logs().length ? `${logs().length} épreuve${logs().length > 1 ? "s" : ""} sur ${days().size} jour${days().size > 1 ? "s" : ""}. Série en cours : ${streak()}.` : "Tes niveaux, records et courbes se rempliront dès ta première épreuve."}</p><div class="lv">${K.map(
+    (k) => {
+      const b = best(k),
+        v = level(k);
+      return `<button data-a="pk:${k}" aria-pressed="${k === pk}"><b>${D[k].n}</b><span class="tr" title="${v} niveaux réussis sur 10"><i style="width:${v * 10}%"></i></span><span>${b ? `${b.s} / ${b.n}<br>${sec(b.t)}` : "à jouer"}</span></button>`;
+    },
+  ).join("")}</div>
+ <p class="m">La barre montre les niveaux réussis sur 10, à droite ton record en une minute ou moins.</p>
+ <div class="st"><h2>${D[pk].n}, derniers essais</h2>${l.length ? `<div class="ch">${l.map((e) => `<i class="${e.s === e.n ? "f" : ""}" style="height:${(e.s / mx) * 100}%" title="${e.j} : ${e.s} / ${e.n} en ${sec(e.t)}"></i>`).join("")}</div><p class="m">Hauteur = score, le plus haut vaut ${mx}. En jaune : sans faute. Moyenne récente : ${(l10.reduce((a, e) => a + e.s, 0) / l10.length).toFixed(1).replace(".", ",")}.</p>` : `<p class="m">Pas encore d'essai.</p><div><button class="b p" data-a="set:${pk}">Jouer ${D[pk].n}</button></div>`}</div>
+ ${all.length ? `<div class="st"><h2>Historique</h2><table><thead><tr><th>Jour</th><th>Épreuve</th><th>Score</th><th></th></tr></thead><tbody>${all.map((e) => `<tr><td>${esc(e.j.slice(8) + "/" + e.j.slice(5, 7))}</td><td>${D[e.d]?.n || ""}${e.m ? " (duel)" : ""}</td><td style="white-space:nowrap">${e.s} / ${e.n}<br><span class="m">${sec(+e.t)}</span></td><td><button class="b" data-a="del:${esc(e.i)}">Retirer</button></td></tr>`).join("")}</tbody></table></div>` : ""}<p class="m" id="sync"></p></div>`;
+}
+let fl = null,
+  shT = false;
+const tv = (i) => S.tab.v[i]?.w ?? T0[i];
+function nextFl() {
+  const w = [...Array(100).keys()].flatMap((i) => Array(1 + Math.min(6, S.tab.v[i]?.e || 0)).fill(i));
+  let i;
+  do i = pick(w);
+  while (fl && i === fl.i);
+  fl = { i, o: false, ok: fl?.ok || 0, n: fl?.n || 0, h: Date.now() };
+}
+function atV() {
+  return `<div class="st" style="gap:40px"><div class="st"><h1>Atelier</h1><p>Tes outils de champion : des palais où ranger les images, et une image fixe pour chaque nombre.</p></div>
+ <section class="st"><h2>Mes palais</h2><p>Un palais est un trajet que tu connais par cœur. Écris un lieu par ligne, dans l'ordre du parcours. Avec 15 lieux et deux images par lieu, tu tiens une épreuve complète de 30 images.</p>${S.pal.v.map((p) => `<div class="box st"><input type="text" id="n${esc(p.i)}" data-p="n:${esc(p.i)}" value="${esc(p.n)}" aria-label="Nom du palais" placeholder="Nom, par exemple : ma maison"><textarea id="l${esc(p.i)}" rows="7" data-p="l:${esc(p.i)}" aria-label="Lieux, un par ligne" placeholder="Portail&#10;Porte d'entrée&#10;Canapé">${esc(p.l)}</textarea><div class="r sp"><span class="m" id="c${esc(p.i)}">${lo(p).length} lieux</span><button class="b" data-a="pdel:${esc(p.i)}">Supprimer</button></div></div>`).join("")}<div><button class="b p" data-a="padd">Ajouter un palais</button></div></section>
+ <section class="st"><h2>Table de rappel 00–99</h2><p>Chaque chiffre a ses sons : 0 = s, z · 1 = t, d · 2 = n · 3 = m · 4 = r · 5 = l · 6 = ch, j · 7 = k, g dur · 8 = f, v · 9 = p, b. Les voyelles, les lettres muettes et les sons on, an, in ne comptent pas. Ainsi 14 = t + r = tour.</p>
+ ${fl ? `<div class="box st" style="justify-items:center;text-align:center"><div class="big">${pad(fl.i)}</div><p style="font-size:26px;font-weight:700;min-height:1.5em">${fl.o ? esc(tv(fl.i)) : ""}</p><div class="r" style="justify-content:center">${fl.o ? '<button class="b" data-a="fk:0">À revoir</button><button class="b p" data-a="fk:1">Je savais</button>' : '<button class="b p" data-a="fo">Montrer l\'image</button>'}<button class="b" data-a="fx">Arrêter</button></div><p class="m">${fl.ok} sur ${fl.n}${fl.o ? `, réponse en ${(fl.r / 1000).toFixed(1).replace(".", ",")} s` : ""}. Les nombres ratés reviennent plus souvent.</p></div>` : `<div class="r"><button class="b p" data-a="fs">S'entraîner sur la table</button><button class="b" data-a="tt">${shT ? "Cacher la table" : "Voir et modifier la table"}</button></div>`}
+ ${shT && !fl ? `<div class="tb">${[...Array(100).keys()].map((i) => `<label><b>${pad(i)}</b><input type="text" id="t${i}" data-t="${i}" value="${esc(tv(i))}"></label>`).join("")}</div>` : ""}</section></div>`;
+}
+const VI = { seance: 1, duel: 1, progres: 1, atelier: 1 },
+  view = () => (VI[location.hash.slice(1)] ? location.hash.slice(1) : "seance");
+function render() {
+  if (g) return draw();
+  clearInterval(tm);
+  document.body.classList.remove("play");
+  $("#hd").hidden = false;
+  const v = view(),
+    h = v === "seance" && !setup;
+  document
+    .querySelectorAll("nav a")
+    .forEach((a) =>
+      a.hash === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"),
+    );
+  $("#hero").hidden = !h;
+  $("#hero").innerHTML = h ? hero() : "";
+  A.innerHTML = h
+    ? `<div class="opt"><div><h3>Règle du score</h3><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p></div><div><h3>Monter de niveau</h3><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></div></div><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits des photos</summary><p>Portraits : <a href="https://github.com/cjdowner/interfaces">inter-faces</a>, 96 photos sous licence CC0. Images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, et quelques-unes d'Unsplash via <a href="https://commons.wikimedia.org/">Wikimedia Commons</a> (domaine public ou CC0).</p></details>`
+    : setup
+      ? setV()
+      : v === "duel"
+        ? duelV()
+        : v === "progres"
+          ? proV()
+          : atV();
+  status();
+}
+const editPal = (i, o) =>
+  save(
+    "pal",
+    S.pal.v.map((p) => (p.i === i ? { ...p, ...o } : p)),
+  );
+const act = {
+  home() {
+    g = null;
+    setup = null;
+    if (view() !== "seance") location.hash = "seance";
+    render();
+    scrollTo(0, 0);
+  },
+  set(k) {
+    g = null;
+    setup = { k, n: lvN(k) };
+    if (view() !== "seance") location.hash = "seance";
+    render();
+    scrollTo(0, 0);
+  },
+  play(k) {
+    start(k, lvN(k));
+  },
+  again() {
+    start(g.k, g.n);
+  },
+  retry() {
+    g.t0 = Date.now();
+    preload(g);
+    draw();
+  },
+  go() {
+    start(setup.k, setup.n);
+  },
+  q(n) {
+    setup.n = +n;
+    render();
+  },
+  tl(n) {
+    setP(setup.k, { tl: +n });
+    render();
+  },
+  v(x) {
+    setP(setup.k, { v: x });
+    render();
+  },
+  g(n) {
+    setP(setup.k, { g: +n });
+    render();
+  },
+  done() {
+    go("rec");
+  },
+  sub(_, b) {
+    if (Date.now() - g.t0 < DOUBLE_TAP_MS) return;
+    const empty = g.ans.filter((a) => a === null || a === "").length;
+    if (empty && !b.dataset.c) {
+      b.dataset.c = 1;
+      b.textContent = `Valider avec ${empty} vide${empty > 1 ? "s" : ""} ?`;
+      return;
+    }
+    go("res");
+  },
+  quit(_, b) {
+    if (!b.dataset.c) {
+      b.dataset.c = 1;
+      b.textContent = "Vraiment quitter ?";
+      return;
+    }
+    const du = g.duel;
+    g = null;
+    if (du) {
+      M = null;
+      location.hash = "duel";
+    }
+    render();
+  },
+  next() {
+    const n = Math.ceil(g.n / g.gr);
+    g.pos = (g.pos + 1) % n;
+    $("#zone").innerHTML = memV();
+  },
+  prev() {
+    if (g.pos) g.pos--;
+    $("#zone").innerHTML = memV();
+  },
+  slot(i) {
+    i = +i;
+    if (g.cur === i) g.ans[i] = null;
+    g.cur = i;
+    tapV();
+  },
+  put(i) {
+    i = +i;
+    const at = g.ans.indexOf(i);
+    if (at >= 0) {
+      g.ans[at] = null;
+      g.cur = at;
+    } else {
+      if (g.cur < 0) return;
+      g.ans[g.cur] = i;
+      let c = g.ans.indexOf(null, g.cur);
+      if (c < 0) c = g.ans.indexOf(null);
+      g.cur = c;
+    }
+    tapV();
+  },
+  op(i) {
+    save("pref", { ...S.pref.v, op: +i });
+    render();
+  },
+  lg(i) {
+    save("pref", { ...S.pref.v, lg: +i });
+    render();
+  },
+  mstart() {
+    M = { sc: [0, 0], h: [], u: [], ou: [], f: rnd(2), o: OP[S.pref.v.op ?? 1][1], lg: S.pref.v.lg ?? 0 };
+    if (M.f) oppPick();
+    render();
+  },
+  mplay(k) {
+    (M.h.length % 2 === M.f ? M.u : M.ou).push(k);
+    const me = Math.min(10, level(k) + 1),
+      op = Math.max(1, Math.min(10, me + M.o));
+    start(k, D[k].L[Math.min(9, Math.max(me, op))], { duel: 1, op });
+  },
+  mnext() {
+    g = null;
+    location.hash = "duel";
+    if (over()) {
+      S.log.push({
+        i: Date.now().toString(36) + rnd(1e6).toString(36),
+        h: Date.now(),
+        j: day(),
+        d: "duel",
+        s: M.sc[0],
+        n: M.sc[1],
+        t: 0,
+        l: 0,
+      });
+      save();
+    } else if (M.h.length % 2 !== M.f) oppPick();
+    render();
+    scrollTo(0, 0);
+  },
+  mend() {
+    M = null;
+    render();
+  },
+  pk(k) {
+    pk = k;
+    render();
+  },
+  del(i, b) {
+    if (!b.dataset.c) {
+      b.dataset.c = 1;
+      b.textContent = "Sûr ?";
+      return;
+    }
+    const e = S.log.find((x) => x.i === i);
+    if (e) {
+      e.x = 1;
+      save();
+    }
+    render();
+  },
+  padd() {
+    const i = "p" + Date.now().toString(36);
+    save("pal", [...S.pal.v, { i, n: "", l: "" }]);
+    render();
+    $("#n" + i).focus();
+  },
+  pdel(i, b) {
+    if (!b.dataset.c) {
+      b.dataset.c = 1;
+      b.textContent = "Vraiment supprimer ?";
+      return;
+    }
+    save(
+      "pal",
+      S.pal.v.filter((p) => p.i !== i),
+    );
+    render();
+  },
+  tt() {
+    shT = !shT;
+    render();
+  },
+  fs() {
+    fl = null;
+    nextFl();
+    render();
+  },
+  fx() {
+    fl = null;
+    render();
+  },
+  fo() {
+    fl.o = true;
+    fl.r = Date.now() - fl.h;
+    render();
+  },
+  fk(ok) {
+    const c = S.tab.v[fl.i] || {},
+      e = Math.max(0, (c.e || 0) + (+ok ? -1 : 2));
+    save("tab", { ...S.tab.v, [fl.i]: { ...c, e } });
+    fl.n++;
+    fl.ok += +ok;
+    nextFl();
+    render();
+  },
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-a]");
+  if (!b) return;
+  const [a, x] = b.dataset.a.split(":");
+  act[a]?.(x, b);
+});
+document.addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.r) {
+    const i = +t.dataset.r;
+    if (g.k === "nb") {
+      const v = t.value.replace(/\D/g, "");
+      if (!v) {
+        t.value = "";
+        g.ans[i] = null;
+        return;
+      }
+      const had = g.ans[i],
+        s = v.length === 2 && had !== null ? (v[0] === String(had) ? v[1] : v[0]) : v;
+      let j = i;
+      for (const c of s) {
+        if (j >= g.n) break;
+        g.ans[j] = c;
+        $("#r" + j).value = c;
+        j++;
+      }
+      $("#r" + Math.min(j, g.n - 1)).focus();
+    } else g.ans[i] = t.value;
+  } else if (t.dataset.p) {
+    const [f, i] = t.dataset.p.split(":");
+    editPal(i, { [f]: t.value });
+    if (f === "l") $("#c" + i).textContent = lo({ l: t.value }).length + " lieux";
+  } else if (t.dataset.t) {
+    const i = t.dataset.t;
+    save("tab", { ...S.tab.v, [i]: { ...(S.tab.v[i] || {}), w: t.value } });
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "psel") {
+    save("pref", { ...S.pref.v, pal: e.target.value });
+    render();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  const t = e.target;
+  if (g?.ph === "mem") {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      go("rec");
+    } else if (g.v === "step" && (e.key === "ArrowRight" || e.key === " ")) {
+      e.preventDefault();
+      act.next();
+    } else if (g.v === "step" && e.key === "ArrowLeft") act.prev();
+    return;
+  }
+  if (g?.ph === "rec" && t.dataset.r) {
+    const l = [...A.querySelectorAll("[data-r]")],
+      n = l.indexOf(t);
+    if (e.key === "Enter") {
+      e.preventDefault();
+      l[n + 1]?.focus();
+    } else if (g.k === "nb") {
+      if (e.key === "Backspace" && !t.value && n) {
+        e.preventDefault();
+        const p = l[n - 1];
+        p.value = "";
+        g.ans[n - 1] = null;
+        p.focus();
+      } else if (e.key === "ArrowRight") l[n + 1]?.focus();
+      else if (e.key === "ArrowLeft") l[n - 1]?.focus();
+    }
+  } else if (fl && !t.dataset.p && view() === "atelier" && e.key === " " && !fl.o && t.tagName !== "BUTTON") {
+    e.preventDefault();
+    act.fo();
+  }
+});
+addEventListener("hashchange", () => {
+  if (g && g.ph !== "res") return;
+  if ((g && view() !== "seance") || g?.ph === "res") g = null;
+  if (view() !== "seance") setup = null;
+  render();
+});
+const hot = self.claude?.hot,
+  boot = (d) => {
+    if (d?.g) {
+      g = d.g;
+      M = d.M;
+      if (g.ph === "cd") preload(g);
+    } else if (d?.M) M = d.M;
+    if (d?.setup) setup = d.setup;
+    render();
+    cloud();
+  };
+hot?.snapshot?.(() => ({ g, M, setup }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
