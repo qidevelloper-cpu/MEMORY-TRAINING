@@ -505,6 +505,22 @@ def ancienne_progression_et_transfert(o):
 
 
 @test
+def memoire_pleine_et_sauvegarde_illisible(o):
+    """Ne jamais perdre la progression en silence."""
+    p = o.page()
+    p.evaluate("() => { const f = Storage.prototype.setItem; window.libere = () => Storage.prototype.setItem = f; Storage.prototype.setItem = () => { throw new Error('plein'); }; logPractice('tab', 1, 2); }")
+    assert "n'enregistre plus" in p.locator("#plein").inner_text()
+    assert p.evaluate("(() => { const b = $('#plein .b'); return b.scrollWidth <= b.clientWidth; })()"), "bouton coupé"
+    o.photo(p, "plein")
+    p.evaluate("() => { libere(); logPractice('tab', 1, 2); }")
+    assert p.locator("#plein").count() == 0 and p.evaluate("JSON.parse(localStorage.palais1).log.length") == 2
+    p.evaluate("localStorage.setItem('palais1', '{coupé')")
+    p.reload()
+    p.evaluate("logPractice('tab', 1, 2)")
+    assert p.evaluate("localStorage.getItem('palais1-illisible')") == "{coupé"
+
+
+@test
 def sauvegarde_en_ligne_simulee(o):
     """Deux appareils, un faux serveur : la progression se rejoint sans boucle."""
     p = o.nav.new_context().new_page()

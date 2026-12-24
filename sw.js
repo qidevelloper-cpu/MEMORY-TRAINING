@@ -1,6 +1,6 @@
 /* L'adresse github.io est partagée avec les autres sites du compte : ne toucher qu'aux caches « palais- ». */
 /* Service worker : garde l'appli sur le téléphone. Les deux empreintes sont écrites par tools/version.py. */
-const PAGES = "palais-pages-76740a9c8f";
+const PAGES = "palais-pages-df456fe34b";
 const DONNEES = "palais-donnees-2f00c653a2";
 const FICHIERS = ["app.js", "atelier.js", "championnat.js", "cours-memoire.js", "cours-pratique.js", "cours-trachtenberg.js", "cours.js", "demarrage.js", "donnees-bible.js", "donnees.js", "icones/icone-180.png", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-pleine-512.png", "index.html", "installation.js", "longue-duree.js", "manifest.json", "polices/caveat-brush.woff2", "polices/poppins-500.woff2", "polices/poppins-700.woff2", "polices/poppins-800.woff2", "programme.js", "style.css"];
 self.addEventListener("install", (e) => {

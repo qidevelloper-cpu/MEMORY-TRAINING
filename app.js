@@ -43,7 +43,14 @@ let S = {
 try {
   const x = JSON.parse(localStorage.getItem("palais1"));
   if (x && x.log) S = { ...S, ...x };
-} catch {}
+} catch {
+  // Sauvegarde illisible : on la met de côté avant que la suivante ne l'écrase.
+  try {
+    localStorage.setItem("palais1-illisible", localStorage.getItem("palais1") || "");
+  } catch (e) {
+    console.warn("Stockage du navigateur indisponible", e);
+  }
+}
 const KEYS = ["pref", "pal", "tab", "seen"];
 const fmt = (x) => x.toLocaleString("fr-FR");
 const sig = (l) =>
@@ -61,11 +68,26 @@ const months = () => {
 };
 /* Date d'un changement : toujours après la précédente, même si l'horloge du téléphone retarde. */
 const later = (old) => Math.max(Date.now(), (old?.t || 0) + 1);
-function save(k, v) {
-  if (k) S[k] = { t: later(S[k]), v };
+let unsaved = false; // le téléphone a refusé d'enregistrer
+function store() {
   try {
     localStorage.setItem("palais1", JSON.stringify(S));
-  } catch {}
+    unsaved = false;
+    $("#plein")?.remove();
+  } catch (e) {
+    console.warn("Progression non enregistrée", e);
+    unsaved = true;
+    if (!$("#plein"))
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        '<div class="toast" id="plein" role="alert"><span>Ton téléphone n\'enregistre plus ta progression. Libère de la place, ou copie-la.</span><a class="b y" href="#progres">Progrès</a></div>',
+      );
+  }
+  status();
+}
+function save(k, v) {
+  if (k) S[k] = { t: later(S[k]), v };
+  store();
   push();
 }
 let pt;
@@ -153,9 +175,7 @@ async function cloud() {
       (s) => {
         const b = JSON.stringify(S);
         s.docs.forEach((x) => merge(x.id, x.data()));
-        try {
-          localStorage.setItem("palais1", JSON.stringify(S));
-        } catch {}
+        store();
         if (!s.metadata?.fromCache) {
           put = (i, doc) => db.doc(base + "/" + i).set(doc);
           sync = "ok";
@@ -179,11 +199,13 @@ const status = () => {
   const e = $("#sync");
   if (e)
     e.textContent =
-      sync === "ok"
-        ? "Progression enregistrée sur ton compte : tu la retrouves sur téléphone et ordinateur."
-        : sync === "err"
-          ? "La sauvegarde sur ton compte ne répond pas : la progression reste sur cet appareil."
-          : "Progression enregistrée sur cet appareil.";
+      unsaved && sync !== "ok"
+        ? "Ce téléphone n'enregistre plus. Copie ta progression ci-dessus et garde le code dans un message."
+        : sync === "ok"
+          ? "Progression enregistrée sur ton compte : tu la retrouves sur téléphone et ordinateur."
+          : sync === "err"
+            ? "La sauvegarde sur ton compte ne répond pas : la progression reste sur cet appareil."
+            : "Progression enregistrée sur cet appareil.";
 };
 const P = (k) => ({ g: D[k].g, v: D[k].v, tl: 60, ...(S.pref.v[k] || {}) }),
   setP = (k, o) => save("pref", { ...S.pref.v, [k]: { ...(S.pref.v[k] || {}), ...o } });

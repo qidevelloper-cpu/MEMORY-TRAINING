@@ -595,20 +595,6 @@ td .b {
   padding: 4px 10px;
   font-size: 14px;
 }
-.tb {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 7px 14px;
-}
-.tb label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.tb b {
-  width: 1.6em;
-  font-variant-numeric: tabular-nums;
-}
 @media (max-width: 560px) {
   #clk {
     font-size: 25px;
@@ -1557,4 +1543,8 @@ td {
 }
 .cols li {
   overflow-wrap: anywhere;
+}
+.toast .b {
+  flex: none;
+  padding-inline: 14px;
 }

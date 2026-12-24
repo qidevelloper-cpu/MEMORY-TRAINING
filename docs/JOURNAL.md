@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798139285-ac22`.
+- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798139833-a10d`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -14,6 +14,11 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-24 : audit avant publication
+
+- Corrigé : un refus d'enregistrer (mémoire pleine) était silencieux ; un message s'affiche. Une sauvegarde illisible est gardée sous `palais1-illisible`.
+- Le lien d'installation donne 404 : le dépôt est encore privé (vérifié). Historique Git relu avant ouverture : aucune clé, aucun livre, aucun e-mail personnel.
 
 ## 2026-12-24 : nouveau décor, cours des autres livres, installation
 
