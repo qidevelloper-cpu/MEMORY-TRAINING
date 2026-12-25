@@ -1,0 +1,100 @@
+/* « Jouer librement », sur l'accueil : les épreuves des soins infirmiers et du français à côté des épreuves de mémoire.
+   Même parcours : une carte, un réglage (#seance/sd-no, #seance/fr-mo), 3 secondes, une minute, le rappel. */
+const QUICK_TIMES = [30, 60, 120, 300];
+const QUICK = {
+  sd: {
+    n: "Soins infirmiers",
+    games: DEFIS,
+    tints: { no: "#ffb59e", li: "#ffe28a", ta: "#9fc0ff", sc: "#d3c1ff", fi: "#9fe8d0" },
+    levels: () => DEFI_LEVELS,
+    level: defiLevel,
+    unit: "éléments",
+    best: (ep) => (defiBest(ep) ? `Ton record : ${fmt(defiBest(ep))} points.` : ""),
+    start: (ep, n, tl) => startDefi(ep, { n, tl, from: "seance" }),
+    more: ["#cours/si-defi", "Choisir le cours à travailler"],
+  },
+  fr: {
+    n: "Français",
+    games: FR_GAMES,
+    tints: Object.fromEntries(FR_KEYS.map((k) => [k, FR_GAMES[k].c])),
+    levels: (ep) => FR_GAMES[ep].L,
+    level: frLevel,
+    unit: "éléments",
+    best: (ep) =>
+      frBest(ep) ? `Ton record : ${frBest(ep).s} sur ${frBest(ep).n} en ${sec(frBest(ep).t)}.` : "",
+    start: (ep, n, tl) => startFrGame(ep, { n, tl, from: "seance" }),
+    more: ["#cours/fr", "Voir les cours de français"],
+  },
+};
+let quick = null; // réglage ouvert : { f: famille, ep, n }
+const quickTime = (f) => S.pref.v.qk?.[f] || 60;
+const quickSize = (f, ep) => QUICK[f].levels(ep)[Math.min(9, QUICK[f].level(ep))];
+/* Lit l'adresse « sd-no » ou « fr-mo ». */
+function quickRoute(v, s) {
+  const [f, ep] = s.split("-");
+  if (v !== "seance" || !QUICK[f]?.games[ep]) quick = null;
+  else if (quick?.f !== f || quick.ep !== ep) quick = { f, ep, n: quickSize(f, ep) };
+}
+const playedToday = (d) => S.log.some((e) => !e.x && e.d === d && e.j === day());
+/* Les cartes d'une famille, dans le même habit que les six épreuves de mémoire. */
+const quickRooms = (f) =>
+  `<h3>${QUICK[f].n}</h3><div class="rooms">${Object.entries(QUICK[f].games)
+    .map(([ep, d]) => {
+      const on = playedToday(f + ep);
+      return `<button class="room sticker" style="--c:${QUICK[f].tints[ep]}" data-a="qkset:${f}-${ep}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${QUICK_ART[f + ep]}</svg>${on ? SMILE : ""}<span class="lab"><b>${d.n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, QUICK[f].level(ep) + 1)}`}</span></span></button>`;
+    })
+    .join("")}</div>`;
+function quickSetV() {
+  const { f, ep, n } = quick,
+    q = QUICK[f],
+    d = q.games[ep],
+    lv = q.level(ep),
+    seg = (a, list, now) =>
+      `<div class="seg">${list.map(([v, t]) => `<button data-a="${a}:${v}" aria-pressed="${v === now}">${t}</button>`).join("")}</div>`,
+    say = (t) => (t < 60 ? `${t} s` : `${t / 60} min`);
+  return `<div class="st">${back("seance", "Accueil")}${pageHead("seance", d.n, d.how || d.d)}<p>${lv === 10 ? "Les 10 niveaux sont réussis : joue la vitesse." : `Niveau ${lv + 1} sur 10 : ${q.levels(ep)[lv]} ${d.u || q.unit} sans faute en une minute.`} ${q.best(ep)}</p>
+  <div class="opt"><div><h3>Quantité</h3>${seg(
+    "qkn",
+    q.levels(ep).map((x) => [x, x]),
+    n,
+  )}</div><div><h3>Temps de mémorisation</h3>${seg(
+    "qkt",
+    QUICK_TIMES.map((t) => [t, say(t)]),
+    quickTime(f),
+  )}</div></div>
+  <div class="r"><button class="b p big1" data-a="qkgo">Commencer</button><a class="b" href="${q.more[0]}">${q.more[1]}</a></div></div>`;
+}
+/* Dessins des cartes, faits pour l'appli. */
+const QUICK_ART = {
+  sdno: '<rect x="22" y="20" width="44" height="30" rx="6" fill="#fff" stroke="#161513" stroke-width="3"/><text x="44" y="43" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="24" fill="#c22a3c">?</text><rect x="56" y="38" width="44" height="30" rx="6" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M68 53l7 7 14-15" fill="none" stroke="#161513" stroke-width="5"/>',
+  sdli: '<rect x="30" y="14" width="60" height="58" rx="6" fill="#fff" stroke="#161513" stroke-width="3"/><g fill="#c22a3c"><circle cx="42" cy="29" r="4"/><circle cx="42" cy="43" r="4"/><circle cx="42" cy="57" r="4"/></g><path d="M52 29h28M52 43h28M52 57h18" stroke="#161513" stroke-width="4"/>',
+  sdta: '<rect x="22" y="18" width="76" height="52" rx="5" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M22 34h76M22 52h76M48 18v52M74 18v52" stroke="#161513" stroke-width="3"/><path d="M50 36h22v14H50z" fill="#ffd23f"/><path d="M24 20h72v12H24z" fill="#2f5fe0"/>',
+  sdsc: '<path d="M38 22c-8-8-20 2-12 10-8 8 4 18 12 10l34 12c-6 8 8 18 14 8 12 2 14-14 4-16 2-12-12-14-16-6z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M60 34V18h34" fill="none" stroke="#c22a3c" stroke-width="3"/><rect x="82" y="11" width="28" height="14" rx="4" fill="#ffd23f" stroke="#161513" stroke-width="2"/>',
+  sdfi: '<rect x="28" y="16" width="64" height="54" rx="6" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M38 28h44M38 60h26" stroke="#161513" stroke-width="4"/><path d="M66 24L46 48h14l-6 20 24-28H62z" fill="#ffd23f" stroke="#161513" stroke-width="2.500"/>',
+  frmo: '<g font-family="Poppins,sans-serif" font-weight="800" fill="#161513"><rect x="14" y="26" width="28" height="34" rx="6" fill="#fff" stroke="#161513" stroke-width="3"/><rect x="46" y="26" width="28" height="34" rx="6" fill="#ffd23f" stroke="#161513" stroke-width="3"/><rect x="78" y="26" width="28" height="34" rx="6" fill="#fff" stroke="#161513" stroke-width="3"/><text x="28" y="52" text-anchor="middle" font-size="24">é</text><text x="60" y="52" text-anchor="middle" font-size="24">t</text><text x="92" y="52" text-anchor="middle" font-size="24">é</text></g>',
+  frdi: '<path d="M20 20h62v50H20z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M28 33h44M28 45h44M28 57h22" stroke="#2f5fe0" stroke-width="3"/><path d="M62 62l34-38 9 8-34 38-12 3z" fill="#c22a3c" stroke="#161513" stroke-width="2.500"/>',
+  frpa: '<g stroke="#161513" stroke-width="3"><circle cx="30" cy="44" r="14" fill="#fff"/><path d="M50 44h16M60 37l8 7-8 7" fill="none"/><circle cx="84" cy="34" r="12" fill="#ffd23f"/><circle cx="98" cy="54" r="12" fill="#fff"/></g><text x="30" y="51" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="18" fill="#161513">1</text>',
+  frtr: '<g font-family="Poppins,sans-serif" font-weight="800"><path d="M14 18h44v36H40l-10 12V54H14z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M62 24h44v36H90l-2 12-12-12H62z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><text x="36" y="44" text-anchor="middle" font-size="22" fill="#161513">a</text><text x="84" y="50" text-anchor="middle" font-size="22" fill="#c22a3c">à</text></g>',
+  frve: '<g stroke="#161513" stroke-width="3"><circle cx="60" cy="44" r="27" fill="#fff"/><path d="M60 26v18l13 9" fill="none" stroke-width="4"/></g><path d="M16 44h12M92 44h12" stroke="#c22a3c" stroke-width="5"/><circle cx="60" cy="44" r="4" fill="#c22a3c"/>',
+};
+Object.assign(act, {
+  qkset(id) {
+    const [f, ep] = id.split("-");
+    quick = { f, ep, n: quickSize(f, ep) };
+    goTo("seance/" + id);
+    render();
+    scrollTo(0, 0);
+  },
+  qkn(n) {
+    quick.n = +n;
+    render();
+  },
+  qkt(t) {
+    save("pref", { ...S.pref.v, qk: { ...S.pref.v.qk, [quick.f]: +t } });
+    render();
+  },
+  qkgo() {
+    const { f, ep, n } = quick;
+    QUICK[f].start(ep, n, quickTime(f));
+  },
+});

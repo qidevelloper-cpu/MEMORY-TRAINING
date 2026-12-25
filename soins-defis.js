@@ -147,6 +147,7 @@ function startDefi(ep, o = {}) {
     n,
     tl: defiPref().tl,
     tour: null,
+    from: "cours/si-defi", // où revenir à la fin
     ph: "cd",
     t0: Date.now(),
     ...o,
@@ -272,7 +273,7 @@ const tourStep = () =>
 function defiPlayV() {
   const size = SD.units.reduce((a, u) => a + u.size, 0);
   if (SD.ph === "cd")
-    return `<div class="st lesson"><h1>${DEFIS[SD.ep].n}</h1><p>${tourStep()}${size} éléments, ${SD.tl / 60} minute${SD.tl > 60 ? "s" : ""} pour mémoriser.</p><div class="big" id="sdcd" aria-live="polite">${COUNTDOWN}</div><div><button class="b" data-a="sdquit">Arrêter</button></div></div>`;
+    return `<div class="st lesson"><h1>${DEFIS[SD.ep].n}</h1><p>${tourStep()}${size} éléments, ${SD.tl < 60 ? SD.tl + " secondes" : plural(SD.tl / 60, "minute")} pour mémoriser.</p><div class="big" id="sdcd" aria-live="polite">${COUNTDOWN}</div><div><button class="b" data-a="sdquit">Arrêter</button></div></div>`;
   if (SD.ph !== "mem") return defiHomeV();
   const body = SD.units.map((u) => u.show).join("");
   return `<div class="st lesson"><div class="sdtop"><b id="sdclk"></b><span class="tr"><i id="sdbar" style="width:100%"></i></span><button class="b p" data-a="sddone">J'ai fini</button></div><h2>Mémorise ${size} éléments</h2>${SD.ep === "no" ? `<ol class="pairs">${body}</ol>` : body}<div class="r"><button class="b p" data-a="sddone">J'ai fini, je restitue</button><button class="b" data-a="sdquit">Arrêter</button></div></div>`;
@@ -323,19 +324,22 @@ Object.assign(act, {
     startDefi(DEFI_KEYS[SD.tour.done.length], { tour: SD.tour });
   },
   sdagain() {
-    startDefi(SD.ep);
+    const { ep, tl, from } = SD;
+    startDefi(ep, { tl, from });
   },
   sdsame() {
-    startDefi(SD.ep, { units: SD.units, n: SD.n });
+    const { ep, tl, from, units, n } = SD;
+    startDefi(ep, { tl, from, units, n });
   },
   sddone() {
     if (SD?.ph === "mem") recallDefi();
   },
   sdquit() {
+    const from = SD?.from || "cours/si-defi";
     clearInterval(examTimer);
     quitDefi();
     SI = null;
-    goTo("cours/si-defi");
+    goTo(from);
     render();
     scrollTo(0, 0);
   },

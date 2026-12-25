@@ -1011,6 +1011,145 @@ def soins_competition(o):
 
 
 @test
+def francais_contenu(o):
+    """Chaque leçon est complète ; la conjugaison calculée donne les formes attendues."""
+    p = o.page(hash="#cours/fr")
+    casse = p.evaluate("""() => { const out = []; for (const { key, l } of frenchLessons) {
+        if (!l.read.includes('<') || /[*]|undefined| \\| /.test(l.read)) out.push([key, 'texte']);
+        if (l.items.length < 2 || seriesLength(l) < 8) out.push([key, l.items.length]);
+        for (const q of l.items) {
+          if (!q.ask || !q.good || (q.bad.length && new Set([q.good, ...q.bad]).size !== q.bad.length + 1)) out.push([key, q.ask]);
+          if (/>>|\\|\\||##/.test(JSON.stringify(q))) out.push([key, 'signe oublié', q.ask]); }
+        if (l.verbs) for (const v of l.verbs.v) if (!VERB_LIST.includes(v)) out.push([key, v]); } return out; }""")
+    assert casse == [], casse[:5]
+    assert p.evaluate("[frenchLessons.length, new Set(frenchLessons.map(x => x.key)).size]") == [90, 90]
+    formes = {"appeler pr 0": "appelle", "acheter fu 2": "achètera", "céder fu 0": "céderai", "envoyer fu 0": "enverrai", "manger im 0": "mangeais", "manger im 3": "mangions",
+        "commencer ps 5": "commencèrent", "commencer pr 3": "commençons", "étudier im 3": "étudiions", "être si 2": "fût", "venir ps 3": "vînmes", "avoir sp 2": "ait", "voir sp 4": "voyiez",
+        "vaincre pr 2": "vainc", "résoudre pr 5": "résolvent", "haïr ps 3": "haïmes", "aller ip 1": "va", "manger ip 1": "mange", "ouvrir ip 1": "ouvre", "finir ip 1": "finis",
+        "aller pc 5": "sont allés", "courir fu 0": "courrai", "mourir co 5": "mourraient", "vivre ps 2": "vécut", "croire sp 0": "croie", "créer pr 0": "crée", "essuyer pr 5": "essuient"}
+    for k, v in formes.items():
+        inf, t, n = k.split()
+        assert p.evaluate("([a, b, c]) => conjugate(a, b, c)", [inf, t, int(n)]) == v, k
+    # Les accents comptent, pas les majuscules ni l'apostrophe.
+    assert p.evaluate("[frSame('ÉTÉ', 'été'), frSame('ete', 'été'), frSame(\"j’ai\", \"j'ai\"), frSame('chefs-d’oeuvre', \"chefs-d'œuvre\"), frSame('Baux.', 'baux'), frSame('', 'a')]") == [True, False, True, True, True, False]
+    assert p.evaluate("rightWords('Il a mangé sans faim.', 'il mangé sans fin').map(w => +w.ok)") == [1, 0, 1, 1, 0]
+
+
+@test
+def francais_epreuves(o):
+    """Accueil : soins et français ont les mêmes conditions que les six épreuves."""
+    p = o.page(largeur=360)
+    p.wait_for_selector(".rooms")
+    assert p.locator(".room").count() == 16
+    o.largeur_ok(p)
+    for carte in p.evaluate("[...document.querySelectorAll('[data-a^=qkset]')].map(b => b.dataset.a.split(':')[1])"):
+        p.goto(o.url + "#seance")
+        p.click(f'[data-a="qkset:{carte}"]')
+        p.wait_for_selector("[data-a=qkgo]")
+        o.largeur_ok(p)
+        assert p.locator('[data-a="qkt:60"]').get_attribute("aria-pressed") == "true"
+        p.click("[data-a=qkgo]")
+        f, ep = carte.split("-")
+        assert p.locator("header nav").is_hidden()
+        if f == "sd":
+            assert p.evaluate("SD.tl") == 60
+            p.evaluate("() => { SD.t0 -= 3000; defiTick(); }")
+            p.click("[data-a=sdquit]")
+        else:
+            assert p.evaluate("FE.tl") == 60
+            p.evaluate("() => { FE.t0 -= 3000; frTick(); }")
+            p.wait_for_selector("#frclk")
+            o.largeur_ok(p)
+            o.photo(p, "francais_" + ep, True)
+            p.evaluate("() => { FE.t0 -= 1e6; frTick(); }")  # temps écoulé : le rappel commence seul
+            p.wait_for_selector("#fr0")
+            o.largeur_ok(p)
+            for i, bon in enumerate(p.evaluate("FE.items.map(x => x.good)")):
+                p.fill(f"#fr{i}", bon)
+            p.wait_for_timeout(750)
+            p.locator("[data-a=frcheck]").first.click()
+            texte = p.locator(".lesson").inner_text()
+            assert "Sans faute" in texte and "réussi" in texte, (ep, texte[:200])
+            assert p.evaluate("(e) => frLevel(e)", ep) >= 1
+            p.click("[data-a=frquit]")
+        p.wait_for_function("location.hash === '#seance'")
+    # Toutes les quantités se tirent, sans doublon.
+    assert p.evaluate("""() => { const out = []; for (const ep of FR_KEYS) for (const n of FR_GAMES[ep].L) { frSeen.clear(); const l = drawFrItems(ep, n), size = l.reduce((a, x) => a + x.size, 0);
+        if (size < n || size > n + 14 || new Set(l.map(x => x.id)).size !== l.length) out.push([ep, n, size]); } return out; }""") == []
+    # Des erreurs : pas de niveau, correction affichée.
+    p.goto(o.url + "#seance/fr-di")
+    p.click("[data-a=qkgo]")
+    p.evaluate("() => { frPhase('mem'); frPhase('rec'); FE.t0 -= 1000; act.frcheck('', $('[data-a=frcheck]')); act.frcheck('', $('[data-a=frcheck]')); }")
+    assert "À revoir" in p.locator(".lesson").inner_text() and p.evaluate("S.log.at(-1).s") == 0
+    p.go_back()
+    p.wait_for_function("!FE")
+    assert p.locator("header nav").is_visible()
+
+
+@test
+def francais_series_et_programme(o):
+    p = o.page(largeur=360, hash="#cours/fr")
+    p.evaluate("() => { window.rep = (juste) => { const q = FQ.qs[FQ.n], v = juste ? q.good : (q.bad[0] || 'zzz'); if (q.choices) act.frpick(q.choices.indexOf(v)); else { $('#frw').value = v; act.frok(); } if (FQ.given !== null) { largeur = document.documentElement.scrollWidth; act.frnext(); } }; }")
+    p.click("[data-a=frtest]")
+    assert p.evaluate("FQ.qs.length") == 30
+    for i in range(30):
+        p.evaluate("(j) => rep(j)", i % 3 != 0)
+    t = p.locator(".lesson").inner_text()
+    assert "sur 20" in t and "À revoir" in t, t[:200]
+    o.largeur_ok(p)
+    o.photo(p, "francais_test", True)
+    rates = p.evaluate("frMissed().length")
+    assert 0 < rates <= 10
+    p.click("[data-a=fragain]")
+    p.evaluate("() => { while (FQ.n < FQ.qs.length) rep(true); }")
+    assert p.evaluate("frMissed().length") == 0
+    p.click("[data-a=frquit]")
+    # Dictée : la voix n'est pas indispensable au test.
+    p.evaluate("act.frdict()")
+    p.fill("#frw", "xx")
+    p.keyboard.press("Enter")
+    assert p.locator(".fix").count() > 2
+    p.click("[data-a=frquit]")
+    # Séance intense : les blocs s'enchaînent, puis le bilan.
+    p.click('[data-a="frintense:15"]')
+    for i in range(6):
+        p.evaluate("() => { if (FQ) while (FQ.n < FQ.qs.length) rep(true); else { frPhase('mem'); frPhase('rec'); frPhase('res'); } }")
+        o.largeur_ok(p)
+        if i == 5:
+            p.evaluate("() => { FM.end = Date.now(); render(); }")
+            p.click("[data-a=frstop]")
+        else:
+            p.click("[data-a=frmore]")
+    assert "Séance terminée" in p.locator(".lesson").inner_text() and p.evaluate("FM.done.length") == 6
+    o.photo(p, "francais_intense", True)
+    p.click("[data-a=frquit]")
+    assert p.evaluate("doneToday('fri')")
+    # Programmes : chaque tâche mène quelque part ; toutes les leçons tiennent dans la durée annoncée.
+    for k, fin in (("1", 52), ("2", 26), ("3", 16), ("4", 9)):
+        p.goto(o.url + "#cours/fr-prog")
+        p.evaluate("(k) => act.frplan(k)", k)
+        p.wait_for_selector("[data-a=frrestart]")
+        o.largeur_ok(p)
+        jours = p.evaluate("(() => { const p = frPlan(), l = frSchedule(p, p.start, FR_ORDER); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length]; })()")
+        assert jours[0] == fin * 7 and jours[1] <= fin * 7 and jours[2] == 90, (k, jours)
+    casse = p.evaluate("""() => { const out = [], v = Date.now; for (const k of [1, 2, 3, 4]) { act.frplan(k); for (let i = 0; i < 7; i++) { Date.now = () => v() + i * 864e5;
+        const l = todayTasks(); if (!l.length) out.push([k, i]); for (const t of l) { const [a, x] = t.a.split(':'); if (!act[a] || !GROUPS[t.s] || (a === 'cropen' && !findLesson(x))) out.push(t); } } } Date.now = v; return out; }""")
+    assert casse == [], casse[:3]
+    p.goto(o.url + "#seance")
+    p.wait_for_selector(".tasks")
+    assert "Français" in p.locator("main").inner_text()
+    o.photo(p, "accueil_francais", True)
+    # Le conseil de lecture du programme mémoire ne propose jamais une leçon de français.
+    assert p.evaluate("(() => { act.cropen('fo.accents'); LE = null; return !suggestedLesson().c.g; })()")
+    # Une révision note les leçons dues.
+    p.evaluate("() => { setUnit('cours', 'fo.accents', [1, today(), today() - 7, 20]); act.frreview(); while (FQ.n < FQ.qs.length) rep(true); }")
+    assert p.evaluate("lessonUnit('fo.accents')[0] === 2 && lessonUnit('fo.accents')[1] > today()")
+    # Calendrier.
+    ics = p.evaluate("planIcs(frEvents(frPlan()), frTime())")
+    assert ics.count("BEGIN:VEVENT") == ics.count("END:VEVENT") > 40 and max(len(x.encode()) for x in ics.split("\r\n")) <= 75
+
+
+@test
 def cahier_de_charge(o):
     """L'outil crée, ajoute et coche sans rien perdre ; le cahier du dépôt se lit."""
     import subprocess

@@ -185,12 +185,17 @@ const slimTasks = (list) => {
   const one = (s) => list.filter((x) => x.s === s).slice(0, 1);
   return [...one("atelier"), ...one("seance"), ...list.filter((x) => x.s === "bible")];
 };
-/* Toutes les tâches du jour : soins infirmiers d'abord, puis le programme de mémoire. */
+/* Toutes les tâches du jour : soins infirmiers d'abord, français, puis le programme de mémoire. */
 function todayTasks() {
   const p = programme(),
     np = nursePlan(),
+    fp = frPlan(),
     memory = p && !p.over && !nursePref().pause ? dayTasks(p) : [];
-  return [...(np ? nurseTasks(np) : []), ...(np?.slim ? slimTasks(memory) : memory)];
+  return [
+    ...(np ? nurseTasks(np) : []),
+    ...(fp ? frTasks(fp) : []),
+    ...(np?.slim ? slimTasks(memory) : memory),
+  ];
 }
 
 /* ---------- page « Mon programme infirmier » ---------- */

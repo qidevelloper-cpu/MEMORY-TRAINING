@@ -416,10 +416,11 @@ Object.assign(act, {
   },
   siquit() {
     clearInterval(examTimer);
+    const home = SD?.from,
+      from = SI?.from;
     quitDefi();
-    const from = SI?.from;
     SI = null;
-    goTo("cours/" + (from && from !== "si-serie" && from.startsWith("si") ? from : "si"));
+    goTo(home || "cours/" + (from && from !== "si-serie" && from.startsWith("si") ? from : "si"));
     render();
     scrollTo(0, 0);
   },

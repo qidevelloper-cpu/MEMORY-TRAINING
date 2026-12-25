@@ -12,6 +12,10 @@ Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La struct
 | Manuel USM | Compte à rebours de concentration, images exagérées et émotionnelles, premières révisions proches | Concentration, conseils |
 | Système Trachtenberg | Toute la méthode : multiplications sans tables, méthode directe, unités et dizaines, additions, contrôles par 9 et 11, divisions, carrés, racines. C'est du calcul, pas de la mémoire | Cours « Méthode Trachtenberg », 30 leçons |
 
+## Français (décembre 2026)
+
+Quatorze livres : Bled (deux éditions), Bescherelle (conjugaison, art de conjuguer, grammaire et orthographe), Larousse *Orthographe*, *Je suis nul en orthographe*, trois « Pour les Nuls » (grammaire, écrire sans fautes, Scrabble), *Abrégé des règles*, *Grammaire progressive* (avancé), Gouvard et Laurin (conjugaison). Leurs sommaires ont fixé la liste des 90 leçons ; les points où les livres hésitent (*laissé* + infinitif, *idéals* ou *idéaux*, *finals* ou *finaux*) ont été comparés. Tout est réécrit avec nos mots.
+
 ## Les cours
 
 Huit cours, 86 leçons : Trachtenberg (30), L'art de la mémoire (10), Chiffres et cartes (10), Retenir longtemps (5), Devenir champion (4), La mémoire au quotidien (14), Lire et étudier (6), Calcul mental (7). Leçons réécrites en français avec nos mots et nos exemples, sans suivre le texte des livres.

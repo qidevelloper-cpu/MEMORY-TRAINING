@@ -59,6 +59,11 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `soins-programmes.js` | Dix programmes infirmiers (`NURSE_PLANS`), `todayTasks()` pour l'accueil, calendrier |
 | `soins-defis.js` | Compétition sur les cours : cinq épreuves chronométrées, niveaux, points, tournoi (`DEFIS`, `SD`) ; journal `d: "sd…"`, points dans `p` |
 | `soins-diapos.js`, `coffre/`, `tools/diapos.py` | Diapos dans chaque fiche (`SL`), paquets chiffrés, fabrication |
+| `francais-outils.js` | Écriture courte des leçons de français (`lecon`), comparaison stricte (`frSame`), conjugaison calculée (`conjugate`, `verbQuestion`) |
+| `cours-francais-*.js`, `francais-banques.js` | 90 leçons (orthographe, grammaire, conjugaison) ; mots, phrases et paires des épreuves |
+| `francais.js`, `francais-epreuves.js` | Page Français, questions mêlées, test, dictée, séance intense (`FQ`, `FM`) ; cinq épreuves d'une minute (`FR_GAMES`, `FE`), journal `d: "fr…"` |
+| `francais-programme.js` | Quatre programmes (`FR_PLANS`), tâches du jour, calendrier ; choix dans `pref.v.fr` |
+| `accueil-epreuves.js` | Cartes des soins et du français dans « Jouer librement », réglage `#seance/sd-no`, `#seance/fr-mo` (`QUICK`) |
 | `programme.js` | Programmes de 3, 6 et 12 mois (`PLANS`), page `#programme`, calendrier `.ics`, tâches du jour, copie de la progression |
 | `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
@@ -80,6 +85,7 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt. Les leçons sont écrites avec nos mots et nos exemples.
 - Diapos du cours (M. Kouakou Alexis, INFAS de Daloa) : le dépôt est public, donc **jamais lisibles ici**. `coffre/*.bin` est chiffré ; le code n'est que dans l'artifact privé (`diapos/code.json`, avec les paquets lisibles) : ne l'écrire ni dans le dépôt, ni dans le journal, ni dans un commit. Pour les refaire : `tools/diapos.py`, avec les PDF que Daniel redonne et le `code.json` actuel. Ne pas partager l'artifact.
 - Fiches infirmières : suivre le cours, avec ses mots (cubitus, omoplate). Un doute se signale dans `n`, il ne se corrige pas en silence.
+- Français : orthographe classique, formes de 1990 acceptées quand elles existent. Les accents comptent (`frSame`, jamais `norm`). Après un changement de leçon, vérifier les mots dans un dictionnaire et la conjugaison avec une source extérieure (voir journal du 25/12/2026). Ne pas changer l'ordre des questions d'une leçon : les erreurs gardées (`pref.v.fre`) utilisent leur rang ; ajouter à la fin.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
 - Décor choisi par Daniel (24/12/2026) : fond papier ou noir, contours noirs, ombres nettes, orange, jaune, bleu, violet, menthe, notes au pinceau. Texte noir sur les couleurs. Barre de cinq rubriques en bas.
 - Se repérer d'abord (demande de Daniel, 24/12/2026) : une couleur = une rubrique (`SEC`), partout. Chaque page : `pageHead` (titre 36 px et plus), sections `section.st` avec trait et `h2` de 28 px et plus, texte de 17 px. Un seul grand bouton par section, explications longues dans un `details`. Un sous-écran a son adresse (`#cours/tr.x7`, lu par `route()`) pour que la touche Retour marche.

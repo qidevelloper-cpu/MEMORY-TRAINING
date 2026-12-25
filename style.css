@@ -2100,3 +2100,32 @@ input[type="range"] {
 .free.wide {
   max-width: none;
 }
+
+/* ---------- français ---------- */
+.pairs li > div,
+.pairs label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.pairs li > div p {
+  font-size: 18px;
+}
+.pairs input {
+  width: 100%;
+  min-height: 46px;
+  font-size: 17px;
+}
+.pairs u {
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+.fix {
+  padding: 0 4px;
+  border-radius: 6px;
+  background: var(--rose);
+  color: var(--noir);
+}
+.rooms + h3 {
+  margin-top: 18px;
+}

@@ -67,7 +67,34 @@ const COURSES = [
     c: "var(--menthe)",
     l: MENTAL,
   },
+  // g: "fr" : cours de français, rangés dans leur propre page (francais.js).
+  {
+    id: "fo",
+    g: "fr",
+    t: "Orthographe",
+    about: "Sons, lettres doubles, lettres muettes, pluriels, homophones et mots pièges.",
+    from: "D'après le Bled, Larousse, le Bescherelle et tes autres livres d'orthographe",
+    l: ORTHOGRAPHE,
+  },
+  {
+    id: "fg",
+    g: "fr",
+    t: "Grammaire",
+    about: "Natures, fonctions, accords, participes passés et phrases bien construites.",
+    from: "D'après La Grammaire pour les Nuls, l'Abrégé des règles et la Grammaire progressive",
+    l: GRAMMAIRE,
+  },
+  {
+    id: "fc",
+    g: "fr",
+    t: "Conjugaison",
+    about: "Tous les temps, les verbes difficiles, le subjonctif et la concordance.",
+    from: "D'après le Bescherelle, le Précis de conjugaison et Maîtrisez la conjugaison",
+    l: CONJUGAISON,
+  },
 ];
+const MEMORY_COURSES = COURSES.filter((c) => !c.g),
+  FRENCH_COURSES = COURSES.filter((c) => c.g);
 const PASS = 0.8, // part de bonnes réponses pour acquérir une leçon
   SERIES = 10,
   MASTERED = 3; // étape de révision à partir de laquelle une leçon est maîtrisée
@@ -78,10 +105,10 @@ const lessonsDue = () => allLessons.filter((x) => lessonUnit(x.key)?.[1] <= toda
 const nextLesson = (c) => c.l.find((l) => !lessonUnit(c.id + "." + l.id));
 /* Leçon conseillée : une révision due, sinon la suite du dernier cours suivi. */
 function suggestedLesson() {
-  const due = lessonsDue()[0];
+  const due = lessonsDue().find((x) => !x.c.g);
   if (due) return due;
-  const last = COURSES.find((c) => c.id === S.pref.v.cours) || COURSES[0],
-    c = nextLesson(last) ? last : COURSES.find(nextLesson);
+  const last = MEMORY_COURSES.find((c) => c.id === S.pref.v.cours) || MEMORY_COURSES[0],
+    c = nextLesson(last) ? last : MEMORY_COURSES.find(nextLesson);
   return c && findLesson(c.id + "." + nextLesson(c).id);
 }
 // Leçon ouverte : { key, ph: "read" | "demo" | "ex" | "end", … } ; null = liste des cours.
@@ -98,16 +125,35 @@ function quizRun([i], lesson) {
     text: 1,
   };
 }
+/* Question de français : à choix ou à écrire. Après les questions de la leçon viennent les formes tirées au hasard. */
+function frenchRun(i, lesson) {
+  const x = lesson.items[i] || verbQuestion(lesson.verbs.t, lesson.verbs.v);
+  if (!lesson.items[i]) x.why = "";
+  return {
+    head: frBold(esc(x.ask)),
+    steps: x.why ? [{ say: esc(x.why) }] : [],
+    ans: [x.good],
+    choices: x.bad.length ? shuf([x.good, ...x.bad]) : null,
+    text: 1,
+    also: x.also,
+    id: lesson.items[i] ? `${LE.key}.${i}` : "",
+  };
+}
 function makeQuestion(lesson, k) {
+  if (lesson.items) return frenchRun(LE.order[k], lesson);
   if (lesson.exam) {
     const source = TRACHTENBERG.find((l) => l.id === lesson.exam[k]);
     return source.run(source.gen(5));
   }
   return lesson.quiz ? quizRun([LE.order[k]], lesson) : lesson.run(lesson.gen(k), lesson);
 }
-const seriesLength = (l) => l.quiz?.length || l.exam?.length || l.n || SERIES;
+const seriesLength = (l) =>
+  (l.items ? l.items.length + (l.verbs?.n || 0) : l.quiz?.length) || l.exam?.length || l.n || SERIES;
 const cleanAnswer = (x) => norm(String(x)).replace(/[\s\u202f\u00a0]/g, "");
-const isRight = (q, given) => q.ans.every((a, i) => cleanAnswer(a) === cleanAnswer(given[i] ?? ""));
+const isRight = (q, given) => (q.also ? frRight(q, given[0]) : isRightAnswer(q, given));
+/* En français, un accent ou une lettre compte. */
+const frRight = (q, given) => (q.choices ? given === q.ans[0] : frSame(given ?? "", q.ans[0], q.also));
+const isRightAnswer = (q, given) => q.ans.every((a, i) => cleanAnswer(a) === cleanAnswer(given[i] ?? ""));
 
 /* ---------- affichage d'un calcul ---------- */
 /* Le tableau : chiffres du haut, multiplicateur, réponse en construction. */
@@ -136,14 +182,15 @@ function lessonState(key) {
 function coursesV() {
   if (LE) return lessonV();
   if (isNursing()) return nursingV();
+  if (isFrench()) return frenchV();
   const open = COURSES.find((c) => c.id === sub());
   if (open) return courseV(open);
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
   return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
   ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
-  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}</div></section>
-  <section class="st"><h2>Les ${COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${COURSES.map(
+  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}</div></section>
+  <section class="st"><h2>Les ${MEMORY_COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${MEMORY_COURSES.map(
     (c, i) => {
       const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;
       return tile({
@@ -162,7 +209,7 @@ function courseV(c) {
       state = lessonState(key);
     return `<li><button data-a="cropen:${key}" class="${state && state !== "À revoir" ? "ok" : ""}"><i class="num">${i + 1}</i><span>${l.t}</span><small>${state}</small></button></li>`;
   };
-  return `<div class="st">${back("cours", "Tous les cours")}${pageHead("cours", c.t, c.about)}<section class="st"><h2>Les ${c.l.length} leçons</h2><ol class="less">${c.l.map(row).join("")}</ol></section><p class="m">${c.from}, réécrit avec d'autres mots et d'autres exemples.</p></div>`;
+  return `<div class="st">${c.g ? back("cours/fr", "Français") : back("cours", "Tous les cours")}${pageHead("cours", c.t, c.about)}<section class="st"><h2>Les ${c.l.length} leçons</h2><ol class="less">${c.l.map(row).join("")}</ol></section><p class="m">${c.from}, réécrit avec d'autres mots et d'autres exemples.</p></div>`;
 }
 function lessonV() {
   const { c, l } = findLesson(LE.key),
@@ -191,9 +238,9 @@ function exerciseV() {
     right = given && isRight(q, given);
   const form = q.choices
     ? `<div class="r">${q.choices.map((c, i) => `<button class="b" data-a="crpick:${i}">${esc(c)}</button>`).join("")}</div>`
-    : `<div class="r">${q.ans.map((_, i) => `<label class="free">${q.lab?.[i] || "Réponse"}<input type="text" id="cra${i}" ${q.text ? "" : 'inputmode="numeric"'} autocomplete="off" autocapitalize="off"></label>`).join("")}<button class="b p" data-a="crok">Valider</button></div>`;
+    : `<div class="r">${q.ans.map((_, i) => `<label class="free">${q.lab?.[i] || "Réponse"}<input type="text" id="cra${i}" ${q.text ? "" : 'inputmode="numeric"'} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>`).join("")}<button class="b p" data-a="crok">Valider</button></div>`;
   const reply = given
-    ? `<div class="st" role="status"><p><b>${right ? "Juste." : `Pas encore. Réponse : ${q.ans.map((a, i) => (q.lab?.[i] ? q.lab[i].toLowerCase() + " " : "") + (typeof a === "number" ? fmt(a) : esc(a))).join(", ")}.`}</b></p>${right ? "" : stepList(q.steps)}<div><button class="b p" data-a="crnext">${n + 1 === len ? "Voir le résultat" : "Question suivante"}</button></div></div>`
+    ? `<div class="st" role="status"><p><b>${right ? "Juste." : `Pas encore. Réponse : ${q.ans.map((a, i) => (q.lab?.[i] ? q.lab[i].toLowerCase() + " " : "") + (typeof a === "number" ? fmt(a) : esc(a))).join(", ")}.`}</b></p>${right ? "" : (q.also && !q.choices ? `<p>Tu as écrit : ${esc(given[0])}</p>` : "") + (q.steps.length ? stepList(q.steps) : "")}<div><button class="b p" data-a="crnext">${n + 1 === len ? "Voir le résultat" : "Question suivante"}</button></div></div>`
     : form;
   return `<p class="m">Question ${n + 1} sur ${len}, ${LE.ok} juste${LE.ok > 1 ? "s" : ""}</p><div class="box st"><div class="big calc ${q.choices && q.text ? "ask" : ""}">${q.head}</div>${reply}</div><div><button class="b" data-a="crread">Relire la leçon</button></div>`;
 }
@@ -273,7 +320,9 @@ function showLesson(patch) {
 function answer(given) {
   if (LE.given) return;
   LE.given = given;
-  LE.ok += +isRight(LE.q, given);
+  const right = isRight(LE.q, given);
+  LE.ok += +right;
+  if (LE.q.id) frRemember(LE.q.id, right);
   render();
   $('[data-a="crnext"]')?.focus({ preventScroll: true });
 }
@@ -316,7 +365,7 @@ function freeExample() {
 Object.assign(act, {
   cropen(key) {
     goTo("cours/" + key);
-    save("pref", { ...S.pref.v, cours: key.split(".")[0] });
+    if (!findLesson(key).c.g) save("pref", { ...S.pref.v, cours: key.split(".")[0] });
     LE = null;
     showLesson({ key, ph: "read" });
   },

@@ -191,6 +191,8 @@ async function cloud() {
           !LE &&
           !SI &&
           !SD &&
+          !FQ &&
+          !FE &&
           !A.contains(document.activeElement)
         )
           render();
@@ -677,12 +679,12 @@ function hero() {
  <div class="weekcard"><div class="week">${weekRow()}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div></section></div>`;
 }
 function roomsV() {
-  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux.</p><div class="rooms">${K.map(
+  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3>Mémoire</h3><div class="rooms">${K.map(
     (k) => {
       const on = doneNow(k);
       return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
     },
-  ).join("")}</div></section>`;
+  ).join("")}</div>${quickRooms("sd")}${quickRooms("fr")}</section>`;
 }
 const SMILE =
   '<svg class="badge" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M14 14v4M26 14v4M12 23c4 7 12 7 16 0" fill="none" stroke="#161513" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -786,6 +788,8 @@ function route() {
   if (v !== "championnat" || !CH[s]) chSet = null;
   else if (chSet?.k !== s) chSet = chPick(s);
   nursingRoute(v, s);
+  frenchRoute(v, s);
+  quickRoute(v, s);
   if (v !== "cours" || !findLesson(s)) LE = null;
   else if (LE?.key !== s) LE = { key: s, ph: "read" };
 }
@@ -798,9 +802,9 @@ function render() {
   clearInterval(tm);
   clearInterval(chTimer);
   document.body.classList.remove("play");
-  $("#hd").hidden = !!(LS && view() === "bible") || !!SI || !!SD?.ph;
+  $("#hd").hidden = !!(LS && view() === "bible") || !!SI || !!SD?.ph || !!FQ || !!FE;
   const v = view(),
-    h = v === "seance" && !setup;
+    h = v === "seance" && !setup && !quick;
   document.body.style.setProperty("--sec", SEC[secOf(v)]);
   document
     .querySelectorAll("nav a, a.round")
@@ -813,15 +817,17 @@ function render() {
     ? `<div class="st" style="gap:44px">${programmeV()}${installV()}${roomsV()}</div><details class="cred" style="margin-top:36px"><summary>Comment marchent les scores</summary><p>Le plus d'éléments justes gagne. À égalité, le temps de mémorisation départage : arrête le chrono dès que tu es prêt.</p><p>Un sans-faute en une minute ouvre le niveau suivant, jusqu'au format complet : 30 images, 80 chiffres, 52 cartes, 50 mots, 30 prénoms.</p></details><p class="m" id="sync" style="margin-top:20px"></p><details class="cred"><summary>Crédits</summary><p>Portraits et images : photos gratuites de <a href="https://www.pexels.com/fr-fr/license/">Pexels</a>, choisies avec le catalogue <a href="https://github.com/cj-mills/pexels-dataset">pexels-dataset</a>. Les prénoms sont tirés au hasard : ce ne sont pas ceux des personnes photographiées. Bible : Louis Segond 1910, domaine public. Polices : Poppins et Caveat Brush, licence SIL OFL.</p></details>`
     : setup
       ? setV()
-      : {
-          programme: planV,
-          cours: coursesV,
-          bible: longV,
-          championnat: champV,
-          duel: duelV,
-          progres: proV,
-          atelier: atV,
-        }[v]();
+      : quick
+        ? quickSetV()
+        : {
+            programme: planV,
+            cours: coursesV,
+            bible: longV,
+            championnat: champV,
+            duel: duelV,
+            progres: proV,
+            atelier: atV,
+          }[v]();
   noOrphans(A);
   status();
 }
@@ -1099,7 +1105,7 @@ addEventListener("hashchange", () => {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("nav a, a.brand, a.round");
   if (!a || a.hash !== location.hash) return;
-  LE = setup = chSet = fl = null;
+  LE = setup = quick = chSet = fl = null;
   render();
   scrollTo(0, 0);
 });

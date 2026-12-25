@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798178276-79bc`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798191843-2ca6`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,17 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : soins à l'accueil, cours de français
+
+Demande de Daniel : les soins infirmiers dans « Jouer librement » avec les mêmes conditions ; maîtriser orthographe, grammaire et conjugaison en un an, avec des séances intenses possibles.
+- Accueil : trois familles de cartes (Mémoire, Soins infirmiers, Français), seize épreuves. Même parcours pour toutes : réglage, 3 secondes, une minute, rappel, dix niveaux. Depuis l'accueil, on revient à l'accueil.
+- Français : 90 leçons (37 orthographe, 29 grammaire, 24 conjugaison), écrites avec nos mots. Réponses à choix ou à écrire, accents exigés.
+- Cinq épreuves : Mots pièges, Dictée flash, Pluriels et féminins, Homophones, Verbes. Aussi : test de niveau de 30 questions, questions mêlées (les erreurs repassent d'abord), dictée à la voix, séance intense de 15, 30 ou 60 minutes.
+- Quatre programmes : un an (conseillé), six mois, cent jours, intensif. Ils glissent si un jour est manqué. Calendrier `.ics`.
+- Contrôles hors dépôt : 4 100 formes de conjugaison comparées au lexique Lefff (seuls écarts : « je puis », impératifs volontairement absents, « il vêt ») ; tous les mots passés au dictionnaire `dictionary-fr`.
+- Sources : 14 livres donnés par Daniel (Bled, Bescherelle, Larousse, Pour les Nuls, Grammaire progressive…). Sommaires et points délicats consultés, pas lus en entier. Aucun extrait dans le dépôt.
+- Reste : avis de Daniel sur la difficulté ; voix de la dictée à confirmer sur son téléphone.
 
 ## 2026-12-25 : compétition sur les cours, détails, schémas, cahier de charge
 
