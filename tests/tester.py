@@ -1040,7 +1040,7 @@ def francais_epreuves(o):
     """Accueil : soins et français ont les mêmes conditions que les six épreuves."""
     p = o.page(largeur=360)
     p.wait_for_selector(".rooms")
-    assert p.locator(".room").count() == 16
+    assert p.locator(".room").count() == 21
     # Les quatre programmes de français se choisissent dès l'accueil.
     assert p.locator('[data-a^="frplan:"]').count() == 4
     o.photo(p, "accueil_programmes", True)
@@ -1058,6 +1058,9 @@ def francais_epreuves(o):
             assert p.evaluate("SD.tl") == 60
             p.evaluate("() => { SD.t0 -= 3000; defiTick(); }")
             p.click("[data-a=sdquit]")
+        elif f == "fs":  # joués en entier dans figures_defis
+            assert p.evaluate("FJ.tl") == 60
+            p.click("[data-a=fsquit]")
         else:
             assert p.evaluate("FE.tl") == 60
             p.evaluate("() => { FE.t0 -= 3000; frTick(); }")
@@ -1235,6 +1238,151 @@ def francais_niveau_expert(o):
 
 
 @test
+def figures_de_style(o):
+    """Fiches justes, séries, suivi par figure, examen, preuves, et chaque entrée des deux livres couverte."""
+    p = o.page(largeur=360, hash="#cours/fs")
+    p.wait_for_selector(".less")
+    # Les fiches : tout est rempli, les renvois existent, aucun exemple ne sert à deux figures.
+    casse = p.evaluate("""() => { const out = [], vus = new Set();
+        for (const f of FIGURES) { if (!f.d || !f.e || !f.m || !f.art || f.ex.length < 2) out.push(['vide', f.id]);
+            for (const x of f.x) if (!FIG[x]) out.push(['renvoi', f.id, x]);
+            if (norm(f.d).includes(norm(f.n))) out.push(['nom dans la définition', f.id]);
+            if (figLures(f).length < 8) out.push(['peu de leurres', f.id]);
+            for (const e of f.ex) { if (vus.has(e.t)) out.push(['double', e.t]); vus.add(e.t); } }
+        for (const q of allTraps()) if (new Set(q.choices).size !== 3 || q.choices.some(c => !FIG[slug(c)])) out.push(['piège', q.ask]);
+        for (const x of figureLessons) for (const q of x.l.items) if (q.bad.length && new Set([q.good, ...q.bad]).size !== q.bad.length + 1) out.push(['choix', x.key, q.ask]);
+        return out; }""")
+    assert casse == [], casse[:5]
+    # Les jeux de lettres respectent leur propre règle.
+    assert p.evaluate("""FIG.palindrome.ex.every(e => norm(e.t) === [...norm(e.t)].reverse().join('')) && FIG.pangramme.ex.slice(0, 2).every(e => new Set(norm(e.t).replace(/[0-9]/g, '')).size === 26)
+        && !norm(FIG.lipogramme.ex[1].t.split('(')[0]).includes('e') && [['Chien', 'niche'], ['Marie', 'aimer'], ['imaginer', 'migraine'], ['AlcofribasNasier', 'FrançoisRabelais']].every(([a, b]) => [...norm(a)].sort().join('') === [...norm(b)].sort().join(''))""")
+    # Le français garde ses 151 leçons et ses questions.
+    assert p.evaluate("[frenchLessons.length, figureLessons.length, FRENCH_COURSES.length]") == [151, 28, 4]
+    # Le nom écrit : accents et article libres, autre nom accepté, faute refusée.
+    assert p.evaluate("[figSame('Metaphore', FIG.metaphore), figSame(\"l'oxymoron\", FIG.oxymore), figSame('une épistrophe', FIG.epiphore), figSame('litote', FIG.oxymore), figSame('', FIG.litote)]") == [True, True, True, False, False]
+    p.evaluate("""() => { window.repf = (juste) => { const q = FQS.qs[FQS.n], n = FQS.n; answerFigure(juste ? q.good : q.choices ? q.choices.find(c => c !== q.good) : 'zzz'); if (FQS.n === n) act.fsnext(); };
+        window.toutf = (faux = 0) => { while (FQS.n < FQS.qs.length) repf(FQS.n >= faux); }; }""")
+    # Une série : la bonne réponse au toucher, l'astuce, puis le suivi.
+    p.click("[data-a=fstrain]")
+    assert p.evaluate("FQS.qs.length") == 12
+    p.wait_for_timeout(300)
+    p.locator(".opts button").nth(p.evaluate("FQS.qs[0].choices.indexOf(FQS.qs[0].good)")).click()
+    assert "Juste." in p.locator(".lesson").inner_text() and "Astuce" in p.locator(".lesson").inner_text()
+    o.largeur_ok(p)
+    p.click("[data-a=fsnext]")
+    p.evaluate("toutf()")
+    assert p.evaluate("[S.log.at(-1).d, S.log.at(-1).s, FIGURES.filter(f => figStreak(f.id) === 1).length]") == ["fsq", 12, 12]
+    p.click("[data-a=fsquit]")
+    # Le choix seul ne suffit jamais : la figure devient sûre quand le nom est écrit ; une erreur la remet à zéro.
+    assert p.evaluate("""(() => { const q = (typed) => ({ fig: 'litote', typed }), s = [];
+        for (const t of [0, 0, 0, 0, 1]) { markFigure(q(!!t), true); s.push(figStreak('litote')); } markFigure(q(true), false); s.push(figStreak('litote')); return s.slice(-3); })()""") == [2, 3, 0]
+    # Pièges, test, examen.
+    p.evaluate("act.fstrap()")
+    assert p.evaluate("FQS.qs.length") == 15
+    o.photo(p, "figures_piege", True)
+    p.evaluate("toutf(1)")
+    assert p.evaluate("[S.log.at(-1).d, S.log.at(-1).s]") == ["fsp", 14] and "À revoir" in p.locator(".lesson").inner_text()
+    p.click("[data-a=fsagain]")
+    assert p.evaluate("FQS.qs.length") == 1
+    p.evaluate("act.fstest()")
+    p.evaluate("toutf(5)")
+    assert "Rares" in p.locator(".lesson").inner_text() and p.evaluate("S.log.at(-1).n") == 24
+    p.goto(o.url + "#cours/fs-objectif")
+    p.click(".big1[data-a=fsexam]")
+    assert p.evaluate("[FQS.qs.length, new Set(FQS.qs.map(q => q.fig)).size, FQS.qs.filter(q => q.typed).length]") == [50, 50, 20]
+    o.largeur_ok(p)
+    p.evaluate("toutf(5)")
+    assert "Niveau expert atteint" in p.locator(".lesson").inner_text() and p.evaluate("streakOf('fsx', e => e.s >= 45)") == 1
+    o.photo(p, "figures_examen", True)
+    p.evaluate("act.fsexam()")
+    p.evaluate("() => { repf(true); FQS.t0 -= 4e6; figTick(); }")
+    assert "Temps écoulé" in p.locator(".lesson").inner_text() and p.evaluate("streakOf('fsx', e => e.s >= 45)") == 0
+    # Dictionnaire : chercher par idée ou par autre nom.
+    p.goto(o.url + "#cours/fs-dico")
+    p.fill("#fsfind", "zeugma")
+    assert p.locator(".fig:visible").count() == 1
+    p.fill("#fsfind", "qqqq")
+    assert "Aucune figure" in p.locator("#fsnone").inner_text()
+    # Une erreur dans une leçon de figures ne passe pas dans les erreurs de français.
+    assert p.evaluate("(() => { act.cropen('fs.repeter'); act.crex(); const n = frMissed().length; answer(['zzz']); return frMissed().length === n; })()")
+    # Révision.
+    p.evaluate("() => { setUnit('cours', 'fs.sons', [1, today(), today() - 7, 20]); act.fsreview(); toutf(); }")
+    assert p.evaluate("lessonUnit('fs.sons')[0] === 2 && lessonUnit('fs.sons')[1] > today()")
+    # Programmes : tout tient dans la durée annoncée, chaque tâche mène quelque part, le calendrier est complet.
+    for k, fin in (("1", 13), ("2", 5)):
+        p.goto(o.url + "#cours/fs-prog")
+        p.evaluate("(k) => act.fsplan(k)", k)
+        p.wait_for_selector("[data-a=fsrestart]")
+        o.largeur_ok(p)
+        jours = p.evaluate("(() => { const p = figPlan(), l = frSchedule(p, p.start, figureLessons); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length]; })()")
+        assert jours[0] == fin * 7 and jours[1] <= fin * 7 and jours[2] == 28, (k, jours)
+        assert p.evaluate("planIcs(figEvents(figPlan()), '19:30').split('BEGIN:VEVENT').length - 1") == fin * 7
+    casse = p.evaluate("""() => { const out = [], v = Date.now; for (let i = 0; i < 7; i++) { Date.now = () => v() + i * 864e5;
+        const l = todayTasks(); if (!l.length) out.push(i); for (const t of l) { const [a, x] = t.a.split(':'); if (!act[a] || !GROUPS[t.s] || (a === 'cropen' && !findLesson(x))) out.push(t); } } Date.now = v; return out; }""")
+    assert casse == [], casse[:3]
+    p.goto(o.url + "#seance")
+    p.wait_for_selector(".tasks")
+    assert "Figures de style" in p.locator("main").inner_text()
+    # Les six preuves réunies.
+    p.goto(o.url + "#cours/fs-objectif")
+    p.evaluate("""() => { const u = {}; figureLessons.forEach(x => u[x.key] = [3, today() + 90, today(), 30]); saveDoc('cours', { u });
+        save('pref', { ...S.pref.v, fsm: Object.fromEntries(FIGURES.map(f => [f.id, 3])) });
+        for (let i = 0; i < 3; i++) { logPractice('fsx', 46, 50); logPractice('fsp', 15, 15); }
+        for (const k of FJ_KEYS) logEntry({ d: 'fs' + k, s: 18, n: 18, t: 50, l: 60 }); render(); }""")
+    assert "Les six sont réunies" in p.locator("main").inner_text(), p.locator("main").inner_text()[:600]
+    # Couverture des deux livres.
+    lignes = [x.split("\t") for x in (RACINE / "docs/couverture-figures.tsv").read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    connus = set(p.evaluate("[...FIGURES.map(f => f.id), ...figureLessons.map(x => x.key)]"))
+    assert len(lignes) > 250 and {x[0] for x in lignes} == {"Ricalens-Pourchot", "Porée"}
+    for x in lignes:
+        assert (x[2] == "-" and len(x) == 4) or set(x[2].split()) <= connus, x
+
+
+@test
+def figures_defis(o):
+    """Cinq défis : trois secondes, une minute, étiquettes à replacer, niveau gagné, retour à l'accueil."""
+    p = o.page(largeur=360)
+    for ep in p.evaluate("FJ_KEYS"):
+        p.goto(o.url + "#seance/fs-" + ep)
+        p.click("[data-a=qkgo]")
+        assert p.evaluate("FJ.tl === 60 && FJ.ph === 'cd' && FJ.items.length === 4")
+        p.evaluate("() => { FJ.t0 -= 3000; figGameTick(); }")
+        p.wait_for_selector("#fjclk")
+        o.largeur_ok(p)
+        o.photo(p, "figures_" + ep, True)
+        p.evaluate("() => { FJ.t0 -= 1e6; figGameTick(); }")  # temps écoulé : le rappel commence seul
+        p.wait_for_selector("#fjtags")
+        o.largeur_ok(p)
+        for i in range(4):
+            assert p.evaluate("FJ.at") == i
+            k = p.evaluate("(i) => FJ.bank.findIndex((t, k) => t === FJ.items[i].tag && !FJ.put.includes(k))", i)
+            p.click(f'[data-a="fjtag:{k}"]')
+        p.wait_for_timeout(750)
+        p.click("[data-a=fjcheck]")
+        texte = p.locator(".lesson").inner_text()
+        assert "Sans faute" in texte and "réussi" in texte, (ep, texte[:200])
+        p.click("[data-a=fsquit]")
+        p.wait_for_function("location.hash === '#seance'")
+    # Toutes les quantités se tirent, sans doublon.
+    assert p.evaluate("""() => { const out = []; for (const ep of FJ_KEYS) for (const n of FIG_STEPS) { const l = drawFigItems(ep, n);
+        if (l.length !== n || new Set(l.map(x => x.id)).size !== n || l.some(x => !x.tag || !x.show)) out.push([ep, n, l.length]); } return out; }""") == []
+    # Trente étiquettes : la case active reste visible au-dessus des étiquettes ; vider une case rend l'étiquette.
+    p.evaluate("startFigGame('ex', { n: 30, from: 'seance' })")
+    p.evaluate("figPhase('mem'); figPhase('rec')")
+    p.evaluate("() => { for (let i = 0; i < 14; i++) act.fjtag(FJ.put.indexOf(-1)); }")
+    p.wait_for_timeout(200)
+    boites = p.evaluate("[document.querySelector('.slots .on').getBoundingClientRect().bottom, document.querySelector('#fjtags').getBoundingClientRect().top, document.querySelector('.slots .on').getBoundingClientRect().top]")
+    assert boites[0] <= boites[1] + 1 and boites[2] >= 0, boites
+    o.photo(p, "figures_trente")
+    n = p.locator("#fjtags button").count()
+    p.evaluate("act.fjslot(3)")
+    assert p.locator("#fjtags button").count() == n + 1 and p.evaluate("FJ.at") == 3
+    p.go_back()
+    p.wait_for_function("!FJ")
+    assert p.locator("header nav").is_visible()
+
+
+@test
 def cahier_de_charge(o):
     """L'outil crée, ajoute et coche sans rien perdre ; le cahier du dépôt se lit."""
     import subprocess
@@ -1266,7 +1414,7 @@ def cahier_de_charge(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

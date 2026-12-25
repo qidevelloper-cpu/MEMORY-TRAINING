@@ -16,6 +16,8 @@ Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La struct
 
 Quatorze livres : Bled (deux éditions), Bescherelle (conjugaison, art de conjuguer, grammaire et orthographe), Larousse *Orthographe*, *Je suis nul en orthographe*, trois « Pour les Nuls » (grammaire, écrire sans fautes, Scrabble), *Abrégé des règles*, *Grammaire progressive* (avancé), Gouvard et Laurin (conjugaison). Leurs sommaires ont fixé la liste des 151 leçons (détail dans `COUVERTURE-FRANCAIS.xlsx`) ; les points où les livres hésitent (*laissé* + infinitif, *idéals* ou *idéaux*, *finals* ou *finaux*) ont été comparés. Tout est réécrit avec nos mots.
 
+Figures de style : *Dictionnaire des figures de style* (N. Ricalens-Pourchot) et *Le petit livre des figures de style* (M.-D. Porée). Entrées et fiches face à face dans `couverture-figures.tsv`.
+
 ## Les cours
 
 Huit cours, 86 leçons : Trachtenberg (30), L'art de la mémoire (10), Chiffres et cartes (10), Retenir longtemps (5), Devenir champion (4), La mémoire au quotidien (14), Lire et étudier (6), Calcul mental (7). Leçons réécrites en français avec nos mots et nos exemples, sans suivre le texte des livres.

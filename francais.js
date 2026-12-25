@@ -1,7 +1,7 @@
 /* Français, 3e partie : la page, les questions mêlées, la dictée, le test de niveau et la séance intense.
    Leçons : dans COURSES (cours.js), progression S.docs.cours.u["fo.accents"].
    S.pref.v.fre = questions ratées, « leçon.rang » : elles repassent en premier jusqu'à la bonne réponse. */
-const frenchLessons = allLessons.filter((x) => x.c.g);
+const frenchLessons = allLessons.filter((x) => x.c.g === "fr");
 const frKnown = () => frenchLessons.filter((x) => lessonUnit(x.key));
 const frDue = () => frKnown().filter((x) => lessonUnit(x.key)[1] <= today());
 const QUIZ_LENGTH = 10,

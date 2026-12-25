@@ -65,7 +65,11 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `docs/couverture-francais.tsv`, `docs/exercices-francais.tsv`, `tools/couverture.py` | Chaque chapitre des livres face aux leçons ; fabrique `docs/COUVERTURE-FRANCAIS.xlsx` |
 | `francais.js`, `francais-epreuves.js` | Page Français, questions mêlées, test, dictée, séance intense (`FQ`, `FM`) ; cinq épreuves d'une minute (`FR_GAMES`, `FE`), journal `d: "fr…"` |
 | `francais-programme.js` | Quatre programmes (`FR_PLANS`), tâches du jour, calendrier ; choix dans `pref.v.fr` |
-| `accueil-epreuves.js` | Cartes des soins et du français dans « Jouer librement », réglage `#seance/sd-no`, `#seance/fr-mo` (`QUICK`) |
+| `figures-donnees.js`, `figures-donnees2.js` | 148 fiches de figures de style (`FIGURES`), format en tête du premier fichier ; `x` = figures trop voisines, jamais en mauvaise réponse |
+| `figures-cours.js` | Pièges (`PIEGES`), mauvaises réponses (`figLures`), 28 leçons fabriquées depuis les fiches (`FIGURE_LESSONS`, cours `fs`) |
+| `figures.js`, `figures-defis.js`, `figures-programme.js` | Page `#cours/fs`, séries, dictionnaire, examen, six preuves (`FQS`) ; cinq défis (`FIG_GAMES`, `FJ`), journal `d: "fs…"` ; deux programmes (`pref.v.fsp`). Suivi par figure : `pref.v.fsm` |
+| `docs/couverture-figures.tsv` | Chaque entrée des deux livres face à une fiche ; vérifié par le test |
+| `accueil-epreuves.js` | Cartes des soins, du français et des figures dans « Jouer librement », réglage `#seance/sd-no`, `#seance/fr-mo` (`QUICK`) |
 | `programme.js` | Programmes de 3, 6 et 12 mois (`PLANS`), page `#programme`, calendrier `.ics`, tâches du jour, copie de la progression |
 | `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
@@ -88,6 +92,7 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Diapos du cours (M. Kouakou Alexis, INFAS de Daloa) : le dépôt est public, donc **jamais lisibles ici**. `coffre/*.bin` est chiffré ; le code n'est que dans l'artifact privé (`diapos/code.json`, avec les paquets lisibles) : ne l'écrire ni dans le dépôt, ni dans le journal, ni dans un commit. Pour les refaire : `tools/diapos.py`, avec les PDF que Daniel redonne et le `code.json` actuel. Ne pas partager l'artifact.
 - Fiches infirmières : suivre le cours, avec ses mots (cubitus, omoplate). Un doute se signale dans `n`, il ne se corrige pas en silence.
 - Français : orthographe classique, formes de 1990 acceptées quand elles existent. Les accents comptent (`frSame`, jamais `norm`). Après un changement de leçon, vérifier les mots dans un dictionnaire et la conjugaison avec une source extérieure (voir journal du 25/12/2026). Ne pas changer l'ordre des questions d'une leçon : les erreurs gardées (`pref.v.fre`) utilisent leur rang ; ajouter à la fin.
+- Figures : ajouter les exemples et les pièges à la fin des listes. Citer seulement des auteurs classiques ; les autres exemples sont inventés.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
 - Décor choisi par Daniel (24/12/2026) : fond papier ou noir, contours noirs, ombres nettes, orange, jaune, bleu, violet, menthe, notes au pinceau. Texte noir sur les couleurs. Barre de cinq rubriques en bas.
 - Se repérer d'abord (demande de Daniel, 24/12/2026) : une couleur = une rubrique (`SEC`), partout. Chaque page : `pageHead` (titre 36 px et plus), sections `section.st` avec trait et `h2` de 28 px et plus, texte de 17 px. Un seul grand bouton par section, explications longues dans un `details`. Un sous-écran a son adresse (`#cours/tr.x7`, lu par `route()`) pour que la touche Retour marche.

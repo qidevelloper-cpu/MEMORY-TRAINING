@@ -100,9 +100,18 @@ const COURSES = [
     from: "D'après Je suis nul en orthographe, le Bescherelle, La Grammaire pour les Nuls et Maîtrisez la conjugaison",
     l: VOCABULAIRE,
   },
+  // g: "fs" : figures de style, dans leur propre page (figures.js).
+  {
+    id: "fs",
+    g: "fs",
+    t: "Figures de style",
+    about: "Reconnaître, nommer et expliquer chaque figure.",
+    from: "D'après le Dictionnaire des figures de style de N. Ricalens-Pourchot et Le petit livre des figures de style de M.-D. Porée",
+    l: FIGURE_LESSONS,
+  },
 ];
 const MEMORY_COURSES = COURSES.filter((c) => !c.g),
-  FRENCH_COURSES = COURSES.filter((c) => c.g);
+  FRENCH_COURSES = COURSES.filter((c) => c.g === "fr");
 const PASS = 0.8, // part de bonnes réponses pour acquérir une leçon
   SERIES = 10,
   MASTERED = 3; // étape de révision à partir de laquelle une leçon est maîtrisée
@@ -191,13 +200,14 @@ function coursesV() {
   if (LE) return lessonV();
   if (isNursing()) return nursingV();
   if (isFrench()) return frenchV();
+  if (isFigures()) return figuresV();
   const open = COURSES.find((c) => c.id === sub());
   if (open) return courseV(open);
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
   return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
   ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
-  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}</div></section>
+  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}</div></section>
   <section class="st"><h2>Les ${MEMORY_COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${MEMORY_COURSES.map(
     (c, i) => {
       const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;
@@ -330,7 +340,7 @@ function answer(given) {
   LE.given = given;
   const right = isRight(LE.q, given);
   LE.ok += +right;
-  if (LE.q.id) frRemember(LE.q.id, right);
+  if (LE.q.id && findLesson(LE.key).c.g === "fr") frRemember(LE.q.id, right);
   render();
   $('[data-a="crnext"]')?.focus({ preventScroll: true });
 }

@@ -26,6 +26,20 @@ const QUICK = {
     more: ["#cours/fr", "Voir les cours de français"],
   },
 };
+QUICK.fs = {
+  n: "Figures de style",
+  games: FIG_GAMES,
+  tints: Object.fromEntries(FJ_KEYS.map((k) => [k, FIG_GAMES[k].c])),
+  levels: (ep) => FIG_GAMES[ep].L,
+  level: figGameLevel,
+  unit: "éléments",
+  best: (ep) =>
+    figGameBest(ep)
+      ? `Ton record : ${figGameBest(ep).s} sur ${figGameBest(ep).n} en ${sec(figGameBest(ep).t)}.`
+      : "",
+  start: (ep, n, tl) => startFigGame(ep, { n, tl, from: "seance" }),
+  more: ["#cours/fs", "Voir les figures de style"],
+};
 let quick = null; // réglage ouvert : { f: famille, ep, n }
 const quickTime = (f) => S.pref.v.qk?.[f] || 60;
 const quickSize = (f, ep) => QUICK[f].levels(ep)[Math.min(9, QUICK[f].level(ep))];
@@ -76,6 +90,11 @@ const QUICK_ART = {
   frpa: '<g stroke="#161513" stroke-width="3"><circle cx="30" cy="44" r="14" fill="#fff"/><path d="M50 44h16M60 37l8 7-8 7" fill="none"/><circle cx="84" cy="34" r="12" fill="#ffd23f"/><circle cx="98" cy="54" r="12" fill="#fff"/></g><text x="30" y="51" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="18" fill="#161513">1</text>',
   frtr: '<g font-family="Poppins,sans-serif" font-weight="800"><path d="M14 18h44v36H40l-10 12V54H14z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M62 24h44v36H90l-2 12-12-12H62z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><text x="36" y="44" text-anchor="middle" font-size="22" fill="#161513">a</text><text x="84" y="50" text-anchor="middle" font-size="22" fill="#c22a3c">à</text></g>',
   frve: '<g stroke="#161513" stroke-width="3"><circle cx="60" cy="44" r="27" fill="#fff"/><path d="M60 26v18l13 9" fill="none" stroke-width="4"/></g><path d="M16 44h12M92 44h12" stroke="#c22a3c" stroke-width="5"/><circle cx="60" cy="44" r="4" fill="#c22a3c"/>',
+  fssu: '<g stroke="#161513" stroke-width="3"><rect x="14" y="40" width="28" height="30" rx="5" fill="#fff"/><rect x="46" y="28" width="28" height="42" rx="5" fill="#ffd23f"/><rect x="78" y="16" width="28" height="54" rx="5" fill="#fff"/></g><g font-family="Poppins,sans-serif" font-weight="800" fill="#161513"><text x="28" y="62" text-anchor="middle" font-size="18">1</text><text x="60" y="56" text-anchor="middle" font-size="18">2</text><text x="92" y="50" text-anchor="middle" font-size="18">3</text></g>',
+  fspa: '<path d="M16 18h54v30H38L28 60V48H16z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M27 28h32M27 38h22" stroke="#2f5fe0" stroke-width="4"/><path d="M58 50h34l12 11-12 11H58z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><circle cx="90" cy="61" r="3" fill="#161513"/>',
+  fsex: '<rect x="18" y="16" width="38" height="24" rx="5" fill="#fff" stroke="#161513" stroke-width="3"/><rect x="64" y="16" width="38" height="24" rx="5" fill="#fff" stroke="#161513" stroke-width="3"/><rect x="41" y="46" width="38" height="24" rx="5" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M52 58l6 6 12-12" fill="none" stroke="#161513" stroke-width="5"/>',
+  fsde: '<path d="M60 26c-8-7-22-8-38-6v46c16-2 30-1 38 6 8-7 22-8 38-6V20c-16-2-30-1-38 6z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M60 26v46M31 32h18M31 43h18M71 32h18M71 43h12" stroke="#161513" stroke-width="3"/>',
+  fsau: '<path d="M92 14C62 16 44 34 36 62c26-2 48-16 56-48z" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M26 74C40 52 56 38 78 28" fill="none" stroke="#161513" stroke-width="3"/><path d="M20 74h40" stroke="#c22a3c" stroke-width="4"/>',
 };
 Object.assign(act, {
   qkset(id) {

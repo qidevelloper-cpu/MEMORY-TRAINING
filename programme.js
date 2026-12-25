@@ -152,6 +152,16 @@ const PRACTICE = {
   frtr: "Homophones",
   frve: "Verbes",
   frq: "Questions de français",
+  fssu: "Suite de figures",
+  fspa: "Exemples et figures",
+  fsex: "Quel exemple ?",
+  fsde: "Définitions de figures",
+  fsau: "Qui l'a écrit ?",
+  fsq: "Reconnaître une figure",
+  fsp: "Figures que l'on confond",
+  fsr: "Révision des figures",
+  fst: "Test de figures",
+  fsx: "Examen de figures",
   frr: "Révision de français",
   frt: "Test de français",
   frd: "Dictée",
@@ -218,6 +228,7 @@ function dayTasks({ phase, theme, week = 1 }) {
 const GROUPS = {
   soins: "Soins infirmiers",
   fr: "Français",
+  fs: "Figures de style",
   atelier: "Échauffement",
   seance: "Épreuves d'une minute",
   championnat: "Défi de 5 minutes",
@@ -235,7 +246,7 @@ const taskButtons = (tasks) =>
 function taskGroups(tasks) {
   return [...new Set(tasks.map((x) => x.s))]
     .map((s) => {
-      const tab = ["soins", "fr"].includes(s) ? "cours" : s; // ces études sont dans la rubrique Cours
+      const tab = ["soins", "fr", "fs"].includes(s) ? "cours" : s; // ces études sont dans la rubrique Cours
       return `<div class="grp" style="--c:${SEC[tab]}"><h3>${icon(tab)}${GROUPS[s]}</h3><div class="tasks">${taskButtons(tasks.filter((x) => x.s === s))}</div></div>`;
     })
     .join("");
@@ -261,17 +272,18 @@ function planCards() {
 function programmeV() {
   const p = programme(),
     np = nursePlan(),
-    fp = frPlan();
-  if (!p && !np && !fp)
-    return `<section class="st"><h2>Choisis ton programme</h2><p>Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier. Tu peux en suivre plusieurs à la fois.</p><h3>Français</h3><p>${frenchLessons.length} leçons, des épreuves et un examen.</p>${frCards()}<h3>Mémoire</h3><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche.</p>${planCards()}<h3>Soins infirmiers</h3><div><a class="b" href="#cours/si-prog">Voir les dix programmes</a></div></section>`;
-  const nurse = `${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}`,
+    fp = frPlan(),
+    xp = figPlan();
+  if (!p && !np && !fp && !xp)
+    return `<section class="st"><h2>Choisis ton programme</h2><p>Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier. Tu peux en suivre plusieurs à la fois.</p><h3>Français</h3><p>${frenchLessons.length} leçons, des épreuves et un examen.</p>${frCards()}<h3>Figures de style</h3><p>${FIGURES.length} figures, cinq défis et un examen.</p>${figCards()}<h3>Mémoire</h3><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche.</p>${planCards()}<h3>Soins infirmiers</h3><div><a class="b" href="#cours/si-prog">Voir les dix programmes</a></div></section>`;
+  const nurse = `${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}${xp ? `<p>Figures de style : <b>${xp.n}</b>.</p>` : ""}`,
     memory =
       !p || nursePref().pause
         ? ""
         : p.over
           ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
           : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
-  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#programme">${np || fp ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
+  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#cours/fs-prog">${xp ? "Programme de figures" : "Ajouter les figures de style"}</a><a class="b" href="#programme">${np || fp || xp ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
 }
 /* ---------- page « Mon programme » ---------- */
 function planV() {

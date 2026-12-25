@@ -190,10 +190,12 @@ function todayTasks() {
   const p = programme(),
     np = nursePlan(),
     fp = frPlan(),
+    xp = figPlan(),
     memory = p && !p.over && !nursePref().pause ? dayTasks(p) : [];
   return [
     ...(np ? nurseTasks(np) : []),
     ...(fp ? frTasks(fp) : []),
+    ...(xp ? figTasks(xp) : []),
     ...(np?.slim ? slimTasks(memory) : memory),
   ];
 }

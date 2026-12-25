@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798196395-a66c`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798208278-6f21`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,21 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : figures de style, niveau expert
+
+Demande de Daniel : intégrer deux livres sur les figures de style, avec des défis comme la mémorisation des images, atteindre un niveau expert et le prouver.
+- 148 figures en fiches (définition, schéma, effet, astuce, exemples), 653 exemples, 113 pièges, 28 leçons en trois niveaux.
+- Cinq défis d'une minute, aussi sur l'accueil : Suite de figures, Exemples et figures, Quel exemple ?, Définitions, Qui l'a écrit ?
+- Reconnaître (les moins sûres d'abord), pièges, test de niveau, examen de cinquante questions, dictionnaire avec recherche.
+- Six preuves. Une figure est « sûre » après trois réussites de suite, la dernière en écrivant le nom.
+- Deux programmes : trois mois (conseillé), trente jours. Calendrier.
+- Couverture : `docs/couverture-figures.tsv`, chaque entrée du Dictionnaire (Ricalens-Pourchot) et du Petit livre (Porée). Deux entrées écartées, avec la raison.
+- Les livres ne sont pas dans le dépôt. Citations : auteurs classiques seulement ; les autres exemples sont inventés.
+- Livres en désaccord : tapinose, auxèse, prolepse, prosopopée. L'appli suit le dictionnaire et le dit pour les deux premières.
+- Citations du Petit livre non reprises car fautives : « L'adieu blanc des mouchoirs » (Mallarmé écrit « l'adieu suprême ») ; « Oh ! que ma quille éclate » est de Rimbaud, pas de Baudelaire.
+- `COURSES` a une troisième famille (`g: "fs"`) : `frenchLessons` filtre maintenant `g === "fr"`.
+- Reste : Daniel fait le test et choisit un programme ; un enseignant peut relire les exemples.
 
 ## 2026-12-25 : programme de français complet et visible
 
