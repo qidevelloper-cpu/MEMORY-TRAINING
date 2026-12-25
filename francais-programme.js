@@ -133,8 +133,26 @@ function frPlansV() {
   return `<div class="st" style="gap:44px">${head(`${p.n}, ${p.min} minutes par jour.`)}
   <section class="st"><h2>Où j'en suis</h2><p>${frPlanState(p)}</p><p class="m">Si tu manques un jour, le programme glisse. Rien n'est perdu.</p></section>
   <section class="st"><h2>Mes prochaines séances</h2><ol class="line3">${next.map(({ d, lessons }) => `<li style="--c:${SEC.cours}"><b>${DAY_NAMES[fromDay(d).getDay()]} ${frDate(d)}</b><p>${frDayText(d, lessons).join(" ; ")}</p></li>`).join("")}</ol></section>
+  <section class="st"><h2>Tout le programme</h2><p>Les ${frenchLessons.length} leçons, par étape de quatre semaines. Touche une étape pour l'ouvrir, une leçon pour la lire.</p>${frWholeV(p)}</section>
   <section class="st"><h2>Mon calendrier</h2><label class="free">Heure de la séance<input type="time" id="frtime" value="${frTime()}"></label>${INSTALLABLE ? '<p>Le fichier contient chaque séance et un rappel 10 minutes avant.</p><div><button class="b p" data-a="frics">Télécharger pour mon calendrier</button></div><p class="m" id="fricsmsg" role="status">Règle l\'heure avant.</p>' : `<p>Le fichier du calendrier se télécharge depuis l'<a href="${INSTALL_URL}#cours/fr-prog" target="_blank" rel="noopener">appli installée</a>.</p>`}</section>
   <section class="st"><h2>Changer de programme</h2><p>Tes leçons acquises restent.</p>${frCards()}<div class="r"><button class="b" data-a="frrestart">Repartir d'aujourd'hui</button><button class="b" data-a="frplanstop">Arrêter ce programme</button></div></section></div>`;
+}
+const STAGE_DAYS = 28; // une étape : quatre semaines
+const frLessonRow = (x, when) =>
+  `<li><a href="#cours/${x.key}" class="${lessonUnit(x.key) ? "ok" : ""}"><i class="num">${lessonUnit(x.key) ? "✓" : x.c.t[0]}</i><span>${x.l.t}</span><small>${when}</small></a></li>`;
+/* Programme entier : les leçons déjà acquises, puis les étapes à venir, avec la date de chaque leçon. */
+function frWholeV(p) {
+  const known = frKnown(),
+    days = frSchedule(p, frNewToday().length ? today() + 1 : today(), frLeftLessons()),
+    stages = range(Math.ceil(days.length / STAGE_DAYS)).map((i) =>
+      days.slice(i * STAGE_DAYS, (i + 1) * STAGE_DAYS),
+    ),
+    shortDate = (d) => fromDay(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }),
+    stage = (list, i) => {
+      const n = list.reduce((a, x) => a + x.lessons.length, 0);
+      return `<details class="stage" ${i ? "" : "open"}><summary>Étape ${i + 1} : ${n ? plural(n, "leçon") : "consolidation"}<small>du ${frDate(list[0].d)} au ${frDate(list.at(-1).d)}</small></summary>${n ? `<ol class="less">${list.flatMap(({ d, lessons }) => lessons.map((x) => frLessonRow(x, shortDate(d)))).join("")}</ol>` : "<p>Plus de leçon nouvelle : révisions, chasse aux fautes, grandes dictées et examen expert le premier samedi du mois.</p>"}</details>`;
+    };
+  return `${known.length ? `<details class="stage"><summary>Déjà fait : ${plural(known.length, "leçon")}</summary><ol class="less">${known.map((x) => frLessonRow(x, lessonState(x.key))).join("")}</ol></details>` : ""}${stages.map(stage).join("")}`;
 }
 /* Ce qui est prévu un jour donné, en mots. */
 const frDayText = (d, lessons) => [
@@ -144,6 +162,8 @@ const frDayText = (d, lessons) => [
     : weekday(d) === 5
       ? ["chasse aux fautes et questions mêlées"]
       : ["révisions seulement"]),
+  ...(weekday(d) === DICTATION_DAY ? ["grande dictée"] : []),
+  ...(frPlan()?.intense && weekday(d) < 6 ? [`séance intense de ${frPlan().intense} minutes`] : []),
 ];
 const frTime = () => frPref().at || "20:30";
 const frEvents = (p) =>

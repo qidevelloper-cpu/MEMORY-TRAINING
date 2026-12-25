@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798195217-f1e2`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798196395-a66c`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,15 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : programme de français complet et visible
+
+Demande de Daniel : « le programme en français complet ».
+- Accueil sans programme : les quatre programmes de français se choisissent directement, à côté de ceux de mémoire. Avec un autre programme en cours : bouton « Ajouter le français ».
+- Page Programme de français : section « Tout le programme », les 151 leçons par étape de quatre semaines, avec la date de chacune ; une leçon s'ouvre au toucher. Les leçons acquises vont dans « Déjà fait ».
+- Les séances prévues, donc le calendrier, annoncent aussi la grande dictée et la séance intense.
+- Tests complétés, pas de nouveau test.
+- Reste : Daniel choisit son programme et fait le test de niveau.
 
 ## 2026-12-25 : français, niveau expert et preuve
 

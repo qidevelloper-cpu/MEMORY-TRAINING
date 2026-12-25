@@ -186,6 +186,7 @@ main {
 }
 
 .stage {
+  display: block;
   display: grid;
   gap: 18px;
 }
@@ -2151,4 +2152,25 @@ input[type="range"] {
   width: 100%;
   font-size: 17px;
   line-height: 1.6;
+}
+.stage {
+  display: block;
+  border: 2px solid var(--ed);
+  border-radius: 16px;
+  background: var(--card);
+  padding: 4px 14px;
+}
+.stage summary {
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 0;
+  font-weight: 700;
+  font-size: 17px;
+  cursor: pointer;
+}
+.stage summary small {
+  display: block;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--mut);
 }

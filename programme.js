@@ -263,7 +263,7 @@ function programmeV() {
     np = nursePlan(),
     fp = frPlan();
   if (!p && !np && !fp)
-    return `<section class="st"><h2>Choisis ton programme</h2><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche. Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier.</p>${planCards()}<div class="r"><a class="b" href="#cours/si-prog">Programmes soins infirmiers</a><a class="b" href="#cours/fr-prog">Programmes de français</a></div></section>`;
+    return `<section class="st"><h2>Choisis ton programme</h2><p>Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier. Tu peux en suivre plusieurs à la fois.</p><h3>Français</h3><p>${frenchLessons.length} leçons, des épreuves et un examen.</p>${frCards()}<h3>Mémoire</h3><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche.</p>${planCards()}<h3>Soins infirmiers</h3><div><a class="b" href="#cours/si-prog">Voir les dix programmes</a></div></section>`;
   const nurse = `${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}`,
     memory =
       !p || nursePref().pause
@@ -271,7 +271,7 @@ function programmeV() {
         : p.over
           ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
           : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
-  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : ""}<a class="b" href="#programme">${np || fp ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
+  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#programme">${np || fp ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
 }
 /* ---------- page « Mon programme » ---------- */
 function planV() {

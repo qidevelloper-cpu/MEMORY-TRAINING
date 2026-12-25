@@ -1041,6 +1041,9 @@ def francais_epreuves(o):
     p = o.page(largeur=360)
     p.wait_for_selector(".rooms")
     assert p.locator(".room").count() == 16
+    # Les quatre programmes de français se choisissent dès l'accueil.
+    assert p.locator('[data-a^="frplan:"]').count() == 4
+    o.photo(p, "accueil_programmes", True)
     o.largeur_ok(p)
     for carte in p.evaluate("[...document.querySelectorAll('[data-a^=qkset]')].map(b => b.dataset.a.split(':')[1])"):
         p.goto(o.url + "#seance")
@@ -1132,6 +1135,16 @@ def francais_series_et_programme(o):
         o.largeur_ok(p)
         jours = p.evaluate("(() => { const p = frPlan(), l = frSchedule(p, p.start, FR_ORDER); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length]; })()")
         assert jours[0] == fin * 7 and jours[1] <= fin * 7 and jours[2] == 151, (k, jours)
+    # Le programme entier est affiché : chaque leçon une fois, avec sa date ; une leçon s'ouvre au toucher.
+    p.goto(o.url + "#cours/fr-prog")
+    p.evaluate("act.frplan(1)")
+    p.wait_for_selector(".stage")
+    assert p.evaluate("[document.querySelectorAll('.stage .less a').length, new Set([...document.querySelectorAll('.stage .less a')].map(a => a.hash)).size, document.querySelectorAll('.stage').length]") == [151, 151, 13]
+    assert "consolidation" in p.locator(".stage").last.inner_text()
+    o.largeur_ok(p)
+    o.photo(p, "francais_programme", True)
+    p.locator(".stage .less a").first.click()
+    p.wait_for_function("LE?.key === FR_ORDER[0].key")
     casse = p.evaluate("""() => { const out = [], v = Date.now; for (const k of [1, 2, 3, 4]) { act.frplan(k); for (let i = 0; i < 7; i++) { Date.now = () => v() + i * 864e5;
         const l = todayTasks(); if (!l.length) out.push([k, i]); for (const t of l) { const [a, x] = t.a.split(':'); if (!act[a] || !GROUPS[t.s] || (a === 'cropen' && !findLesson(x))) out.push(t); } } } Date.now = v; return out; }""")
     assert casse == [], casse[:3]
