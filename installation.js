@@ -33,7 +33,7 @@ function installV() {
 function offlineV() {
   if (!INSTALLABLE)
     return `<section class="st"><h2>Sur ton téléphone</h2><p>Ouvre ce lien sur ton téléphone pour installer l'appli et t'entraîner sans connexion. Là-bas, la progression reste sur le téléphone : copie-la d'abord avec le bouton ci-dessus, puis réunis-la dans l'appli installée.</p><div><a class="b" href="${INSTALL_URL}" target="_blank" rel="noopener">Ouvrir la page d'installation</a></div></section>`;
-  return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les 16 Mo, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
+  return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les ${savedCode() ? "42 Mo, diapos comprises" : "16 Mo"}, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
 }
 function showUpdate(worker) {
   waiting = worker;
@@ -82,10 +82,13 @@ Object.assign(act, {
   },
   async offline() {
     const files = [
-      ...range(Math.ceil(IMG.length / PER_SHEET)).map((i) => `objets-${i + 1}.webp`),
-      ...range(FACE_SHEETS).map((i) => `portraits-${i + 1}.webp`),
-      ...[...new Set(BIBLE.map((b) => b[1]))].map((n) => `bible/pack-${n}.json`),
-    ];
+        ...range(Math.ceil(IMG.length / PER_SHEET)).map((i) => `objets-${i + 1}.webp`),
+        ...range(FACE_SHEETS).map((i) => `portraits-${i + 1}.webp`),
+        ...[...new Set(BIBLE.map((b) => b[1]))].map((n) => `bible/pack-${n}.json`),
+      ],
+      // Les diapos aussi, si le code a été donné ; elles restent chiffrées dans le téléphone.
+      packs = savedCode() ? SOINS.flatMap((c) => range(packCount(c)).map((i) => [c.id, i + 1])) : [],
+      total = files.length + packs.length;
     const say = (t) => {
       offline = t;
       if ($("#offmsg")) $("#offmsg").textContent = t;
@@ -93,8 +96,13 @@ Object.assign(act, {
     let done = 0;
     try {
       for (const f of files) {
-        say(`Téléchargement : ${done} sur ${files.length}`);
+        say(`Téléchargement : ${done} sur ${total}`);
         await fetchPatiently(f);
+        done++;
+      }
+      for (const [course, k] of packs) {
+        say(`Téléchargement : ${done} sur ${total}`);
+        await vaultFile(course, k);
         done++;
       }
       say("Tout est sur ce téléphone.");

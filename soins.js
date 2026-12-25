@@ -14,7 +14,7 @@ let SI = null,
 /* ---------- adresses : #cours/si, si-os, si-os.forme, si-prog, si-serie, si-diapos-os ---------- */
 function nursingRoute(v, s) {
   if (v !== "cours" || s !== "si-serie") SI = null;
-  if (v !== "cours" || !s.startsWith("si-diapos")) SL = null;
+  if (v !== "cours" || s !== "si-" + SL?.id) SL = null;
 }
 const isNursing = () => /^si(-|$)/.test(sub());
 function nursingV() {
@@ -83,7 +83,6 @@ const sheetTable = ([title, head, rows]) =>
   `<h3>${title}</h3><div class="grid2"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const sheetList = ([title, items, any]) =>
   `<h3>${title}</h3><${any ? "ul" : "ol"}>${items.map((x) => `<li>${x}</li>`).join("")}</${any ? "ul" : "ol"}>`;
-const slideRange = ([a, b]) => (a === b ? `Diapo ${a}` : `Diapos ${a} à ${b}`);
 function sheetV(x) {
   const { c, f, key } = x,
     u = sheetUnit(key),
@@ -96,11 +95,8 @@ function sheetV(x) {
   ${schemasOf(x)
     .map((s) => `<section class="st"><h2>Schéma</h2>${schemaSvg(s)}${schemaLegend(s)}</section>`)
     .join("")}
-  <section class="st read"><h2>Les détails</h2><ul>${f.d.map((s) => `<li>${boldText(s)}</li>`).join("")}</ul>${(f.a || []).map(sheetTable).join("")}${(f.l || []).map(sheetList).join("")}${f.n ? `<p class="lieu"><b>À vérifier.</b> ${f.n}</p>` : ""}
-  <div class="r">${[f.p, f.x]
-    .filter(Boolean)
-    .map((r) => `<button class="b" data-a="slopen:${key}.${r[0]}">${slideRange(r)}</button>`)
-    .join("")}</div></section>
+  ${sheetSlides(x)}
+  <section class="st read"><h2>Les détails</h2><ul>${f.d.map((s) => `<li>${boldText(s)}</li>`).join("")}</ul>${(f.a || []).map(sheetTable).join("")}${(f.l || []).map(sheetList).join("")}${f.n ? `<p class="lieu"><b>À vérifier.</b> ${f.n}</p>` : ""}</section>
   <section class="st"><h2>${u ? "Revoir la fiche" : "Apprendre la fiche"}</h2><p>Récite d'abord l'essentiel. Puis réponds aux questions : à 80 % de réponses justes, la fiche est apprise.</p><div class="r"><button class="b" data-a="sirecite:${key}">Réciter l'essentiel</button><button class="b p" data-a="sisheet:${key}">Répondre aux questions</button></div></section>
   <section class="st"><h2>S'entraîner</h2><div class="menu">${tile({ go: "sihole:" + key, glyph: "…", t: "Texte à trous", d: "Trois niveaux, de plus en plus vide." })}${drills
     .map(([k, d]) => tile({ go: `sidrill:${key}.${k}`, glyph: DRILL_GLYPHS[k], t: d.t, d: d.d }))

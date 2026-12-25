@@ -54,7 +54,7 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `soins-schemas.js`, `soins-questions.js` | Schémas muets dessinés pour l'appli ; cours (`SOINS`), fabrication des questions et séries |
 | `soins.js` | Pages des soins infirmiers, séries, récitation, examen blanc (`SI`) |
 | `soins-programmes.js` | Dix programmes infirmiers (`NURSE_PLANS`), `todayTasks()` pour l'accueil, calendrier |
-| `soins-diapos.js`, `tools/diapos.py` | Lecteur de diapos et fabrication des paquets |
+| `soins-diapos.js`, `coffre/`, `tools/diapos.py` | Diapos dans chaque fiche (`SL`), paquets chiffrés, fabrication |
 | `programme.js` | Programmes de 3, 6 et 12 mois (`PLANS`), page `#programme`, calendrier `.ics`, tâches du jour, copie de la progression |
 | `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
@@ -74,7 +74,7 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Pas de `light-dark()` ni de nouveauté CSS : vieux téléphones. Zones touchables de 44 px, textes de 14 px au moins. Vérifier à 360 et 390 px, clair et sombre.
 - Vraies photos libres seulement, tirées « le moins vu d'abord ». Voir le skill `photos-palais-de-memoire`.
 - Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt. Les leçons sont écrites avec nos mots et nos exemples.
-- Diapos du cours (M. Kouakou Alexis, INFAS de Daloa) : **jamais dans ce dépôt**, qui est public. Elles sont dans l'artifact privé (`diapos/<cours>-<n>.json`) et dans le téléphone de Daniel (import, cache `palais-diapos`). Pour les refaire : `tools/diapos.py`, avec les PDF que Daniel redonne. Ne pas partager l'artifact tant qu'il les contient.
+- Diapos du cours (M. Kouakou Alexis, INFAS de Daloa) : le dépôt est public, donc **jamais lisibles ici**. `coffre/*.bin` est chiffré ; le code n'est que dans l'artifact privé (`diapos/code.json`, avec les paquets lisibles) : ne l'écrire ni dans le dépôt, ni dans le journal, ni dans un commit. Pour les refaire : `tools/diapos.py`, avec les PDF que Daniel redonne et le `code.json` actuel. Ne pas partager l'artifact.
 - Fiches infirmières : suivre le cours, avec ses mots (cubitus, omoplate). Un doute se signale dans `n`, il ne se corrige pas en silence.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
 - Décor choisi par Daniel (24/12/2026) : fond papier ou noir, contours noirs, ombres nettes, orange, jaune, bleu, violet, menthe, notes au pinceau. Texte noir sur les couleurs. Barre de cinq rubriques en bas.

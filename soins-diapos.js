@@ -1,155 +1,229 @@
-/* Soins infirmiers : lecteur des diapos du cours.
-   Les diapos appartiennent à l'enseignant : elles ne sont jamais dans le dépôt, qui est public.
-   Dans l'artifact privé, les paquets sont publiés à côté de la page. Dans l'appli installée, l'élève importe ses fichiers :
-   ils restent dans le téléphone. Les deux sont produits par tools/diapos.py. */
+/* Soins infirmiers : les diapos du cours, dans chaque fiche et dans un lecteur par cours.
+   Les diapos appartiennent à l'enseignant et le dépôt est public : elles n'y sont que chiffrées (dossier coffre/).
+   Artifact privé : paquets lisibles à côté de la page (diapos/). Appli installée : coffre/, ouvert avec le code de Daniel.
+   Le code n'est jamais dans le dépôt ; il est dans l'artifact (diapos/code.json). Tout est produit par tools/diapos.py. */
 const SLIDES_PER_PACK = 20, // même valeur que PAR_PAQUET dans tools/diapos.py
+  VAULT_SALT = "palais-diapos", // mêmes valeurs que SEL et TOURS dans tools/diapos.py
+  VAULT_ROUNDS = 100000,
+  VAULT_IV = 12, // octets au début de chaque fichier chiffré
   SLIDES_CACHE = "palais-diapos", // gardé par sw.js lors des mises à jour
-  SLIDE_TIMEOUT_MS = 30000;
-// Diapo ouverte : { c: cours, n: numéro, src, error, from: page de départ }
+  CODE_KEY = "palais-diapos-code",
+  SLIDE_TIMEOUT_MS = 60000;
+// Diapo montrée : { c: cours, list: numéros à parcourir, i: rang, src, error, from: page de départ, sheet: fiche }
 let SL = null,
-  slideMessage = "";
-const slidePacks = {}; // les paquets déjà lus pendant cette visite
-const packUrl = (course, k) => `diapos/${course}-${k}.json`;
-const isPack = (x) =>
-  Array.isArray(x) && x.length && x.every((s) => typeof s === "string" && /^[A-Za-z0-9+/=]+$/.test(s));
+  codeMessage = "",
+  phoneCode = ""; // code lu dans l'artifact, pour le donner au téléphone
+const slidePacks = {}; // paquets déjà ouverts pendant cette visite : adresses d'images
+const packCount = (c) => Math.ceil(c.slides / SLIDES_PER_PACK);
 
-/* Cherche d'abord dans le téléphone, puis à côté de la page. */
-async function readPack(url) {
+/* ---------- code du téléphone ---------- */
+const cleanCode = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, "");
+function savedCode() {
   try {
-    const kept = await (await caches.open(SLIDES_CACHE)).match(url);
-    if (kept) return kept.json();
-  } catch (e) {
-    console.warn("Diapos du téléphone illisibles", e); // pas de mémoire de fichiers ici : on essaie le réseau
+    return localStorage.getItem(CODE_KEY) || "";
+  } catch {
+    return ""; // stockage bloqué : le code sera redemandé
   }
+}
+let vaultKey = null; // promesse de la clé, calculée une seule fois
+function openVaultKey() {
+  const bytes = (t) => new TextEncoder().encode(t);
+  vaultKey =
+    vaultKey ||
+    crypto.subtle
+      .importKey("raw", bytes(savedCode()), "PBKDF2", false, ["deriveKey"])
+      .then((k) =>
+        crypto.subtle.deriveKey(
+          { name: "PBKDF2", hash: "SHA-256", salt: bytes(VAULT_SALT), iterations: VAULT_ROUNDS },
+          k,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"],
+        ),
+      );
+  return vaultKey;
+}
+
+/* ---------- lecture des paquets ---------- */
+const slideCache = async () => {
+  try {
+    return await caches.open(SLIDES_CACHE);
+  } catch {
+    return null; // pas de mémoire de fichiers ici (artifact) : on lit le réseau
+  }
+};
+async function fetchSlides(url) {
   const stop = new AbortController(),
     timer = setTimeout(() => stop.abort(), SLIDE_TIMEOUT_MS);
   try {
     const r = await fetch(url, { signal: stop.signal });
-    if (r.status === 404) throw new Error("absent");
     if (!r.ok) throw new Error(`${url} : ${r.status}`);
-    return await r.json();
+    return new Response(await r.arrayBuffer()); // le délai couvre tout le téléchargement
   } finally {
     clearTimeout(timer);
   }
 }
-function slidePack(course, k) {
-  const url = packUrl(course, k);
-  if (!slidePacks[url])
-    slidePacks[url] = readPack(url).then(
-      (x) => (isPack(x) ? x : Promise.reject(new Error("format"))),
-      (e) => {
-        delete slidePacks[url];
-        throw e;
-      },
-    );
-  return slidePacks[url];
+/* Fichier du coffre, gardé tel quel (chiffré) dans le téléphone dès la première lecture. */
+async function vaultFile(course, k) {
+  const url = `coffre/${course}-${k}.bin`,
+    store = await slideCache(),
+    kept = await store?.match(url);
+  if (kept) return kept.arrayBuffer();
+  const r = await fetchSlides(url);
+  await store?.put(url, r.clone()).catch((e) => console.warn("Diapos non gardées", e)); // mémoire pleine : on lit quand même
+  return r.arrayBuffer();
 }
-async function showSlide(n) {
-  const c = findCourse(SL.c);
-  SL = { ...SL, n: Math.min(c.slides, Math.max(1, n)), src: "", error: "" };
+/* Contenu ouvert : nombre d'images, taille de chacune (entiers de 4 octets), puis les images. */
+async function openVault(course, k) {
+  if (!savedCode()) throw new Error("code");
+  const file = await vaultFile(course, k),
+    key = await openVaultKey(),
+    clear = await crypto.subtle
+      .decrypt({ name: "AES-GCM", iv: file.slice(0, VAULT_IV) }, key, file.slice(VAULT_IV))
+      .catch(() => Promise.reject(new Error("mauvais code"))),
+    view = new DataView(clear),
+    n = view.getUint32(0);
+  let at = 4 + 4 * n;
+  return range(n).map((i) => {
+    const size = view.getUint32(4 + 4 * i),
+      blob = new Blob([clear.slice(at, at + size)], { type: "image/webp" });
+    at += size;
+    return URL.createObjectURL(blob);
+  });
+}
+async function readPack(course, k) {
+  if (INSTALLABLE) return openVault(course, k);
+  const list = await (await fetchSlides(`diapos/${course}-${k}.json`)).json();
+  if (!Array.isArray(list) || !list.every((s) => /^[A-Za-z0-9+/=]+$/.test(s))) throw new Error("format");
+  return list.map((s) => "data:image/webp;base64," + s);
+}
+function slidePack(course, k) {
+  const id = `${course}-${k}`;
+  if (!slidePacks[id])
+    slidePacks[id] = readPack(course, k).catch((e) => {
+      delete slidePacks[id];
+      throw e;
+    });
+  return slidePacks[id];
+}
+const packOf = (n) => Math.floor((n - 1) / SLIDES_PER_PACK) + 1;
+async function showSlide(i) {
+  SL = { ...SL, i: Math.min(SL.list.length - 1, Math.max(0, i)), src: "", error: "" };
   const asked = SL,
-    k = Math.floor((SL.n - 1) / SLIDES_PER_PACK) + 1;
-  render();
+    n = asked.list[asked.i];
+  drawSlide();
   try {
-    const pack = await slidePack(SL.c, k);
-    asked.src = "data:image/webp;base64," + pack[(asked.n - 1) % SLIDES_PER_PACK];
+    asked.src = (await slidePack(asked.c, packOf(n)))[(n - 1) % SLIDES_PER_PACK];
   } catch (e) {
     console.warn("Diapo non chargée", e);
-    asked.error = e.message === "absent" ? "absent" : "reseau";
+    asked.error = e.message;
   }
   if (SL !== asked) return; // l'élève est déjà passé à une autre diapo
-  render();
-  if (asked.n % SLIDES_PER_PACK === 0 && asked.n < c.slides) slidePack(asked.c, k + 1).catch(() => {}); // avance : un échec se verra à la diapo suivante
+  drawSlide();
+  const next = asked.list[asked.i + 1];
+  if (asked.src && next) slidePack(asked.c, packOf(next)).catch(() => {}); // avance : un échec se verra à la diapo suivante
 }
 
-/* ---------- pages ---------- */
-/* Adresse « si-diapos-os » ouverte directement : on commence à la première diapo. */
-function slidesV(course) {
-  const c = findCourse(course);
-  if (!c) return nurseHomeV();
-  if (SL?.c !== course) {
-    SL = { c: course, n: 1, src: "", error: "", from: "si-" + course };
-    setTimeout(() => SL && showSlide(SL.n));
-  }
-  const body = SL.src
-    ? `<img class="slide" src="${SL.src}" alt="Diapo ${SL.n} du cours « ${c.t} »">`
-    : SL.error === "absent"
-      ? `<div class="box st"><h2>Diapos pas encore dans ce téléphone</h2>${importV()}</div>`
-      : SL.error
-        ? '<div class="box st"><h2>La diapo ne se charge pas</h2><p>Vérifie ta connexion, puis réessaie.</p><div><button class="b p" data-a="slgo:0">Réessayer</button></div></div>'
-        : '<div class="slide wait"><p>Chargement de la diapo…</p></div>';
-  const x = allSheets.find((y) => y.c === c && [y.f.p, y.f.x].some((r) => r && SL.n >= r[0] && SL.n <= r[1]));
-  return `<div class="st">${back("cours/" + SL.from, "Retour")}<h1>${c.t}</h1><p class="m">Diapo ${SL.n} sur ${c.slides}</p>${body}
-  <div class="r slnav"><button class="b" data-a="slgo:-1" ${SL.n === 1 ? "disabled" : ""}>← Avant</button><button class="b p" data-a="slgo:1" ${SL.n === c.slides ? "disabled" : ""}>Suivante →</button></div>
-  <label class="st" style="gap:6px"><b>Aller à la diapo</b><input type="range" id="slrange" min="1" max="${c.slides}" value="${SL.n}"></label>
-  ${x ? `<div><a class="b" href="#cours/si-${x.key}">Fiche : ${x.f.t}</a></div>` : ""}<p class="m">Cours de M. Kouakou Alexis, INFAS de Daloa. Pour ton usage personnel.</p></div>`;
+/* ---------- affichage ---------- */
+/* Seul le cadre change : la page ne bouge pas quand on passe à la diapo suivante. */
+function drawSlide() {
+  if ($("#slbox")) $("#slbox").innerHTML = slideBoxV();
 }
-const importV = () =>
-  `<p>Choisis les fichiers « diapos-….json » que tu as reçus. Tu peux les prendre tous ensemble. Ils restent dans ton téléphone.</p><div><label class="b p filepick">Choisir mes fichiers<input type="file" id="slfile" accept=".json,application/json" multiple></label></div><p class="m" id="slmsg" role="status">${esc(slideMessage)}</p>`;
+/* Prépare le cadre d'une page (une fiche ou un cours entier) ; la première diapo se charge aussitôt après. */
+function slideFrame(id, o) {
+  if (SL?.id !== id) {
+    SL = { id, i: 0, src: "", error: "", ...o };
+    setTimeout(() => SL?.id === id && showSlide(SL.i));
+  }
+  return `<div id="slbox" class="st">${slideBoxV()}</div>`;
+}
+function slideBoxV() {
+  const { c, list, i, src, error } = SL,
+    course = findCourse(c),
+    n = list[i],
+    body = src
+      ? `<button class="zoom ${SL.big ? "big" : ""}" data-a="slzoom" aria-label="${SL.big ? "Réduire" : "Agrandir"} la diapo"><img class="slide" src="${src}" alt="Diapo ${n} du cours « ${course.t} »"></button>`
+      : error === "code" || error === "mauvais code"
+        ? codeV(error)
+        : error
+          ? '<div class="box st"><h3>La diapo ne se charge pas</h3><p>Vérifie ta connexion, puis réessaie.</p><div><button class="b p" data-a="slgo:0">Réessayer</button></div></div>'
+          : '<div class="slide wait"><p>Chargement de la diapo…</p></div>';
+  return `${body}<div class="r slnav"><button class="b" data-a="slgo:-1" ${i ? "" : "disabled"}>← Avant</button><button class="b p" data-a="slgo:1" ${i === list.length - 1 ? "disabled" : ""}>Suivante →</button></div><p class="m">Diapo ${n} du cours, ${i + 1} sur ${list.length}. Touche la diapo pour ${SL.big ? "la réduire" : "l'agrandir"}.</p>`;
+}
+const codeV = (error) =>
+  `<div class="box st"><h3>Ouvre tes diapos</h3><p>Écris ton code une seule fois. Il est dans ton appli sur Claude : « Soins infirmiers », puis « Mes diapos ».</p><label class="free">Mon code<input type="text" id="slcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div><button class="b p" data-a="slcode">Ouvrir</button></div><p class="m" role="status">${error === "mauvais code" ? "Ce code n'ouvre pas les diapos. Vérifie-le." : codeMessage}</p></div>`;
+/* Les diapos d'une fiche, dans la fiche. */
+function sheetSlides(x) {
+  const list = [x.f.p, x.f.x].filter(Boolean).flatMap(([a, b]) => range(b - a + 1).map((i) => a + i));
+  return `<section class="st"><h2>Les diapos du cours</h2>${slideFrame(x.key, { c: x.c.id, list })}</section>`;
+}
+/* Le cours entier : #cours/si-diapos-os. */
+function slidesV(id) {
+  const c = findCourse(id);
+  if (!c) return nurseHomeV();
+  const frame = slideFrame("diapos-" + id, { c: id, list: range(c.slides).map((i) => i + 1) });
+  return `<div class="st">${back("cours/si-" + id, c.t)}<h1>${c.t}</h1>${frame}
+  <label class="st" style="gap:6px"><b>Aller plus loin dans le cours</b><input type="range" id="slrange" min="1" max="${c.slides}" value="${SL.i + 1}"></label><p class="m">Cours de M. Kouakou Alexis, INFAS de Daloa. Pour ton usage personnel.</p></div>`;
+}
 function slidesHomeV() {
   const total = SOINS.reduce((a, c) => a + c.slides, 0);
-  return `<section class="st"><h2>Mes diapos</h2><p>${fmt(total)} diapos, cours par cours.</p><div class="r">${SOINS.map((c) => `<a class="b" href="#cours/si-diapos-${c.id}">${c.t}</a>`).join("")}</div>${INSTALLABLE ? `<details><summary>Ajouter les diapos dans ce téléphone</summary>${importV()}</details>` : ""}</section>`;
+  if (!INSTALLABLE && !phoneCode) loadPhoneCode();
+  return `<section class="st"><h2>Mes diapos</h2><p>${fmt(total)} diapos. Elles sont aussi dans chaque fiche.</p><div class="r">${SOINS.map((c) => `<a class="b" href="#cours/si-diapos-${c.id}">${c.t}</a>`).join("")}</div><div id="slphone">${phoneV()}</div></section>`;
 }
-/* Un fichier reçu : { diapos: "os", paquets: [[image, …], …] }. Rien n'est gardé s'il est abîmé. */
-async function importSlides(file) {
-  const x = JSON.parse(await file.text()),
-    c = findCourse(x.diapos);
-  if (!c || !Array.isArray(x.paquets) || !x.paquets.every(isPack) || x.paquets.flat().length !== c.slides)
-    throw new Error("format");
-  const store = await caches.open(SLIDES_CACHE);
-  for (const [i, pack] of x.paquets.entries()) {
-    const url = packUrl(c.id, i + 1);
-    await store.put(
-      url,
-      new Response(JSON.stringify(pack), { headers: { "Content-Type": "application/json" } }),
-    );
-    delete slidePacks[url];
+/* Dans l'artifact : lien qui ouvre l'appli installée avec les diapos. */
+const phoneV = () =>
+  phoneCode
+    ? `<div class="box st"><h3>Sur ton téléphone</h3><p>Touche ce lien une fois depuis ton téléphone. Les diapos s'ouvriront ensuite toutes seules.</p><div><a class="b p" href="${INSTALL_URL}#cours/si-code-${phoneCode}" target="_blank" rel="noopener">Ouvrir mes diapos</a></div><p class="m">Ou écris ce code : <b>${phoneCode.match(/.{1,4}/g).join(" ")}</b>. Garde-le pour toi.</p></div>`
+    : "";
+async function loadPhoneCode() {
+  try {
+    phoneCode = cleanCode((await (await fetchSlides("diapos/code.json")).json())[0]);
+    if ($("#slphone")) $("#slphone").innerHTML = phoneV();
+  } catch (e) {
+    console.warn("Code du téléphone indisponible", e); // copie sans diapos : rien à proposer
   }
-  return c.t;
 }
-async function importFiles(files) {
-  const done = [],
-    bad = [],
-    say = (t) => {
-      slideMessage = t;
-      document.querySelectorAll("#slmsg").forEach((e) => (e.textContent = t));
-    };
-  for (const f of files) {
-    say(`Je range « ${f.name} »…`);
-    try {
-      done.push(await importSlides(f));
-    } catch (e) {
-      console.warn("Fichier de diapos refusé", f.name, e);
-      bad.push(e.name === "QuotaExceededError" ? `${f.name} (plus de place)` : f.name);
-    }
+/* Garde le code, puis essaie d'ouvrir la première diapo. */
+async function useCode(text) {
+  const code = cleanCode(text);
+  if (!code) return;
+  try {
+    localStorage.setItem(CODE_KEY, code);
+  } catch (e) {
+    console.warn("Code non gardé", e);
+    codeMessage = "Ton téléphone n'enregistre plus rien. Libère de la place.";
   }
-  say(
-    [
-      done.length && `Diapos ajoutées : ${done.join(", ")}.`,
-      bad.length && `Fichier refusé : ${bad.join(", ")}.`,
-    ]
-      .filter(Boolean)
-      .join(" "),
-  );
-  if (done.length && SL?.error) showSlide(SL.n);
+  vaultKey = null;
+}
+/* Lien reçu : #cours/si-code-XXXX. Le code quitte aussitôt l'adresse. */
+function routeCode(s) {
+  if (!INSTALLABLE || !s.startsWith("si-code-")) return;
+  useCode(s.slice(8));
+  history.replaceState(null, "", "#cours/si-diapos-os");
 }
 Object.assign(act, {
-  slopen(id) {
-    const [course, sheet, n] = id.split(".");
-    SL = { c: course, n: +n, src: "", error: "", from: `si-${course}.${sheet}` };
-    goTo("cours/si-diapos-" + course);
-    showSlide(+n);
-    scrollTo(0, 0);
-  },
   slgo(step) {
-    showSlide(SL.n + +step);
+    showSlide(SL.i + +step);
+  },
+  slzoom() {
+    SL.big = !SL.big;
+    drawSlide();
+  },
+  slcode() {
+    useCode($("#slcode").value);
+    showSlide(SL.i);
   },
 });
 document.addEventListener("change", (e) => {
-  if (e.target.id === "slrange") showSlide(+e.target.value);
-  if (e.target.id === "slfile" && e.target.files.length) importFiles([...e.target.files]);
+  if (e.target.id === "slrange") showSlide(+e.target.value - 1);
 });
 document.addEventListener("keydown", (e) => {
-  if (SL && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && /^Arrow(Left|Right)$/.test(e.key))
-    showSlide(SL.n + (e.key === "ArrowRight" ? 1 : -1));
+  if (e.target.id === "slcode" && e.key === "Enter") act.slcode();
+  else if (
+    SL &&
+    $("#slbox") &&
+    !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) &&
+    /^Arrow(Left|Right)$/.test(e.key)
+  )
+    showSlide(SL.i + (e.key === "ArrowRight" ? 1 : -1));
 });

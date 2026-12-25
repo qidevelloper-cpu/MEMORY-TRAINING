@@ -777,6 +777,7 @@ const VI = { seance: 1, programme: 1, cours: 1, bible: 1, championnat: 1, duel: 
   sub = () => place()[1] || "";
 /* Remet l'écran en accord avec l'adresse, pour que la touche Retour du téléphone remonte d'un cran. */
 function route() {
+  routeCode(sub());
   const v = view(),
     s = sub();
   if (v !== "seance" || !D[s]) setup = null;

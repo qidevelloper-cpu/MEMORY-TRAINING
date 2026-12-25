@@ -1975,6 +1975,9 @@ nav a[aria-current] {
   font-size: 16px;
   line-height: 1.6;
 }
+.grid2 {
+  overflow-x: auto;
+}
 .grid2 table {
   width: 100%;
   border-collapse: collapse;
@@ -1986,7 +1989,7 @@ nav a[aria-current] {
   padding: 8px 8px 8px 0;
   text-align: left;
   vertical-align: top;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   border-bottom: 1px solid var(--line);
 }
 .miss {
@@ -2004,13 +2007,17 @@ nav a[aria-current] {
 }
 .slide {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
+  max-height: 72vh;
+  margin-inline: auto;
   border: 2px solid var(--ed);
   border-radius: 12px;
   background: #fff;
 }
 .slide.wait {
+  width: min(100%, 102vh);
   aspect-ratio: 1.414;
   display: grid;
   place-items: center;
@@ -2024,18 +2031,20 @@ input[type="range"] {
   min-height: 44px;
   accent-color: var(--act);
 }
-.filepick {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-}
-.filepick input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
 .labels p {
   flex-basis: 100%;
   font-size: 16px;
+}
+.zoom {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: auto;
+}
+.zoom.big .slide {
+  width: 230%;
+  max-width: none;
+  max-height: none;
 }

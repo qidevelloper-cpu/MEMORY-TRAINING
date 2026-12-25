@@ -2,7 +2,7 @@
 """Teste l'application dans un vrai navigateur (Chromium, Playwright).
 
 Usage : python3 tests/tester.py [--captures DOSSIER] [nom_du_test …]
-Installe si besoin : pip install playwright icalendar recurring-ical-events && playwright install chromium
+Installe si besoin : pip install playwright icalendar recurring-ical-events pillow cryptography && playwright install chromium
 Affiche RÉSULTAT n / m et sort avec le code 1 si un test échoue.
 """
 import argparse
@@ -848,39 +848,62 @@ def soins_avec_le_programme_memoire(o):
 
 
 @test
-def soins_diapos_importees(o):
-    """Diapos absentes du site public, importées dans le téléphone, lisibles sans réseau et après une mise à jour."""
-    import json
+def soins_diapos_dans_les_fiches(o):
+    """Diapos chiffrées sur le site public, ouvertes par le lien ou le code, gardées sans réseau."""
+    import base64
+    import importlib.util
 
-    assert not (RACINE / "diapos").exists(), "les diapos ne doivent jamais être dans le dépôt"
-    image = "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA"
-    c = o.nav.new_context(viewport={"width": 390, "height": 844})
+    spec = importlib.util.spec_from_file_location("diapos", RACINE / "tools/diapos.py")
+    outil = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(outil)
+    assert not (RACINE / "diapos").exists(), "les diapos lisibles ne doivent jamais être dans le dépôt"
+    c = o.nav.new_context(viewport={"width": 360, "height": 740})
     p = c.new_page()
     p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    # Chaque paquet attendu par l'appli existe dans le coffre, et aucun de plus.
     p.goto(o.url + "?sw#cours/si-os.long")
-    p.click('[data-a="slopen:os.long.17"]')
-    p.wait_for_selector("#slfile", state="attached")
-    assert "Diapo 17 sur 230" in p.locator("main").inner_text()
-    o.photo(p, "diapos_absentes")
-    fichier = lambda n: {"name": "diapos-os.json", "mimeType": "application/json", "buffer": json.dumps({"diapos": "os", "paquets": [[image] * min(20, n - i) for i in range(0, n, 20)]}).encode()}
-    p.set_input_files("#slfile", {"name": "autre.json", "mimeType": "application/json", "buffer": b'{"diapos":"os","paquets":[["<img onerror=1>"]]}'})
-    p.wait_for_function("$('#slmsg').textContent.includes('refusé')")
-    p.set_input_files("#slfile", fichier(230))
+    attendus = p.evaluate("SOINS.flatMap(c => range(packCount(c)).map(i => `${c.id}-${i + 1}.bin`)).sort()")
+    assert attendus == sorted(f.name for f in (RACINE / "coffre").iterdir())
+    # Sans code : la fiche reste lisible et demande le code ; un mauvais code est refusé.
+    p.wait_for_selector("#slcode")
+    assert "L'essentiel" in p.locator("main").inner_text()
+    o.largeur_ok(p)
+    o.photo(p, "diapos_code", True)
+    p.fill("#slcode", "AAAA BBBB")
+    p.keyboard.press("Enter")
+    p.wait_for_function("document.querySelector('#slbox')?.textContent.includes('pas les diapos')", timeout=30000)
+    # Paquets de test fermés par l'outil Python avec un code de test, rouverts par l'appli.
+    image = base64.b64decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")
+    fermer = outil.coffre("TESTCODE2345")
+    paquets = {f"coffre/os-{n}.bin": base64.b64encode(fermer([image] * (20 if n < 12 else 10))).decode() for n in range(1, 13)}
+    p.evaluate("""async (l) => { await caches.delete('palais-diapos'); const s = await caches.open('palais-diapos');
+      for (const [u, b] of Object.entries(l)) await s.put(u, new Response(Uint8Array.from(atob(b), (x) => x.charCodeAt(0)))); }""", paquets)
+    p.goto(o.url + "?sw#cours/si-code-TEST-CODE-2345")
     p.wait_for_selector("img.slide")
+    assert "TEST" not in p.url and p.evaluate("savedCode()") == "TESTCODE2345", p.url
     p.evaluate("navigator.serviceWorker.ready.then(() => 1)")
     p.reload()
     p.wait_for_function("navigator.serviceWorker.controller")
-    # Une nouvelle version efface ses anciens fichiers, jamais les diapos.
-    assert "palais-diapos" in p.evaluate("caches.keys()") and "palais-diapos" in (RACINE / "sw.js").read_text(encoding="utf-8")
+    assert "palais-diapos" in (RACINE / "sw.js").read_text(encoding="utf-8"), "une mise à jour effacerait les diapos"
     c.set_offline(True)
-    p.goto(o.url + "?sw#cours/si-diapos-os")
+    p.goto(o.url + "?sw#cours/si-os.long")
     p.reload()
     p.wait_for_selector("img.slide")
+    assert "Diapo 17 du cours, 1 sur 7" in p.locator("#slbox").inner_text()
+    p.click("[data-a=slzoom]")
+    assert p.evaluate("$('img.slide').offsetWidth > innerWidth * 2")
+    o.largeur_ok(p)
+    p.evaluate("scrollTo(0, 500)")
     p.click('[data-a="slgo:1"]')
-    p.wait_for_function("SL.n === 2 && SL.src")
-    p.evaluate("showSlide(999)")
-    p.wait_for_function("SL.n === 230 && SL.src")
+    p.wait_for_function("SL.i === 1 && SL.src")
+    assert p.evaluate("scrollY") > 0, "la page ne doit pas remonter"
+    p.evaluate("showSlide(99)")
+    p.wait_for_function("SL.i === 6 && SL.src")
     assert p.locator('[data-a="slgo:1"]').is_disabled()
+    p.goto(o.url + "?sw#cours/si-diapos-os")
+    p.wait_for_function("SL?.id === 'diapos-os' && SL.src")
+    p.evaluate("showSlide(999)")
+    p.wait_for_function("SL.list[SL.i] === 230 && SL.src")
 
 
 @test

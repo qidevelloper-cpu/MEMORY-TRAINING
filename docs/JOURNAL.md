@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798173197-5e9a`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798175554-c2df`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,14 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : diapos directement dans l'appli
+
+Daniel ne veut pas importer de fichiers : les diapos sont maintenant dans chaque fiche, juste après l'essentiel.
+- Téléphone : `coffre/` (25 Mo, chiffré AES-GCM) vient avec le site. Un lien à toucher une fois, ou un code, l'ouvre. Le code est affiché dans l'artifact, « Mes diapos ».
+- Le chiffrement garde les diapos de l'enseignant illisibles pour le public. L'import de fichiers est retiré.
+- « Tout garder sur ce téléphone » prend aussi les diapos.
+- Reste : confirmer le lien sur le téléphone de Daniel.
 
 ## 2026-12-25 : soins infirmiers
 
