@@ -74,7 +74,7 @@ const COURSES = [
     t: "Orthographe",
     about: "Sons, lettres doubles, lettres muettes, pluriels, homophones et mots pièges.",
     from: "D'après le Bled, Larousse, le Bescherelle et tes autres livres d'orthographe",
-    l: ORTHOGRAPHE,
+    l: [...ORTHOGRAPHE, ...ORTHOGRAPHE_AVANCE],
   },
   {
     id: "fg",
@@ -82,7 +82,7 @@ const COURSES = [
     t: "Grammaire",
     about: "Natures, fonctions, accords, participes passés et phrases bien construites.",
     from: "D'après La Grammaire pour les Nuls, l'Abrégé des règles et la Grammaire progressive",
-    l: GRAMMAIRE,
+    l: [...GRAMMAIRE, ...GRAMMAIRE_AVANCE],
   },
   {
     id: "fc",
@@ -90,7 +90,15 @@ const COURSES = [
     t: "Conjugaison",
     about: "Tous les temps, les verbes difficiles, le subjonctif et la concordance.",
     from: "D'après le Bescherelle, le Précis de conjugaison et Maîtrisez la conjugaison",
-    l: CONJUGAISON,
+    l: [...CONJUGAISON, ...CONJUGAISON_AVANCE],
+  },
+  {
+    id: "fv",
+    g: "fr",
+    t: "Vocabulaire et style",
+    about: "Mot juste, expressions, mots savants, figures de style, lettre, rapport et argumentation.",
+    from: "D'après Je suis nul en orthographe, le Bescherelle, La Grammaire pour les Nuls et Maîtrisez la conjugaison",
+    l: VOCABULAIRE,
   },
 ];
 const MEMORY_COURSES = COURSES.filter((c) => !c.g),

@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798191843-2ca6`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798195217-f1e2`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,17 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : français, niveau expert et preuve
+
+Demande de Daniel : faire partie des 5 % les plus forts en français, utiliser ses sources, prouver que l'objectif est atteint.
+- 61 leçons de plus : 151 au total (51 orthographe, 47 grammaire, 33 conjugaison, 20 vocabulaire et style). Les nouvelles sont dans `cours-francais-avance.js`.
+- Exercices experts : chasse aux fautes (trouver, puis corriger), dix grandes dictées, examen de cent points en une heure.
+- Page « Objectif expert » : six preuves mesurées (leçons acquises, maîtrisées, examen à 90 trois fois, dictée à 2 fautes, chasse à 14 sur 15, épreuves au niveau 7). L'appli dit clairement qu'elle ne mesure pas un rang : seul un examen extérieur le peut (Certificat Voltaire, expert à partir de 900).
+- Preuve de contenu : `docs/COUVERTURE-FRANCAIS.xlsx`. 378 parties des 14 livres, 363 couvertes, 15 écartées avec la raison. 65 exercices des livres contrôlés : 13 trous trouvés, tous comblés.
+- Le petit Bled, scanné de travers, a été redressé et lu. Gouvard et Laurin aussi.
+- Programmes recalculés pour 151 leçons ; l'intensif passe à dix semaines.
+- Limite : livres lus par ordinateur, sommaires en entier et chapitres par sondage.
 
 ## 2026-12-25 : soins à l'accueil, cours de français
 

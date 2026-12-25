@@ -193,6 +193,7 @@ async function cloud() {
           !SD &&
           !FQ &&
           !FE &&
+          !FG &&
           !A.contains(document.activeElement)
         )
           render();
@@ -802,7 +803,7 @@ function render() {
   clearInterval(tm);
   clearInterval(chTimer);
   document.body.classList.remove("play");
-  $("#hd").hidden = !!(LS && view() === "bible") || !!SI || !!SD?.ph || !!FQ || !!FE;
+  $("#hd").hidden = !!(LS && view() === "bible") || !!SI || !!SD?.ph || !!FQ || !!FE || !!FG;
   const v = view(),
     h = v === "seance" && !setup && !quick;
   document.body.style.setProperty("--sec", SEC[secOf(v)]);

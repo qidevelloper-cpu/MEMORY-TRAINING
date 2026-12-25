@@ -441,12 +441,15 @@ Choisis || nous courrons demain | nous courons demain | nous courrerons demain
 - Emplois : hypothèse, politesse, information non sûre (*il serait malade*), futur vu du passé (*il a dit qu'il viendrait*).
 - *je viendrai* (futur, sûr), *je viendrais* (conditionnel, à condition).
 - *Si* + présent, puis futur. *Si* + imparfait, puis conditionnel. *Si* + plus-que-parfait, puis conditionnel passé.
+- *Conseil et reproche* : *tu devrais dormir, tu ferais mieux de partir, tu aurais dû venir*.
 > Remplace *je* par *nous* : *nous viendrons* donc *je viendrai* ; *nous viendrions* donc *je viendrais*.`,
     `
 « Si tu viens, je … content. » || serai | serais | serait
 « Si tu venais, je … content. » || serais | serai | serait
 « Je … un café, s'il vous plaît. » (vouloir, politesse) >> voudrais
-« Il a dit qu'il … demain. » || viendrait | viendra | vienne`,
+« Il a dit qu'il … demain. » || viendrait | viendra | vienne
+« Tu … dormir davantage. » (devoir, conseil) >> devrais
+« Tu … dû me prévenir. » (avoir, reproche) >> aurais`,
     {
       t: ["co", "fu"],
       v: [
@@ -680,6 +683,7 @@ Quelle conjonction veut le subjonctif ? || quoique | parce que | depuis que
 - *est venu* n'est pas un passif : c'est un passé composé.
 - *Pronominal* : réfléchi (*il se lave*), réciproque (*ils se parlent*), passif (*ce livre se vend bien*).
 - Aux temps composés, toujours *être* : *il s'est lavé*.
+- *Passif impersonnel* : *Il a été décidé que...* *Se faire* + infinitif a un sens passif : *Il s'est fait voler son sac.*
 > Ajoute *par quelqu'un* : si la phrase tient, c'est un passif.`,
     `
 « La porte est ouverte par Awa » est || au passif | à l'actif | au pronominal
@@ -691,7 +695,8 @@ Quelle conjonction veut le subjonctif ? || quoique | parce que | depuis que
 « On construira un pont » : au passif, « Un pont … » >> sera construit
 « La pluie détruisait les récoltes » : au passif, « Les récoltes … par la pluie. » >> étaient détruites
 Quel verbe ne peut pas se mettre au passif ? || dormir | écrire | manger
-« Elle s'est … » (blesser, elle-même) >> blessée`,
+« Elle s'est … » (blesser, elle-même) >> blessée
+« Il a été décidé de partir » : phrase || impersonnelle et passive | active | pronominale`,
   ),
   lecon(
     "concordance",

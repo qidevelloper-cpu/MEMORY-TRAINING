@@ -14,7 +14,7 @@ Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La struct
 
 ## Français (décembre 2026)
 
-Quatorze livres : Bled (deux éditions), Bescherelle (conjugaison, art de conjuguer, grammaire et orthographe), Larousse *Orthographe*, *Je suis nul en orthographe*, trois « Pour les Nuls » (grammaire, écrire sans fautes, Scrabble), *Abrégé des règles*, *Grammaire progressive* (avancé), Gouvard et Laurin (conjugaison). Leurs sommaires ont fixé la liste des 90 leçons ; les points où les livres hésitent (*laissé* + infinitif, *idéals* ou *idéaux*, *finals* ou *finaux*) ont été comparés. Tout est réécrit avec nos mots.
+Quatorze livres : Bled (deux éditions), Bescherelle (conjugaison, art de conjuguer, grammaire et orthographe), Larousse *Orthographe*, *Je suis nul en orthographe*, trois « Pour les Nuls » (grammaire, écrire sans fautes, Scrabble), *Abrégé des règles*, *Grammaire progressive* (avancé), Gouvard et Laurin (conjugaison). Leurs sommaires ont fixé la liste des 151 leçons (détail dans `COUVERTURE-FRANCAIS.xlsx`) ; les points où les livres hésitent (*laissé* + infinitif, *idéals* ou *idéaux*, *finals* ou *finaux*) ont été comparés. Tout est réécrit avec nos mots.
 
 ## Les cours
 

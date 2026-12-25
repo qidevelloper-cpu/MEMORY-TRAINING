@@ -511,6 +511,7 @@ antidote | atmosphère
 équinoxe | ébène
 - *amour, délice, orgue* : masculins au singulier, souvent féminins au pluriel (*de folles amours*).
 - Le genre change le sens : *un voile* cache, *une voile* pousse le bateau ; *un mémoire* se soutient, *la mémoire* retient.
+- Aussi masculins : *antipode, éclair, élytre, en-tête, esclandre, planisphère, tubercule*. Aussi féminins : *équivoque, octave, stalactite, volte-face*.
 > On dit « *une espèce de* », même devant un nom masculin : *une espèce de camion*.`,
     `
 Choisis || un pétale | une pétale
@@ -524,7 +525,9 @@ Choisis || un hémisphère | une hémisphère
 Choisis || une échappatoire | un échappatoire
 « Il soutient … mémoire de fin d'études. » || son | sa | cette
 Choisis || un armistice | une armistice
-Choisis || une orbite | un orbite`,
+Choisis || une orbite | un orbite
+Choisis || un antipode | une antipode
+Choisis || une équivoque | un équivoque`,
   ),
   lecon(
     "a_ou_la",
@@ -733,6 +736,7 @@ collusion | entente secrète
 - *mille* ne varie jamais. *millier, million, milliard* sont des noms : *deux millions*.
 - Trait d'union aussi : verbe et pronom inversés (*viens-tu*, *donne-le-moi*), *celui-ci*, *moi-même*, *là-bas*.
 - *Le t de liaison* : *a-t-il*, *va-t-elle*. Mais *va-t'en* avec une apostrophe.
+- *Par-dessus, au-dessous, là-haut, ci-contre, par-derrière* : trait d'union. *en dehors, en dessous, tout à fait, au dehors* : non.
 > *mille* : jamais de s, même s'il y en a cent.`,
     `
 Écris 80 en lettres >> quatre-vingts
@@ -745,7 +749,9 @@ collusion | entente secrète
 Choisis || Que fera-t-il ? | Que fera t'il ? | Que fera-t'il ?
 Choisis || Va-t'en ! | Va-t-en ! | Va t-en !
 Choisis || Donne-le-moi. | Donne le moi. | Donne-le moi.
-« Cinq … de francs » || millions | million | mille`,
+« Cinq … de francs » || millions | million | mille
+Choisis || par-derrière | par derière | parderrière
+Choisis || au-dessus | au dessus | audessus`,
   ),
   lecon(
     "majuscules",

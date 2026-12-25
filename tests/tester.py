@@ -1022,7 +1022,7 @@ def francais_contenu(o):
           if (/>>|\\|\\||##/.test(JSON.stringify(q))) out.push([key, 'signe oublié', q.ask]); }
         if (l.verbs) for (const v of l.verbs.v) if (!VERB_LIST.includes(v)) out.push([key, v]); } return out; }""")
     assert casse == [], casse[:5]
-    assert p.evaluate("[frenchLessons.length, new Set(frenchLessons.map(x => x.key)).size]") == [90, 90]
+    assert p.evaluate("[frenchLessons.length, new Set(frenchLessons.map(x => x.key)).size]") == [151, 151]
     formes = {"appeler pr 0": "appelle", "acheter fu 2": "achètera", "céder fu 0": "céderai", "envoyer fu 0": "enverrai", "manger im 0": "mangeais", "manger im 3": "mangions",
         "commencer ps 5": "commencèrent", "commencer pr 3": "commençons", "étudier im 3": "étudiions", "être si 2": "fût", "venir ps 3": "vînmes", "avoir sp 2": "ait", "voir sp 4": "voyiez",
         "vaincre pr 2": "vainc", "résoudre pr 5": "résolvent", "haïr ps 3": "haïmes", "aller ip 1": "va", "manger ip 1": "mange", "ouvrir ip 1": "ouvre", "finir ip 1": "finis",
@@ -1089,17 +1089,17 @@ def francais_epreuves(o):
 @test
 def francais_series_et_programme(o):
     p = o.page(largeur=360, hash="#cours/fr")
-    p.evaluate("() => { window.rep = (juste) => { const q = FQ.qs[FQ.n], v = juste ? q.good : (q.bad[0] || 'zzz'); if (q.choices) act.frpick(q.choices.indexOf(v)); else { $('#frw').value = v; act.frok(); } if (FQ.given !== null) { largeur = document.documentElement.scrollWidth; act.frnext(); } }; }")
+    p.evaluate("() => { window.rep = (juste) => { const n0 = FQ.n, q = FQ.qs[FQ.n]; if (q.kind === 'hunt') { FQ.shownAt = 0; if (!juste) act.frspot(q.at < 0 ? 0 : -1); else act.frspot(q.at); if (FQ.n === n0 && FQ.given === null && $('#frw')) { $('#frw').value = juste ? q.good : 'zzz'; act.frok(); } if (FQ.given !== null) act.frnext(); return; } const v = juste ? q.good : (q.bad[0] || 'zzz'); if (q.choices) act.frpick(q.choices.indexOf(v)); else { $('#frw').value = v; act.frok(); } if (FQ.given !== null) { largeur = document.documentElement.scrollWidth; act.frnext(); } }; }")
     p.click("[data-a=frtest]")
-    assert p.evaluate("FQ.qs.length") == 30
-    for i in range(30):
+    assert p.evaluate("FQ.qs.length") == 32
+    for i in range(32):
         p.evaluate("(j) => rep(j)", i % 3 != 0)
     t = p.locator(".lesson").inner_text()
     assert "sur 20" in t and "À revoir" in t, t[:200]
     o.largeur_ok(p)
     o.photo(p, "francais_test", True)
     rates = p.evaluate("frMissed().length")
-    assert 0 < rates <= 10
+    assert 0 < rates <= 11
     p.click("[data-a=fragain]")
     p.evaluate("() => { while (FQ.n < FQ.qs.length) rep(true); }")
     assert p.evaluate("frMissed().length") == 0
@@ -1113,7 +1113,7 @@ def francais_series_et_programme(o):
     # Séance intense : les blocs s'enchaînent, puis le bilan.
     p.click('[data-a="frintense:15"]')
     for i in range(6):
-        p.evaluate("() => { if (FQ) while (FQ.n < FQ.qs.length) rep(true); else { frPhase('mem'); frPhase('rec'); frPhase('res'); } }")
+        p.evaluate("() => { if (FQ) { while (FQ.n < FQ.qs.length) rep(true); } else { frPhase('mem'); frPhase('rec'); frPhase('res'); } }")
         o.largeur_ok(p)
         if i == 5:
             p.evaluate("() => { FM.end = Date.now(); render(); }")
@@ -1125,13 +1125,13 @@ def francais_series_et_programme(o):
     p.click("[data-a=frquit]")
     assert p.evaluate("doneToday('fri')")
     # Programmes : chaque tâche mène quelque part ; toutes les leçons tiennent dans la durée annoncée.
-    for k, fin in (("1", 52), ("2", 26), ("3", 16), ("4", 9)):
+    for k, fin in (("1", 52), ("2", 26), ("3", 16), ("4", 10)):
         p.goto(o.url + "#cours/fr-prog")
         p.evaluate("(k) => act.frplan(k)", k)
         p.wait_for_selector("[data-a=frrestart]")
         o.largeur_ok(p)
         jours = p.evaluate("(() => { const p = frPlan(), l = frSchedule(p, p.start, FR_ORDER); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length]; })()")
-        assert jours[0] == fin * 7 and jours[1] <= fin * 7 and jours[2] == 90, (k, jours)
+        assert jours[0] == fin * 7 and jours[1] <= fin * 7 and jours[2] == 151, (k, jours)
     casse = p.evaluate("""() => { const out = [], v = Date.now; for (const k of [1, 2, 3, 4]) { act.frplan(k); for (let i = 0; i < 7; i++) { Date.now = () => v() + i * 864e5;
         const l = todayTasks(); if (!l.length) out.push([k, i]); for (const t of l) { const [a, x] = t.a.split(':'); if (!act[a] || !GROUPS[t.s] || (a === 'cropen' && !findLesson(x))) out.push(t); } } } Date.now = v; return out; }""")
     assert casse == [], casse[:3]
@@ -1147,6 +1147,78 @@ def francais_series_et_programme(o):
     # Calendrier.
     ics = p.evaluate("planIcs(frEvents(frPlan()), frTime())")
     assert ics.count("BEGIN:VEVENT") == ics.count("END:VEVENT") > 40 and max(len(x.encode()) for x in ics.split("\r\n")) <= 75
+
+
+@test
+def francais_niveau_expert(o):
+    """Chasse aux fautes, examen de cent questions, grande dictée, page des six preuves, couverture des livres."""
+    p = o.page(largeur=360, hash="#cours/fr-objectif")
+    p.wait_for_selector("[data-a=frexpert]")
+    o.largeur_ok(p)
+    o.photo(p, "objectif", True)
+    assert p.evaluate("frGoals().map(x => x.now)") == [0] * 6
+    p.evaluate("""() => { window.rep = (juste) => { const n0 = FQ.n, q = FQ.qs[FQ.n]; FQ.shownAt = 0;
+        if (q.kind === 'hunt') { act.frspot(juste ? q.at : q.at < 0 ? 0 : -1); if (FQ.n === n0 && FQ.given === null && $('#frw')) { $('#frw').value = juste ? q.good : 'zzz'; act.frok(); } }
+        else if (q.choices) act.frpick(q.choices.indexOf(juste ? q.good : q.bad[0])); else { $('#frw').value = juste ? q.good : 'zzz'; act.frok(); }
+        if (FQ.given !== null) act.frnext(); }; window.tout = (non = 0) => { const n = FQ.qs.length; for (let i = 0; i < n; i++) rep(i >= non); }; }""")
+    # Chaque phrase de la chasse : une faute au plus, une leçon qui existe, la bonne correction acceptée.
+    casse = p.evaluate("""() => CHASSE.map(huntQuestion).filter(q => q.at >= 0 ? (!findLesson(q.key) || q.words.join(' ') !== q.ask || frSame(q.words[q.at], q.good) || q.full === q.ask) : /[{}|@]/.test(q.full)).map(q => q.ask)""")
+    # Une majuscule fautive ne se voit pas dans frSame : ces deux phrases se jouent quand même.
+    assert all("ivoiriens" in x or "Français" in x for x in casse), casse
+    p.click('[data-a="frhunt"]')
+    o.largeur_ok(p)
+    o.photo(p, "chasse", True)
+    p.evaluate("tout()")
+    assert "15" in p.locator(".big").inner_text() and p.evaluate("[S.log.at(-1).d, S.log.at(-1).s]") == ["frc", 15]
+    p.click("[data-a=frquit]")
+    # Toucher le bon mot mais mal l'écrire ne compte pas.
+    p.evaluate("() => { openFrSeries('chasse', [huntQuestion(CHASSE[0])]); FQ.shownAt = 0; act.frspot(FQ.qs[0].at); $('#frw').value = 'cueillis'; act.frok(); }")
+    assert "mauvaise correction" in p.locator(".lesson").inner_text()
+    p.click("[data-a=frquit]")
+    # Examen : cent questions, note, horloge, trois réussites de suite.
+    p.goto(o.url + "#cours/fr-objectif")
+    p.click(".big1[data-a=frexpert]")
+    assert p.evaluate("[FQ.qs.length, new Set(FQ.qs.map(q => q.ask + q.good)).size]") == [100, 100]
+    assert p.evaluate("FRENCH_COURSES.every(c => FQ.qs.filter(q => q.kind !== 'hunt' && q.key.startsWith(c.id + '.')).length === 21)")
+    assert ":" in p.locator("#frexam").inner_text()
+    p.evaluate("tout(10)")
+    assert p.evaluate("[S.log.at(-1).d, S.log.at(-1).s, streakOf('frx', e => e.s >= 90)]") == ["frx", 90, 1]
+    o.largeur_ok(p)
+    o.photo(p, "examen_expert", True)
+    p.click("[data-a=frquit]")
+    p.evaluate("act.frexpert()")
+    p.evaluate("() => { rep(true); FQ.t0 -= 4e6; frExamTick(); }")
+    assert "Temps écoulé" in p.locator(".lesson").inner_text() and p.evaluate("streakOf('frx', e => e.s >= 90)") == 0
+    p.click("[data-a=frquit]")
+    # Grande dictée : le texte tapé reste, les fautes se comptent, les mots en trop aussi.
+    p.evaluate("act.frbig()")
+    p.wait_for_selector("#frbig")
+    o.largeur_ok(p)
+    o.photo(p, "grande_dictee", True)
+    for i in range(5):
+        p.locator("#frbig").press_sequentially(p.evaluate("FG.d.l[FG.i]") + " ", delay=0)
+        if i < 4:
+            p.click("[data-a=frbignext]")
+    p.click("[data-a=frbigcheck]")
+    assert "Zéro faute" in p.locator(".lesson").inner_text(), p.locator(".lesson").inner_text()[:200]
+    assert p.evaluate("[dictationFaults('Il a plu hier.', 'il a plu hier'), dictationFaults('Il a plu hier.', 'il à plu'), dictationFaults('Il a plu.', 'il a bien plu')]") == [0, 2, 1]
+    p.click("[data-a=frbig]")
+    assert p.evaluate("FG.given === '' && FG.d.t !== S.pref.v.frd.at(-1)")
+    p.go_back()
+    p.wait_for_function("!FG || location.hash !== '#cours/fr-dictee'")
+    # Les six preuves réunies s'affichent.
+    p.goto(o.url + "#cours/fr-objectif")
+    p.evaluate("""() => { const u = {}; frenchLessons.forEach(x => u[x.key] = [3, today() + 90, today(), 30]); saveDoc('cours', { u });
+        for (let i = 0; i < 3; i++) { logPractice('frx', 95, 100); logPractice('frc', 15, 15); logPractice('frg', 90, 91); }
+        for (const k of FR_KEYS) logEntry({ d: 'fr' + k, s: 40, n: 40, t: 50, l: 60 }); render(); }""")
+    assert "Les six sont réunies" in p.locator("main").inner_text()
+    o.photo(p, "objectif_atteint", True)
+    # Couverture : chaque chapitre des livres renvoie à des leçons qui existent.
+    lignes = [x.split("\t") for x in (RACINE / "docs/couverture-francais.tsv").read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
+    cles = set(p.evaluate("frenchLessons.map(x => x.key)"))
+    citees = {k for x in lignes for k in x[2].split() if not x[2].startswith("-")}
+    assert len(lignes) > 250 and citees <= cles, sorted(citees - cles)
+    assert all(len(x) == 4 or not x[2].startswith("-") for x in lignes), "un chapitre écarté doit dire pourquoi"
 
 
 @test

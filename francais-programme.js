@@ -4,37 +4,38 @@
 const FR_PLANS = {
   1: {
     n: "Un an",
-    min: 20,
+    min: 25,
     weeks: 52,
-    days: [1, 0, 0, 1, 0, 0, 0],
-    aim: "Deux leçons par semaine, une épreuve par jour. Puis deux mois pour consolider.",
+    days: [1, 1, 0, 1, 1, 0, 0],
+    aim: "Quatre leçons par semaine, une épreuve par jour. Puis trois mois pour viser les six preuves.",
     best: true,
   },
   2: {
     n: "Six mois",
-    min: 30,
+    min: 40,
     weeks: 26,
-    days: [1, 1, 0, 1, 1, 0, 0],
-    aim: "Quatre leçons par semaine. Un bon rythme si tu as des examens.",
+    days: [2, 1, 1, 2, 1, 0, 0],
+    aim: "Sept leçons par semaine, puis un mois d'examens blancs.",
   },
   3: {
     n: "Cent jours",
-    min: 45,
+    min: 60,
     weeks: 16,
-    days: [1, 1, 1, 1, 1, 1, 0],
+    days: [2, 2, 2, 2, 2, 2, 0],
     intense: 15,
-    aim: "Une leçon par jour et une séance intense de 15 minutes.",
+    aim: "Deux leçons par jour et une séance intense de 15 minutes.",
   },
   4: {
     n: "Intensif",
-    min: 90,
-    weeks: 9,
-    days: [2, 2, 2, 2, 2, 2, 0],
+    min: 110,
+    weeks: 10,
+    days: [3, 3, 3, 3, 3, 3, 0],
     intense: 30,
-    aim: "Deux leçons par jour et une séance intense de 30 minutes. Pour des vacances.",
+    aim: "Trois leçons par jour et une séance intense de 30 minutes. Pour des vacances.",
   },
 };
-const FR_SUNDAY_MIN = 10;
+const FR_SUNDAY_MIN = 10,
+  DICTATION_DAY = 2; // mercredi
 const frPref = () => S.pref.v.fr || {};
 function frPlan() {
   const p = FR_PLANS[frPref().p];
@@ -95,7 +96,16 @@ function frTasks(p) {
       s,
     });
   }
-  if (wd === 5) out.push({ t: "Questions mêlées", a: "frquiz", ok: doneToday("frq"), s });
+  if (wd === DICTATION_DAY && frKnown().length)
+    out.push({ t: "Grande dictée", a: "frbig", ok: doneToday("frg"), s });
+  if (wd === 5) out.push({ t: "Chasse aux fautes", a: "frhunt", ok: doneToday("frc"), s });
+  // Le premier samedi du mois, l'examen dès que la moitié du programme est vue ; sinon des questions mêlées.
+  if (wd === 5)
+    out.push(
+      new Date().getDate() <= 7 && frKnown().length >= frenchLessons.length / 2
+        ? { t: "Examen expert, une heure", a: "frexpert", ok: doneToday("frx"), s }
+        : { t: "Questions mêlées", a: "frquiz", ok: doneToday("frq"), s },
+    );
   if (p.intense && wd < 6)
     out.push({
       t: `Séance intense, ${p.intense} minutes`,
@@ -132,7 +142,7 @@ const frDayText = (d, lessons) => [
   ...(FR_KEYS[weekday(d)]
     ? [`épreuve « ${FR_GAMES[FR_KEYS[weekday(d)]].n} »`]
     : weekday(d) === 5
-      ? ["questions mêlées"]
+      ? ["chasse aux fautes et questions mêlées"]
       : ["révisions seulement"]),
 ];
 const frTime = () => frPref().at || "20:30";

@@ -219,6 +219,7 @@ Choisis || Dis-le-lui. | Dis-lui le. | Dis lui-le.
 - *lequel* et ses formes après une préposition : *la chaise sur laquelle je suis assis*. *à + lequel* = *auquel*, *de + lequel* = *duquel*.
 - *ce dont* : *Voilà ce dont j'ai besoin.*
 - Pas de doublon : *C'est de lui que je parle*, ou *c'est lui dont je parle*. Jamais « de lui dont ».
+- *quoi* après une préposition et *ce* : *ce à quoi je pense, ce sur quoi je compte*. Lieu : *d'où, par où, là où*.
 > Cherche le verbe et sa préposition : *avoir besoin de*, donc *dont*.`,
     `
 « Le film … je parle est ancien. » >> dont
@@ -231,7 +232,9 @@ Choisis || Dis-le-lui. | Dis-lui le. | Dis lui-le.
 « Les amis avec … je joue » >> lesquels ~ qui
 Choisis || C'est de toi que je parle. | C'est de toi dont je parle. | C'est toi que je parle.
 Choisis || la façon dont il parle | la façon qu'il parle | la façon que il parle
-« C'est tout ce … je me souviens. » >> dont`,
+« C'est tout ce … je me souviens. » >> dont
+« Voilà ce à … je pense. » >> quoi
+« Le pays d'… il vient » >> où`,
   ),
   lecon(
     "y_en",
@@ -539,6 +542,7 @@ précédant | précédent
 excellant | excellent
 équivalant | équivalent
 - *Gérondif* : *en* + participe présent. *Il chante en marchant.*
+- Encore quelques paires : *communiquant, communicant ; divergeant, divergent ; convergeant, convergent ; influant, influent ; adhérant, adhérent*.
 > Mets au féminin : *des histoires amusantes*, c'est un adjectif. Avec un complément ou *ne... pas*, c'est un participe.`,
     `
 « des filles … » (souriant, qualité) >> souriantes
@@ -551,7 +555,9 @@ excellant | excellent
 « des efforts … » (fatiguer) >> fatigants
 « des poids … » (égaux) || équivalents | équivalants | équivalant
 « Les eaux … des rochers » (descendre, action) >> descendant
-« Il siffle en … » (travailler) >> travaillant`,
+« Il siffle en … » (travailler) >> travaillant
+« une chambre … avec la salle » (qui communique, action) || communiquant | communicant | communicante
+« des avis … » || divergents | divergeants | divergeant`,
   ),
   lecon(
     "negation",

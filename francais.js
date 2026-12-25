@@ -5,14 +5,14 @@ const frenchLessons = allLessons.filter((x) => x.c.g);
 const frKnown = () => frenchLessons.filter((x) => lessonUnit(x.key));
 const frDue = () => frKnown().filter((x) => lessonUnit(x.key)[1] <= today());
 const QUIZ_LENGTH = 10,
-  TEST_LENGTH = 30,
+  TEST_LENGTH = 32, // autant de questions dans chacun des quatre cours
   DICTATION_LENGTH = 5,
   REVIEW_LESSONS = 6, // leçons par révision
   REVIEW_EACH = 3, // questions par leçon révisée
   MISSED_MAX = 80,
   QUIZ_HALF = 0.5, // sous ce score, une leçon révisée repart du début
   MIXED_FROM = 3; // leçons acquises avant de ne mêler que celles-là
-// Série en cours : { mode: "mele" | "revision" | "test" | "dictee", qs, n, ok, given, results }.
+// Série en cours : { mode: "mele" | "revision" | "test" | "dictee" | "chasse" | "examen", qs, n, ok, given, results }.
 let FQ = null,
   // Séance intense : { end: heure de fin, min: durée, step: bloc, done: [résultats] }.
   FM = null;
@@ -22,6 +22,7 @@ const isFrench = () => /^fr(-|$)/.test(sub());
 function frenchRoute(v, s) {
   if (v !== "cours" || s !== "fr-serie") FQ = null;
   if (v !== "cours" || s !== "fr-jeu") quitFrGame();
+  if (v !== "cours" || s !== "fr-dictee") FG = null;
   if (v !== "cours" || !["fr-serie", "fr-jeu"].includes(s)) FM = null;
 }
 function frenchV() {
@@ -29,6 +30,8 @@ function frenchV() {
   if (s === "fr-serie" && FQ) return `<div class="st lesson">${frSeriesV()}</div>`;
   if (s === "fr-jeu" && FE) return frGameV();
   if (s === "fr-prog") return frPlansV();
+  if (s === "fr-objectif") return frGoalV();
+  if (s === "fr-dictee" && FG) return bigDictationV();
   return frHomeV();
 }
 const frenchTile = () =>
@@ -52,7 +55,8 @@ function frHomeV() {
       : '<section class="st"><h2>Mon programme</h2><p>Un an, six mois, cent jours ou intensif : tu choisis.</p><div><a class="b p big1" href="#cours/fr-prog">Choisir mon programme</a></div></section>'
   }
   <section class="st"><h2>Mon niveau</h2><p>${test ? `Dernier test : <b>${outOf20(test.s, test.n)} sur 20</b>, le ${frDate(Math.floor(test.h / 864e5))}. Refais-le chaque mois.` : `${TEST_LENGTH} questions sur tout le programme. Fais-le maintenant, puis chaque mois.`}</p><div><button class="b ${test ? "" : "p"}" data-a="frtest">${test ? "Refaire le test" : "Tester mon niveau"}</button></div></section>
-  <section class="st"><h2>Les trois cours</h2><div class="menu">${FRENCH_COURSES.map((c, i) => {
+  <section class="st"><h2>Objectif expert</h2><p>Six épreuves à réussir pour prouver ton niveau. ${plural(frGoals().filter((x) => x.now >= x.to).length, "réussie", "réussies")} sur ${frGoals().length}.</p><div><a class="b" href="#cours/fr-objectif">Voir mes preuves</a></div></section>
+  <section class="st"><h2>Les quatre cours</h2><div class="menu">${FRENCH_COURSES.map((c, i) => {
     const n = c.l.filter((l) => lessonUnit(`${c.id}.${l.id}`)).length;
     return tile({
       go: "#cours/" + c.id,
@@ -76,7 +80,7 @@ function frHomeV() {
     },
   ).join("")}</div></section>
   <section class="st"><h2>Séance intense</h2><p>Des épreuves et des questions à la suite, sans pause, jusqu'à la fin du temps.</p><div class="r">${FR_INTENSE.map((m, i) => `<button class="b ${i ? "" : "p"}" data-a="frintense:${m}">${m} minutes</button>`).join("")}</div></section>
-  <section class="st"><h2>S'entraîner autrement</h2><div class="menu">${tile({ go: "frquiz", glyph: "?", t: "Questions mêlées", d: missed ? `${plural(missed, "erreur")} à corriger d'abord.` : "Dix questions, tous sujets." })}${CAN_SPEAK ? tile({ go: "frdict", glyph: "♪", t: "Dictée à la voix", d: "Cinq phrases lues par ton téléphone." }) : ""}${frDue().length ? tile({ go: "frreview", glyph: "↻", t: "Réviser", d: `${plural(frDue().length, "leçon")} à revoir.` }) : ""}</div></section></div>`;
+  <section class="st"><h2>S'entraîner autrement</h2><div class="menu">${tile({ go: "frhunt", glyph: "✗", t: "Chasse aux fautes", d: "Trouve l'erreur, puis corrige-la." })}${tile({ go: "frbig", glyph: "¶", t: "Grande dictée", d: "Un vrai texte, plein de pièges." })}${tile({ go: "frquiz", glyph: "?", t: "Questions mêlées", d: missed ? `${plural(missed, "erreur")} à corriger d'abord.` : "Dix questions, tous sujets." })}${CAN_SPEAK ? tile({ go: "frdict", glyph: "♪", t: "Dictée à la voix", d: "Cinq phrases lues par ton téléphone." }) : ""}${frDue().length ? tile({ go: "frreview", glyph: "↻", t: "Réviser", d: `${plural(frDue().length, "leçon")} à revoir.` }) : ""}</div></section></div>`;
 }
 
 /* ---------- questions ratées ---------- */
@@ -164,41 +168,67 @@ function openFrSeries(mode, qs) {
   $("#frw")?.focus({ preventScroll: true });
 }
 const frBar = (n, total) =>
-  `<div class="bar"><b>${n + 1} / ${total}</b><span class="tr"><i style="width:${(n / total) * 100}%"></i></span>${FM ? `<b>${frLeft()} min</b>` : ""}<button class="b" data-a="frquit">Arrêter</button></div>`;
+  `<div class="bar"><b>${n + 1} / ${total}</b><span class="tr"><i style="width:${(n / total) * 100}%"></i></span>${FM ? `<b>${frLeft()} min</b>` : FQ.limit ? `<b id="frexam">${frExamClock()}</b>` : ""}<button class="b" data-a="frquit">Arrêter</button></div>`;
 function frSeriesV() {
   const { mode, qs, n, given } = FQ;
   if (n >= qs.length) return frSeriesEndV();
   const q = qs[n],
     answered = given !== null,
     right = answered && FQ.right,
-    where = mode === "dictee" ? "Dictée" : mode === "test" ? "Test de niveau" : findLesson(q.key).l.t,
+    where =
+      mode === "dictee"
+        ? "Dictée"
+        : SILENT_FR.includes(mode)
+          ? "Correction à la fin"
+          : mode === "chasse"
+            ? "Chasse aux fautes"
+            : findLesson(q.key).l.t,
     ask =
       mode === "dictee"
         ? '<p>Écoute, puis écris toute la phrase.</p><div class="r"><button class="b" data-a="frsay:1">Écouter</button><button class="b" data-a="frsay:0.6">Plus lentement</button></div>'
-        : `<div class="big calc ask">${frBold(esc(q.ask))}</div>`;
+        : q.kind === "hunt"
+          ? ""
+          : `<div class="big calc ask">${frBold(esc(q.ask))}</div>`;
   let body;
   if (!answered)
-    body = q.choices
-      ? `<div class="opts">${q.choices.map((c, i) => `<button class="b" data-a="frpick:${i}">${esc(c)}</button>`).join("")}</div>`
-      : `<label class="free wide">Ta réponse<input type="text" id="frw" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div><button class="b p" data-a="frok">Valider</button></div>`;
+    body =
+      q.kind === "hunt"
+        ? huntV(q)
+        : q.choices
+          ? `<div class="opts">${q.choices.map((c, i) => `<button class="b" data-a="frpick:${i}">${esc(c)}</button>`).join("")}</div>`
+          : `<label class="free wide">Ta réponse<input type="text" id="frw" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div><button class="b p" data-a="frok">Valider</button></div>`;
   else
-    body = `<div role="status" class="st"><p><b>${right ? "Juste." : "Pas encore."}</b> ${mode === "dictee" ? "" : `Réponse : <b>${esc(q.good)}</b>.`} ${esc(q.why || "")}</p>${right ? "" : mode === "dictee" ? `<p class="speed">${wordsV(q.good, given)}</p>` : `<p>Tu as ${q.choices ? "choisi" : "écrit"} : ${esc(given || "rien")}</p>`}${!right && q.key ? `<p><a href="#cours/${q.key}">Relire « ${findLesson(q.key).l.t} »</a></p>` : ""}</div><div><button class="b p" data-a="frnext">${n + 1 === qs.length ? "Voir le résultat" : "Question suivante"}</button></div>`;
+    body = `<div role="status" class="st"><p><b>${right ? "Juste." : "Pas encore."}</b> ${mode === "dictee" ? "" : `Réponse : <b>${esc(q.good)}</b>.`} ${esc(q.why || "")}</p>${right ? "" : mode === "dictee" ? `<p class="speed">${wordsV(q.good, given)}</p>` : `<p>${huntNote(q)}Tu as ${q.choices ? "choisi" : "répondu"} : ${esc(given || "rien")}</p>`}${q.kind === "hunt" ? `<p class="verse">${esc(q.full)}</p>` : ""}${!right && q.key ? `<p><a href="#cours/${q.key}">Relire « ${findLesson(q.key).l.t} »</a></p>` : ""}</div><div><button class="b p" data-a="frnext">${n + 1 === qs.length ? "Voir le résultat" : "Question suivante"}</button></div>`;
   return `${frBar(n, qs.length)}<p class="m">${where}</p><div class="box st">${ask}${body}</div>`;
 }
+/* Quand le mauvais mot a été touché, le dire : la forme écrite pouvait être bonne. */
+const huntNote = (q) =>
+  q.kind !== "hunt"
+    ? ""
+    : q.at < 0
+      ? "La phrase était juste. "
+      : FQ.spot === q.at
+        ? "Bon mot, mauvaise correction. "
+        : `Le mot faux était « ${esc(q.words[q.at])} ». `;
+/* Chasse : il faut toucher le bon mot, puis bien l'écrire. */
+const huntRight = (q, given) =>
+  q.at < 0 ? given === q.good : FQ.spot === q.at && frSame(given, q.good, q.also);
 function frAnswer(given) {
   const q = FQ.qs[FQ.n];
-  FQ.right = q.choices ? given === q.good : frSame(given, q.good, q.also);
+  FQ.right =
+    q.kind === "hunt" ? huntRight(q, given) : q.choices ? given === q.good : frSame(given, q.good, q.also);
   FQ.given = given;
   FQ.ok += +FQ.right;
   FQ.results.push({ q, right: FQ.right, given });
   if (q.id) frRemember(q.id, FQ.right);
-  if (FQ.mode === "test") return frNextQuestion(); // comme à l'examen : la correction vient à la fin
+  if (SILENT_FR.includes(FQ.mode)) return frNextQuestion(); // comme à l'examen : la correction vient à la fin
   render();
   $('[data-a="frnext"]')?.focus({ preventScroll: true });
 }
 function frNextQuestion() {
   FQ.n++;
   FQ.given = null;
+  delete FQ.spot;
   FQ.shownAt = Date.now();
   if (FQ.n >= FQ.qs.length) finishFrSeries();
   render();
@@ -206,11 +236,15 @@ function frNextQuestion() {
   $("#frw")?.focus({ preventScroll: true });
   if (FQ.mode === "dictee" && FQ.n < FQ.qs.length) speakFrench(FQ.qs[FQ.n].good, 1);
 }
-const FR_LOGS = { mele: "frq", revision: "frr", test: "frt", dictee: "frd" };
+const FR_LOGS = { mele: "frq", revision: "frr", test: "frt", dictee: "frd", chasse: "frc", examen: "frx" };
 function finishFrSeries() {
   const { mode, ok, qs, results } = FQ;
   logPractice(FR_LOGS[mode], ok, qs.length);
-  FM?.done.push({ t: mode === "dictee" ? "Dictée" : "Questions", s: ok, n: qs.length });
+  FM?.done.push({
+    t: { dictee: "Dictée", chasse: "Chasse aux fautes" }[mode] || "Questions",
+    s: ok,
+    n: qs.length,
+  });
   if (mode !== "revision") return;
   for (const key of new Set(qs.map((q) => q.key))) {
     const mine = results.filter((r) => r.q.key === key),
@@ -222,21 +256,26 @@ function finishFrSeries() {
 function frSeriesEndV() {
   const { mode, ok, qs, results } = FQ,
     missed = results.filter((r) => !r.right),
-    test = mode === "test",
+    test = SILENT_FR.includes(mode),
+    others = results.filter((r) => !r.q.key),
     byCourse = test
       ? `<table><tbody>${FRENCH_COURSES.map((c) => {
           const mine = results.filter((r) => r.q.key.startsWith(c.id + "."));
           return `<tr><td>${c.t}</td><td>${mine.filter((r) => r.right).length} / ${mine.length}</td></tr>`;
-        }).join("")}</tbody></table>`
+        }).join(
+          "",
+        )}${others.length ? `<tr><td>Phrases sans faute à reconnaître</td><td>${others.filter((r) => r.right).length} / ${others.length}</td></tr>` : ""}</tbody></table>`
       : "",
     text = {
       test: `Note : ${outOf20(ok, qs.length)} sur 20. Commence par le cours où la note est la plus basse.`,
       revision: "Les leçons réussies reviennent plus tard, les autres reviennent vite.",
       mele: missed.length ? "Tes erreurs repasseront en premier la prochaine fois." : "Aucune erreur.",
+      chasse: `Objectif : ${GOAL_HUNT} sur ${HUNT_LENGTH}, trois fois de suite.`,
+      examen: `${results.length < qs.length ? "Temps écoulé. " : ""}${ok >= GOAL_EXAM ? "Niveau expert atteint pour cet examen." : `Il faut ${GOAL_EXAM} pour le niveau expert.`} Commence par le cours le plus bas.`,
       dictee: missed.length ? "Relis chaque mot corrigé, puis écris-le une fois." : "Dictée sans faute.",
     }[mode];
   return `<div class="box st"><h1>${test ? "Test terminé" : ok === qs.length ? "Sans faute" : "Série terminée"}</h1><div class="big">${ok}<span style="font-size:.45em"> / ${qs.length}</span></div><p>${text}</p>${byCourse}<div class="r">${frAfterV(missed.length ? '<button class="b p" data-a="fragain">Refaire mes erreurs</button>' : "")}</div></div>
-  ${missed.length ? `<section class="st"><h2>À revoir</h2><ol class="miss">${missed.map(({ q, given }) => `<li>${q.ask ? `<p>${frBold(esc(q.ask))}</p>` : ""}<p><b>${esc(q.good)}</b></p><p class="m">Tu as répondu : ${esc(given || "rien")}. ${esc(q.why || "")}</p>${q.key ? `<p><a href="#cours/${q.key}">Relire « ${findLesson(q.key).l.t} »</a></p>` : ""}</li>`).join("")}</ol></section>` : ""}`;
+  ${missed.length ? `<section class="st"><h2>À revoir</h2><ol class="miss">${missed.map(({ q, given }) => `<li>${q.ask ? `<p>${frBold(esc(q.ask))}</p>` : ""}<p><b>${esc(q.full || q.good)}</b></p><p class="m">Tu as répondu : ${esc(given || "rien")}. ${esc(q.why || "")}</p>${q.key ? `<p><a href="#cours/${q.key}">Relire « ${findLesson(q.key).l.t} »</a></p>` : ""}</li>`).join("")}</ol></section>` : ""}`;
 }
 
 /* ---------- dictée ---------- */
@@ -281,13 +320,14 @@ const wordsV = (good, given) =>
 /* ---------- séance intense ---------- */
 const FR_INTENSE = [15, 30, 60];
 const frLeft = () => Math.max(0, Math.ceil((FM.end - Date.now()) / 60000));
-/* Un tour : questions, deux épreuves, questions, dictée flash, épreuve la plus faible. */
+/* Un tour : questions, deux épreuves, chasse aux fautes, questions, dictée flash, épreuve la plus faible. */
 function nextFrBlock() {
   const weakest = [...FR_KEYS].sort((a, b) => frLevel(a) - frLevel(b)),
-    turn = ["quiz", weakest[0], weakest[1], "quiz", "di", weakest[2]],
+    turn = ["quiz", weakest[0], "chasse", weakest[1], "quiz", "di", weakest[2]],
     block = turn[FM.step++ % turn.length];
   if (block === "quiz")
     return frDue().length ? act.frreview() : openFrSeries("mele", mixedQuestions(QUIZ_LENGTH));
+  if (block === "chasse") return act.frhunt();
   startFrGame(block, { tl: GAME_TIME });
 }
 /* Boutons de fin : la suite de la séance intense, ou les choix habituels. */
@@ -336,7 +376,7 @@ Object.assign(act, {
   frok() {
     if (FQ.given !== null) return;
     const given = $("#frw").value.trim();
-    if (given || FQ.mode === "test") frAnswer(given);
+    if (given || SILENT_FR.includes(FQ.mode)) frAnswer(given);
   },
   frnext() {
     if (FQ.given !== null) frNextQuestion();

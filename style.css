@@ -2129,3 +2129,26 @@ input[type="range"] {
 .rooms + h3 {
   margin-top: 18px;
 }
+.box table td:last-child {
+  white-space: nowrap;
+}
+.hunt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hunt button {
+  min-height: 46px;
+  min-width: 44px;
+  padding: 8px 12px;
+  font-size: 19px;
+  background: var(--card);
+  color: inherit;
+  border: 2px solid var(--ed);
+  border-radius: 12px;
+}
+#frbig {
+  width: 100%;
+  font-size: 17px;
+  line-height: 1.6;
+}

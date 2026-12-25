@@ -60,7 +60,9 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `soins-defis.js` | Compétition sur les cours : cinq épreuves chronométrées, niveaux, points, tournoi (`DEFIS`, `SD`) ; journal `d: "sd…"`, points dans `p` |
 | `soins-diapos.js`, `coffre/`, `tools/diapos.py` | Diapos dans chaque fiche (`SL`), paquets chiffrés, fabrication |
 | `francais-outils.js` | Écriture courte des leçons de français (`lecon`), comparaison stricte (`frSame`), conjugaison calculée (`conjugate`, `verbQuestion`) |
-| `cours-francais-*.js`, `francais-banques.js` | 90 leçons (orthographe, grammaire, conjugaison) ; mots, phrases et paires des épreuves |
+| `cours-francais-*.js`, `francais-banques.js` | 151 leçons (orthographe, grammaire, conjugaison, vocabulaire et style) ; mots, phrases et paires des épreuves |
+| `francais-expert.js`, `francais-objectif.js` | Chasse aux fautes, grandes dictées (`FG`), examen de cent points, page des six preuves (`frGoals`) |
+| `docs/couverture-francais.tsv`, `docs/exercices-francais.tsv`, `tools/couverture.py` | Chaque chapitre des livres face aux leçons ; fabrique `docs/COUVERTURE-FRANCAIS.xlsx` |
 | `francais.js`, `francais-epreuves.js` | Page Français, questions mêlées, test, dictée, séance intense (`FQ`, `FM`) ; cinq épreuves d'une minute (`FR_GAMES`, `FE`), journal `d: "fr…"` |
 | `francais-programme.js` | Quatre programmes (`FR_PLANS`), tâches du jour, calendrier ; choix dans `pref.v.fr` |
 | `accueil-epreuves.js` | Cartes des soins et du français dans « Jouer librement », réglage `#seance/sd-no`, `#seance/fr-mo` (`QUICK`) |

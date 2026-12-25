@@ -156,6 +156,9 @@ const PRACTICE = {
   frt: "Test de français",
   frd: "Dictée",
   fri: "Séance intense",
+  frc: "Chasse aux fautes",
+  frg: "Grande dictée",
+  frx: "Examen expert",
 };
 function logEntry(o) {
   S.log.push({ i: Date.now().toString(36) + rnd(1e6).toString(36), h: Date.now(), j: day(), ...o });
