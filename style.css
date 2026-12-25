@@ -1802,3 +1802,240 @@ nav a[aria-current] {
 .round[aria-current] {
   background: var(--rose);
 }
+
+/* ---------- soins infirmiers ---------- */
+.less a {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  font-size: 17px;
+}
+.less a span {
+  flex: 1;
+}
+.less a small {
+  color: var(--mut);
+}
+.opts {
+  display: grid;
+  gap: 10px;
+}
+.opts .b,
+.opts > span {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.35;
+  white-space: normal;
+  justify-content: flex-start;
+}
+.opts > span {
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  color: var(--mut);
+}
+.opts .yes,
+.slot.yes,
+.opts .said {
+  background: var(--menthe);
+  color: var(--noir);
+  border-color: var(--noir);
+  font-weight: 700;
+}
+.opts .bad,
+.slot.bad {
+  background: var(--rose);
+  color: var(--noir);
+  border-color: var(--noir);
+  font-weight: 700;
+}
+.note2 {
+  font-weight: 700;
+  color: var(--actt);
+}
+.fill {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.fill li {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  font-size: 17px;
+}
+.fill.wide li {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+.fill.wide li > span:first-child {
+  display: grid;
+}
+.fill small {
+  font-size: 14px;
+  color: var(--mut);
+}
+.slot {
+  min-height: 48px;
+  width: 100%;
+  padding: 6px 12px;
+  border: 2px dashed var(--ed);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  display: block;
+}
+.slot.cur {
+  border: 3px solid var(--act);
+}
+.slot.yes,
+.slot.bad {
+  border-style: solid;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+}
+.labels {
+  position: sticky;
+  bottom: 0;
+  max-height: 38vh;
+  overflow-y: auto;
+  background: var(--card);
+  border-top: 2px solid var(--line);
+  padding: 10px 4px 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+}
+.labels .b {
+  font-size: 16px;
+  padding: 8px 14px;
+  min-height: 48px;
+  white-space: normal;
+}
+.clz {
+  display: grid;
+  gap: 14px;
+}
+.clz p {
+  font-size: 18px;
+  line-height: 2.9;
+}
+.clz .slot {
+  display: inline-block;
+  width: auto;
+  min-width: 84px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  margin: 0 2px;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+.schema {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  background: #fff;
+  border: 2px solid var(--ed);
+  border-radius: 20px;
+  padding: 8px;
+}
+.schema text {
+  font:
+    700 14px Poppins,
+    sans-serif;
+  fill: #161513;
+  stroke: none;
+}
+.schema text.n {
+  fill: #fff;
+  text-anchor: middle;
+}
+.legend {
+  margin: 0;
+  padding-left: 1.6em;
+  columns: 2;
+  gap: 24px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.grid2 table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.grid2 td,
+.grid2 th {
+  font-size: 15px;
+  line-height: 1.4;
+  padding: 8px 8px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+}
+.miss {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+}
+.miss li {
+  border-left: 8px solid var(--rose);
+  padding-left: 12px;
+  display: grid;
+  gap: 4px;
+}
+.slide {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--ed);
+  border-radius: 12px;
+  background: #fff;
+}
+.slide.wait {
+  aspect-ratio: 1.414;
+  display: grid;
+  place-items: center;
+  color: #161513;
+}
+.slnav .b {
+  flex: 1;
+}
+input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--act);
+}
+.filepick {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.filepick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.labels p {
+  flex-basis: 100%;
+  font-size: 16px;
+}

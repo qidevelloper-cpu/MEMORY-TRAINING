@@ -182,7 +182,16 @@ async function cloud() {
           push();
         }
         status();
-        if (b !== JSON.stringify(S) && !g && !C && !LS && !fl && !LE && !A.contains(document.activeElement))
+        if (
+          b !== JSON.stringify(S) &&
+          !g &&
+          !C &&
+          !LS &&
+          !fl &&
+          !LE &&
+          !SI &&
+          !A.contains(document.activeElement)
+        )
           render();
       },
       () => {
@@ -648,9 +657,8 @@ function weekRow() {
 const doneNow = (k) => logs(k).some((e) => e.j === day());
 /* Accueil : une seule chose à faire en premier, la prochaine tâche du programme. */
 function hero() {
-  const p = programme(),
-    n = streak(),
-    tasks = p && !p.over ? dayTasks(p) : [],
+  const n = streak(),
+    tasks = todayTasks(),
     left = tasks.filter((x) => !x.ok),
     first = K.find((k) => !doneNow(k)) || "im";
   let title =
@@ -751,7 +759,7 @@ function proV() {
   const versets = bibleLearned(),
     lecons = allLessons.filter((x) => lessonUnit(x.key)).length,
     fact = (x, one, many) => `<span><b>${fmt(x)}</b>${x > 1 ? many : one}</span>`;
-  return `<div class="st" style="gap:44px">${pageHead("progres", "Progrès", "", `<div class="facts">${fact(days().size, "jour joué", "jours joués")}${fact(streak(), "jour de série", "jours de série")}${fact(versets, "verset appris", "versets appris")}${fact(lecons, "leçon acquise", "leçons acquises")}</div>`)}<section class="st"><h2>Mes records</h2><p>Touche une épreuve pour voir ses derniers essais.</p><div class="lv">${K.map(
+  return `<div class="st" style="gap:44px">${pageHead("progres", "Progrès", "", `<div class="facts">${fact(days().size, "jour joué", "jours joués")}${fact(streak(), "jour de série", "jours de série")}${fact(versets, "verset appris", "versets appris")}${fact(lecons, "leçon acquise", "leçons acquises")}${fact(sheetsKnown().length, "fiche infirmière", "fiches infirmières")}</div>`)}<section class="st"><h2>Mes records</h2><p>Touche une épreuve pour voir ses derniers essais.</p><div class="lv">${K.map(
     (k) => {
       const b = best(k),
         v = level(k);
@@ -775,6 +783,7 @@ function route() {
   else if (setup?.k !== s) setup = { k: s, n: lvN(s) };
   if (v !== "championnat" || !CH[s]) chSet = null;
   else if (chSet?.k !== s) chSet = chPick(s);
+  nursingRoute(v, s);
   if (v !== "cours" || !findLesson(s)) LE = null;
   else if (LE?.key !== s) LE = { key: s, ph: "read" };
 }
@@ -787,7 +796,7 @@ function render() {
   clearInterval(tm);
   clearInterval(chTimer);
   document.body.classList.remove("play");
-  $("#hd").hidden = !!(LS && view() === "bible");
+  $("#hd").hidden = !!(LS && view() === "bible") || !!SI;
   const v = view(),
     h = v === "seance" && !setup;
   document.body.style.setProperty("--sec", SEC[secOf(v)]);

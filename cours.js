@@ -135,13 +135,15 @@ function lessonState(key) {
 }
 function coursesV() {
   if (LE) return lessonV();
+  if (isNursing()) return nursingV();
   const open = COURSES.find((c) => c.id === sub());
   if (open) return courseV(open);
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
   return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
   ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
-  <section class="st"><h2>Les ${COURSES.length} cours</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${COURSES.map(
+  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}</div></section>
+  <section class="st"><h2>Les ${COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${COURSES.map(
     (c, i) => {
       const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;
       return tile({

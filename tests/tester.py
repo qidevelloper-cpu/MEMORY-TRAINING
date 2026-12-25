@@ -514,7 +514,7 @@ def se_reperer_et_revenir(o):
     for h, titre in titres.items():
         p.evaluate("scrollTo(0, 900)")
         p.click(f'header a[href="#{h}"]')
-        p.wait_for_selector(".head h1")
+        p.wait_for_function("(t) => $('.head h1')?.innerText === t", arg=titre)  # la page change juste après l'adresse
         assert p.locator("h1").count() == 1 and p.locator(".head h1").inner_text() == titre
         assert p.evaluate("scrollY") == 0, "on arrive en haut de la page"
         taille = p.evaluate("['.head h1', 'main h2', 'main p'].map(s => $(s) ? parseFloat(getComputedStyle($(s)).fontSize) : 0)")
@@ -645,15 +645,253 @@ def sauvegarde_en_ligne_simulee(o):
     assert "sur ton compte" in p.locator("#sync").inner_text()
 
 
+REPONDRE_SOINS = """() => { window.repondre = (juste) => { const q = SI.qs[SI.n];
+  if (q.kind === 'choice') return act.sipick(q.choices.indexOf(juste ? q.good : q.choices.find(c => c !== q.good)));
+  if (juste) { const pris = new Set(); q.good.forEach((g, i) => { const k = q.pool.findIndex((w, j) => w === g && !pris.has(j)); pris.add(k); SI.put[i] = k; }); }
+  act.sicheck(); }; }"""
+
+
+@test
+def soins_contenu_des_fiches(o):
+    """Chaque fiche est complète, chaque diapo utile est reliée à une fiche, chaque question a une seule bonne réponse."""
+    p = o.page()
+    defauts = p.evaluate("""() => { const out = [], cles = new Set();
+      for (const x of allSheets) { const f = x.f, dire = (m) => out.push(x.key + ' : ' + m);
+        if (cles.has(x.key) || !/^[a-z]{2}\\.[a-z0-9]+$/.test(x.key)) dire('clé'); cles.add(x.key);
+        if (!REGIONS[f.r] || f.e.length < 3 || !f.c.length) dire('incomplète');
+        for (const s of [...f.e, ...f.d]) if (!keywords(s).length || /[{}]/.test(plainText(s))) dire('mot-clé : ' + s);
+        for (const [q, bon, faux, dit] of f.c) if (faux.length !== 3 || new Set([bon, ...faux].map(norm)).size !== 4 || !dit) dire('QCM : ' + q);
+        for (const [t, h, l] of f.a || []) if (l.some(r => r.length !== h.length)) dire('tableau : ' + t);
+        for (const [a, b] of [f.p, f.x].filter(Boolean)) if (a > b || b > x.c.slides) dire('diapos'); }
+      for (const s of SCHEMAS) if (!findSheet(s.key)) out.push('schéma ' + s.id);
+      return out; }""")
+    assert defauts == [], defauts[:5]
+    assert p.evaluate("[allSheets.length, Math.max(...SOINS.map(c => Array.from({length: c.slides}, (_, i) => i + 1).filter(n => !c.f.some(f => [f.p, f.x].some(r => r && n >= r[0] && n <= r[1]))).length)) <= 10]") == [89, True], "diapos sans fiche"
+    # Les mauvaises réponses fabriquées : quatre choix différents, jamais un mot déjà lisible dans la phrase.
+    casse = p.evaluate("""() => { const out = []; for (let k = 0; k < 15; k++) for (const x of allSheets) for (const q of [...fullSeries(x), ...shortSeries(x)]) {
+        if (q.kind === 'choice' && (q.choices.length !== 4 || new Set(q.choices.map(norm)).size !== 4 || !q.choices.includes(q.good))) out.push([x.key, q.ask, q.choices]);
+        if (q.kind === 'place' && (q.slots.length !== q.good.length || q.good.some(g => !q.pool.includes(g)))) out.push([x.key, q.ask]); } return out; }""")
+    assert casse == [], casse[:3]
+
+
+@test
+def soins_chaque_fiche_se_reussit(o):
+    p = o.page(largeur=360)
+    p.goto(o.url + "#cours/si")
+    p.evaluate(REPONDRE_SOINS)
+    o.photo(p, "soins_accueil", True)
+    p.click('a.tile[href="#cours/si-os"]')
+    p.wait_for_selector(".less a")
+    o.largeur_ok(p)
+    o.photo(p, "soins_cours", True)
+    vues = set()
+    for cle in p.evaluate("allSheets.map(x => x.key)"):
+        p.evaluate("(k) => { location.hash = 'cours/si-' + k; }", cle)
+        p.wait_for_function("(t) => $('h1')?.textContent.replace(/\\u00a0/g, ' ') === t", arg=p.evaluate("(k) => findSheet(k).f.t", cle))
+        o.largeur_ok(p)
+        if cle in ("os.long", "mu.epaule", "di.vue", "ne.cerveau"):
+            o.photo(p, "fiche_" + cle.replace(".", "_"), True)
+        p.click(f'[data-a="sisheet:{cle}"]')
+        for _ in range(p.evaluate("SI.qs.length")):
+            o.largeur_ok(p)
+            genre = p.evaluate("SI.qs[SI.n].type")
+            if genre not in vues:
+                o.photo(p, "question_" + genre, True)
+            p.evaluate("repondre(true)")
+            assert p.evaluate("SI.results.at(-1).right"), (cle, genre)
+            if genre not in vues:
+                o.photo(p, "corrige_" + genre, True)
+            vues.add(genre)
+            p.click("[data-a=sinext]")
+        assert "Fiche apprise" in p.locator(".lesson").inner_text(), cle
+    assert vues == {"trou", "qui", "liste", "tableau", "schema", "qcm"}, vues
+    assert p.evaluate("allSheets.every(x => sheetUnit(x.key)[1] === today() + 1 && sheetUnit(x.key)[3] === 100)")
+    # Les fiches ne se mélangent ni aux versets ni aux leçons, et reviennent le lendemain.
+    assert p.evaluate("[dueList(today() + 9).length, newToday(), lessonsDue().length, sheetsDue().length]") == [0, 0, 0, 0]
+    p.evaluate("() => { const v = Date.now; Date.now = () => v() + 864e5; act.sireview(); }")
+    assert p.evaluate("sheetsDue().length") == 89 and p.evaluate("new Set(SI.qs.map(q => q.key)).size") == 6
+    for _ in range(p.evaluate("SI.qs.length")):
+        p.evaluate("() => { repondre(true); act.sinext(); }")
+    assert p.evaluate("sheetsDue().length") == 83
+    assert p.evaluate("sheetUnit(SI.qs[0].key).slice(0, 2)") == [1, p.evaluate("today() + 7")]
+
+
+@test
+def soins_echec_exercices_et_examen(o):
+    p = o.page(hash="#cours/si-ne.craniens")
+    p.evaluate(REPONDRE_SOINS)
+    p.click('[data-a="sisheet:ne.craniens"]')
+    for i in range(p.evaluate("SI.qs.length")):
+        p.evaluate("repondre(false)")
+        if i == 0:
+            o.photo(p, "soins_erreur", True)
+        p.click("[data-a=sinext]")
+    assert "Il faut" in p.locator(".lesson").inner_text() and not p.evaluate("!!sheetUnit('ne.craniens')")
+    o.photo(p, "soins_a_revoir", True)
+    p.click("[data-a=siagain]")
+    assert p.evaluate("SI.mode") == "exo"
+    p.click("[data-a=siquit]")
+    p.wait_for_selector(".head h1")
+    assert p.evaluate("sub()") == "si-ne.craniens", "on revient à la fiche"
+    # Chaque exercice s'ouvre ; un exercice seul ne valide pas la fiche.
+    for a in p.evaluate("[...document.querySelectorAll('.menu [data-a]')].map(e => e.dataset.a)"):
+        p.click(f'[data-a="{a}"]')
+        for _ in range(p.evaluate("SI.qs.length")):
+            o.largeur_ok(p)
+            p.evaluate("() => { repondre(true); act.sinext(); }")
+        p.click("[data-a=siquit]")
+        p.wait_for_selector(".menu")
+    assert not p.evaluate("!!sheetUnit('ne.craniens')")
+    # Texte à trous au doigt : on remplit, on retire, on valide.
+    p.evaluate("save('pref', { ...S.pref.v, sitrou: 3 })")
+    p.click('[data-a="sihole:ne.craniens"]')
+    o.photo(p, "soins_trous", True)
+    p.locator(".labels .b").first.click()
+    assert p.evaluate("SI.put[0] !== null && SI.cur === 1")
+    p.locator(".slot").first.click()
+    assert p.evaluate("SI.put[0] === null && SI.cur === 0")
+    p.click("[data-a=siquit]")
+    # Réciter, puis comparer.
+    p.click('[data-a="sirecite:ne.craniens"]')
+    for _ in range(p.evaluate("SI.x.f.e.length")):
+        for _ in range(4):
+            p.locator('[data-a^="sistage:"]').first.click()
+        p.click("[data-a=siline]")
+    p.click("[data-a=siall]")
+    p.locator('[data-a^="sisaid"]').first.click()
+    assert "1 sur 4" in p.locator(".lesson").inner_text() and p.evaluate("doneToday('sic')")
+    o.photo(p, "soins_reciter", True)
+    # Examen : pas de correction avant la fin ; le temps écoulé termine l'examen.
+    p.evaluate("act.siexam('tout')")
+    assert p.evaluate("new Set(SI.qs.map(q => q.key)).size") == 20
+    for i in range(5):
+        p.evaluate("(i) => repondre(i < 3)", i)
+        assert p.locator(".opts .yes").count() == 0
+    p.wait_for_function("/^1[45]:/.test($('#siclk').textContent)")
+    p.evaluate("SI.t0 -= 9e5")
+    p.wait_for_function("SI.n === SI.qs.length")
+    t = p.locator(".lesson").inner_text()
+    assert "Examen terminé" in t and "15 questions sans réponse" in t and "3 sur 20" in t, t[:200]
+    o.photo(p, "soins_examen", True)
+
+
+@test
+def soins_dix_programmes(o):
+    """Chaque programme passe par les 89 fiches une seule fois, garde le dimanche léger et tient sa durée."""
+    import datetime as dt
+
+    import icalendar
+
+    c = o.nav.new_context(viewport={"width": 360, "height": 740}, timezone_id="Africa/Abidjan", accept_downloads=True)
+    p = c.new_page()
+    p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    p.goto(o.url + "?sw#cours/si-prog")
+    p.wait_for_selector(".plans")
+    o.largeur_ok(p)
+    o.photo(p, "programmes_infirmiers", True)
+    assert p.locator(".plans button").count() == 10
+    bornes = {1: (5, 6), 2: (6, 6), 3: (7, 8), 4: (15, 16), 5: (9, 10), 6: (12, 13), 7: (5, 7), 8: (8, 10), 9: (25, 26), 10: (17, 19)}
+    for k, (bas, haut) in bornes.items():
+        for decalage in range(7):  # commencer n'importe quel jour de la semaine
+            n, seul, dimanche, semaines = p.evaluate(
+                "([k, d]) => { const p = { ...NURSE_PLANS[k], start: today() + d }, l = nurseSchedule(p, p.start, allSheets), f = l.flatMap(x => x.sheets.map(y => y.key)); return [f.length, new Set(f).size, l.filter(x => weekday(x.d) === 6 && x.sheets.length).length, planWeeksLong(p)]; }",
+                [k, decalage],
+            )
+            assert (n, seul, dimanche) == (89, 89, 0) and bas <= semaines <= haut, (k, decalage, n, seul, dimanche, semaines)
+        p.evaluate("(k) => act.siplan(k)", k)
+        p.wait_for_selector("#sitime")
+        o.largeur_ok(p)
+        p.fill("#sitime", "20:15")
+        with p.expect_download() as d:
+            p.click("[data-a=siics]")
+        brut = Path(d.value.path()).read_bytes()
+        assert max(map(len, brut.split(b"\r\n"))) <= 75
+        seances = [e for e in icalendar.Calendar.from_ical(brut).walk("VEVENT")]
+        jours = [e["DTSTART"].dt for e in seances]
+        assert len(set(jours)) == len(jours) and all((j.hour, j.minute) == (20, 15) for j in jours) and jours[0].date() >= dt.date.fromisoformat(p.evaluate("day()"))
+        assert sum(str(e["DESCRIPTION"]).count("- ") for e in seances) >= 89
+        assert p.evaluate("nurseTasks(nursePlan()).every(t => act[t.a.split(':')[0]])")
+    assert p.evaluate("SOINS.map((c, i) => { const p = { ...NURSE_PLANS[2], start: today() }; return nurseSchedule(p, p.start, allSheets).filter(x => Math.floor((x.d - p.start) / 7) === i).flatMap(x => x.sheets).every(x => x.c === c); })") == [True] * 6
+    # La tâche se coche quand la fiche est apprise, et la suivante attend demain.
+    p.evaluate("act.siplan(3)")
+    p.evaluate("() => { const v = Date.now, d = (7 - weekday(today())) % 7; Date.now = () => v() + d * 864e5; const D = Date; }")
+    avant = p.evaluate("[sheetQuota(nursePlan(), today()), nurseTasks(nursePlan()).filter(t => !t.ok).length]")
+    assert avant[0] == avant[1] == 2, avant
+    p.evaluate("() => { for (const x of sheetsLeft(nursePlan()).slice(0, 2)) gradeSheet(x.key, 1); }")
+    assert p.evaluate("nurseTasks(nursePlan()).filter(t => /^Apprendre/.test(t.t)).map(t => t.ok)") == [True, True]
+
+
+@test
+def soins_avec_le_programme_memoire(o):
+    p = o.page(largeur=360)
+    p.evaluate("() => { act.pplan(6); act.siplan(5); }")
+    p.click('nav [href="#seance"]')
+    p.wait_for_selector(".tasks")
+    o.largeur_ok(p)
+    o.photo(p, "accueil_deux_programmes", True)
+    assert "Soins infirmiers" in p.locator("main .grp h3").first.inner_text()
+    deux = p.evaluate("todayTasks().length")
+    p.evaluate("act.siplan(10)")
+    assert p.evaluate("todayTasks().length") <= deux and "Ce programme allège" in p.locator("main").inner_text()
+    p.click('[data-a="sipause:1"]')
+    assert p.evaluate("todayTasks().every(t => t.s === 'soins')")
+    o.photo(p, "mon_programme_infirmier", True)
+    p.click("[data-a=sistop]")
+    assert p.locator(".plans button").count() == 10
+    # La progression infirmière voyage avec le reste.
+    p.evaluate("gradeSheet('os.long', 1)")
+    code = p.evaluate("JSON.stringify(S)")
+    q = o.page(hash="#progres")
+    q.fill("#bk", code)
+    q.click("[data-a=bkload]")
+    assert q.evaluate("sheetUnit('os.long')[3]") == 100
+
+
+@test
+def soins_diapos_importees(o):
+    """Diapos absentes du site public, importées dans le téléphone, lisibles sans réseau et après une mise à jour."""
+    import json
+
+    assert not (RACINE / "diapos").exists(), "les diapos ne doivent jamais être dans le dépôt"
+    image = "UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA"
+    c = o.nav.new_context(viewport={"width": 390, "height": 844})
+    p = c.new_page()
+    p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    p.goto(o.url + "?sw#cours/si-os.long")
+    p.click('[data-a="slopen:os.long.17"]')
+    p.wait_for_selector("#slfile", state="attached")
+    assert "Diapo 17 sur 230" in p.locator("main").inner_text()
+    o.photo(p, "diapos_absentes")
+    fichier = lambda n: {"name": "diapos-os.json", "mimeType": "application/json", "buffer": json.dumps({"diapos": "os", "paquets": [[image] * min(20, n - i) for i in range(0, n, 20)]}).encode()}
+    p.set_input_files("#slfile", {"name": "autre.json", "mimeType": "application/json", "buffer": b'{"diapos":"os","paquets":[["<img onerror=1>"]]}'})
+    p.wait_for_function("$('#slmsg').textContent.includes('refusé')")
+    p.set_input_files("#slfile", fichier(230))
+    p.wait_for_selector("img.slide")
+    p.evaluate("navigator.serviceWorker.ready.then(() => 1)")
+    p.reload()
+    p.wait_for_function("navigator.serviceWorker.controller")
+    # Une nouvelle version efface ses anciens fichiers, jamais les diapos.
+    assert "palais-diapos" in p.evaluate("caches.keys()") and "palais-diapos" in (RACINE / "sw.js").read_text(encoding="utf-8")
+    c.set_offline(True)
+    p.goto(o.url + "?sw#cours/si-diapos-os")
+    p.reload()
+    p.wait_for_selector("img.slide")
+    p.click('[data-a="slgo:1"]')
+    p.wait_for_function("SL.n === 2 && SL.src")
+    p.evaluate("showSlide(999)")
+    p.wait_for_function("SL.n === 230 && SL.src")
+    assert p.locator('[data-a="slgo:1"]').is_disabled()
+
+
 @test
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(
-                    "[...document.querySelectorAll('button,nav a,a.round,select,input[type=text]')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.outerHTML.slice(0, 80))"
+                    "[...document.querySelectorAll('button,nav a,a.round,a.b,.less a,select,input[type=text]')].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43).map(e => e.outerHTML.slice(0, 80))"
                 )
                 assert not petits, f"{h} : zones trop petites {petits[:3]}"
                 if theme == "dark" and largeur == 390:

@@ -30,7 +30,7 @@ L'appli tourne comme artifact claude.ai (page + base de données par utilisateur
 - Compte propriétaire : publier les fichiers changés par-dessus l'artifact existant, puis noter la nouvelle version dans le journal.
 - Autre compte : pousser le code, écrire « à publier » dans le journal. S'il veut l'appli chez lui, créer un artifact séparé avec les capacités `db` et `user`, et noter son adresse aussi. La progression passe d'un compte à l'autre avec Progrès, « Emporter ma progression ».
 
-À publier : `index.html`, `style.css`, `manifest.json`, tous les `*.js` sauf `sw.js`, `*.webp`, `bible/*.json`, `polices/*.woff2`, `icones/*.png`. Pas `docs`, `tests`, `tools`.
+À publier : `index.html`, `style.css`, `manifest.json`, tous les `*.js` sauf `sw.js` (les `diapos/` déjà publiées restent), `*.webp`, `bible/*.json`, `polices/*.woff2`, `icones/*.png`. Pas `docs`, `tests`, `tools`.
 
 Version installable : GitHub Pages sert la branche `main` à https://qidevelloper-cpu.github.io/MEMORY-TRAINING/. Un push sur `main` met à jour le téléphone. Il n'y a pas de compte dans cette version : la progression reste sur l'appareil. L'adresse `github.io` est partagée avec les autres sites du compte GitHub : clés et caches doivent garder leur préfixe (`palais`).
 
@@ -50,6 +50,11 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `cours-memoire.js` | Leçons de mémoire, chiffres, révision et compétition |
 | `cours-pratique.js` | Leçons : quotidien, lecture et étude, calcul mental |
 | `cours.js` | Liste des cours, lecture, exemple pas à pas, questions, révision des leçons (`COURSES`, `LE`) |
+| `cours-soins-*.js` | 89 fiches infirmières (os, articulations, muscles, digestif, nerfs), écrites avec nos mots ; format en tête de `cours-soins-os.js` |
+| `soins-schemas.js`, `soins-questions.js` | Schémas muets dessinés pour l'appli ; cours (`SOINS`), fabrication des questions et séries |
+| `soins.js` | Pages des soins infirmiers, séries, récitation, examen blanc (`SI`) |
+| `soins-programmes.js` | Dix programmes infirmiers (`NURSE_PLANS`), `todayTasks()` pour l'accueil, calendrier |
+| `soins-diapos.js`, `tools/diapos.py` | Lecteur de diapos et fabrication des paquets |
 | `programme.js` | Programmes de 3, 6 et 12 mois (`PLANS`), page `#programme`, calendrier `.ics`, tâches du jour, copie de la progression |
 | `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |
 | `demarrage.js` | Lancement ; toujours chargé en dernier |
@@ -59,7 +64,7 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 État (`localStorage`, clé `palais1`, et base `data/users/<id>/`) :
 - `log` : parties jouées `{i, h, j, d, s, n, t, l}` ; un document par mois.
 - `pref`, `pal`, `tab`, `seen` : `{t, v}`, le plus récent gagne. `tab.v[14] = {w: image, p: personnage, a: action, e: erreurs}`.
-- `docs` : `b42` (livre de la Bible, rang à partir de 0) ou `t…` (texte). `u["3.16"] = [étape, jour dû, dernier jour]`, en jours depuis 1970. Fusion passage par passage. `docs.cours.u["tr.x11"]` suit la même forme, avec le meilleur temps en 4e.
+- `docs` : `b42` (livre de la Bible, rang à partir de 0) ou `t…` (texte). `u["3.16"] = [étape, jour dû, dernier jour]`, en jours depuis 1970. Fusion passage par passage. `docs.cours.u["tr.x11"]` suit la même forme, avec le meilleur temps en 4e. `docs.soins.u["os.forme"]` aussi, avec le meilleur score sur 100 en 4e et le premier jour en 5e. `pref.v.si = {p: programme, s: départ, at: heure, pause}`.
 
 ## Règles
 
@@ -69,6 +74,8 @@ Un bouton `data-a="nom:valeur"` appelle `act.nom("valeur")`. Une rubrique ajoute
 - Pas de `light-dark()` ni de nouveauté CSS : vieux téléphones. Zones touchables de 44 px, textes de 14 px au moins. Vérifier à 360 et 390 px, clair et sombre.
 - Vraies photos libres seulement, tirées « le moins vu d'abord ». Voir le skill `photos-palais-de-memoire`.
 - Aucune clé, aucun jeton, aucun livre ni extrait de livre dans le dépôt. Les leçons sont écrites avec nos mots et nos exemples.
+- Diapos du cours (M. Kouakou Alexis, INFAS de Daloa) : **jamais dans ce dépôt**, qui est public. Elles sont dans l'artifact privé (`diapos/<cours>-<n>.json`) et dans le téléphone de Daniel (import, cache `palais-diapos`). Pour les refaire : `tools/diapos.py`, avec les PDF que Daniel redonne. Ne pas partager l'artifact tant qu'il les contient.
+- Fiches infirmières : suivre le cours, avec ses mots (cubitus, omoplate). Un doute se signale dans `n`, il ne se corrige pas en silence.
 - Projet séparé de Révision INFAS : ne jamais mélanger les dépôts.
 - Décor choisi par Daniel (24/12/2026) : fond papier ou noir, contours noirs, ombres nettes, orange, jaune, bleu, violet, menthe, notes au pinceau. Texte noir sur les couleurs. Barre de cinq rubriques en bas.
 - Se repérer d'abord (demande de Daniel, 24/12/2026) : une couleur = une rubrique (`SEC`), partout. Chaque page : `pageHead` (titre 36 px et plus), sections `section.st` avec trait et `h2` de 28 px et plus, texte de 17 px. Un seul grand bouton par section, explications longues dans un `details`. Un sous-écran a son adresse (`#cours/tr.x7`, lu par `route()`) pour que la touche Retour marche.

@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798153952-491c`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798173197-5e9a`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,17 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : soins infirmiers
+
+Demande de Daniel : maîtriser six cours de l'INFAS (résumés entiers et détails), avec des exercices utiles, ses diapos et les dix programmes proposés.
+- 89 fiches écrites après lecture du texte des 1 109 diapos : essentiel, détails, listes, tableaux, « qui suis-je », QCM expliqués. 14 schémas redessinés.
+- Une fiche est apprise à 80 %, puis revient à 1, 7, 30, 90, 180 et 365 jours. Exercices : réciter, trous (3 niveaux), listes, tableaux, schéma muet, qui suis-je, QCM, examen blanc de 20 questions.
+- Dix programmes (`NURSE_PLANS`), n° 5 « Par région du corps » conseillé. Ils glissent si un jour est manqué. Accueil : soins d'abord, puis mémoire ; le n° 10 allège la séance de mémoire. Calendrier `.ics` avec le nom des fiches.
+- Diapos : Daniel les veut dans l'appli. Le site GitHub est public et les diapos sont signées par son enseignant : elles sont donc dans l'artifact privé et, sur le téléphone, importées par lui à partir de six fichiers. Rien dans le dépôt ; `tools/audit.py` bloque si elles y arrivent.
+- Points du cours à vérifier avec l'enseignant : affichés dans les fiches (champ `n`), par exemple 208 os, pseudarthrose, nerf cubital, acide gastrique.
+- Barre du bas cachée pendant une série ; étiquettes collées en bas de l'écran.
+- Reste : les légendes des schémas sans texte n'ont été vues qu'en miniature ; avis de Daniel sur la difficulté ; import des diapos sur son téléphone à confirmer.
 
 ## 2026-12-24 : se repérer facilement
 

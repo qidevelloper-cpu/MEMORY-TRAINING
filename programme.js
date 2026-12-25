@@ -135,6 +135,11 @@ const PRACTICE = {
   cal: "Calcul rapide",
   cou: "Leçon",
   lec: "Lecture",
+  sif: "Fiche infirmière",
+  sir: "Révision des fiches",
+  sie: "Exercice infirmier",
+  sic: "Fiche récitée",
+  exa: "Examen blanc",
 };
 function logEntry(o) {
   S.log.push({ i: Date.now().toString(36) + rnd(1e6).toString(36), h: Date.now(), j: day(), ...o });
@@ -192,25 +197,27 @@ function dayTasks({ phase, theme, week = 1 }) {
   return [...warm, ...middle, ...lesson, review, learn];
 }
 const GROUPS = {
+  soins: "Soins infirmiers",
   atelier: "Échauffement",
   seance: "Épreuves d'une minute",
   championnat: "Défi de 5 minutes",
   cours: "Leçon",
   bible: "Bible",
 };
+const taskButtons = (tasks) =>
+  tasks
+    .map(
+      (x) =>
+        `<button data-a="${x.a}" class="${x.ok ? "ok" : ""}"><i aria-hidden="true">${x.ok ? "✓" : ""}</i><span>${x.t}</span><small>${x.ok ? "Fait" : ""}</small></button>`,
+    )
+    .join("");
 /* Les tâches rangées par rubrique : même couleur et même icône que dans la barre du bas. */
 function taskGroups(tasks) {
   return [...new Set(tasks.map((x) => x.s))]
-    .map(
-      (s) =>
-        `<div class="grp" style="--c:${SEC[s]}"><h3>${icon(s)}${GROUPS[s]}</h3><div class="tasks">${tasks
-          .filter((x) => x.s === s)
-          .map(
-            (x) =>
-              `<button data-a="${x.a}" class="${x.ok ? "ok" : ""}"><i aria-hidden="true">${x.ok ? "✓" : ""}</i><span>${x.t}</span><small>${x.ok ? "Fait" : ""}</small></button>`,
-          )
-          .join("")}</div></div>`,
-    )
+    .map((s) => {
+      const tab = s === "soins" ? "cours" : s; // les soins infirmiers sont dans la rubrique Cours
+      return `<div class="grp" style="--c:${SEC[tab]}"><h3>${icon(tab)}${GROUPS[s]}</h3><div class="tasks">${taskButtons(tasks.filter((x) => x.s === s))}</div></div>`;
+    })
     .join("");
 }
 /* Couleurs des étapes du programme. */
@@ -232,13 +239,18 @@ function planCards() {
     .join("")}</div>`;
 }
 function programmeV() {
-  const p = programme();
-  if (!p)
-    return `<section class="st"><h2>Choisis ton programme</h2><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche. Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier.</p>${planCards()}</section>`;
-  const head = p.over
-    ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
-    : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
-  return `<section class="st"><h2>À faire aujourd'hui</h2>${head}${taskGroups(dayTasks(p))}<div><a class="b" href="#programme">Mon programme et mon calendrier</a></div></section>`;
+  const p = programme(),
+    np = nursePlan();
+  if (!p && !np)
+    return `<section class="st"><h2>Choisis ton programme</h2><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche. Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier.</p>${planCards()}<div><a class="b" href="#cours/si-prog">Programmes soins infirmiers</a></div></section>`;
+  const nurse = np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : "",
+    memory =
+      !p || nursePref().pause
+        ? ""
+        : p.over
+          ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
+          : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
+  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}<a class="b" href="#programme">${np ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
 }
 /* ---------- page « Mon programme » ---------- */
 function planV() {
@@ -330,11 +342,10 @@ function icsLine(name, value) {
   return out + row;
 }
 const icsText = (t) => t.replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
-function planIcs() {
-  const time = planTime(),
-    now = new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
+function planIcs(events = planEvents(), time = planTime()) {
+  const now = new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
     rows = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Memory Training//FR", "CALSCALE:GREGORIAN"];
-  for (const e of planEvents()) {
+  for (const e of events) {
     const late = e.after || 0;
     rows.push(
       "BEGIN:VEVENT",
@@ -357,6 +368,14 @@ function planIcs() {
     );
   }
   return [...rows, "END:VCALENDAR", ""].join("\r\n");
+}
+function downloadIcs(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/calendar" })),
+    a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 /* Un lien Google Agenda par étape restante : une séance quotidienne, du lundi au samedi. */
 function googleLinks() {
@@ -396,7 +415,7 @@ function readBackup(text) {
   merge("log", { k: "log", l: x.log });
   for (const k of KEYS) if (x[k]?.t && x[k].v) merge(k, { k, t: x[k].t, j: JSON.stringify(x[k].v) });
   for (const [id, d] of Object.entries(x.docs || {}))
-    if (/^(b\d{1,2}|t[a-z0-9]+|cours)$/.test(id) && d?.v)
+    if (/^(b\d{1,2}|t[a-z0-9]+|cours|soins)$/.test(id) && d?.v)
       merge(id, { k: "doc", t: d.t, j: JSON.stringify(d.v) });
   remote = {}; // tout sera renvoyé vers ce compte
   save();
@@ -413,12 +432,7 @@ Object.assign(act, {
     scrollTo(0, 0);
   },
   pics() {
-    const url = URL.createObjectURL(new Blob([planIcs()], { type: "text/calendar" })),
-      a = document.createElement("a");
-    a.href = url;
-    a.download = `memory-training-${S.pref.v.plan || 3}-mois.ics`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    downloadIcs(planIcs(), `memory-training-${S.pref.v.plan || 3}-mois.ics`);
     $("#icsmsg").textContent =
       "Fichier téléchargé. Ouvre-le depuis la notification ou tes téléchargements, avec Google Agenda ou ton calendrier.";
   },

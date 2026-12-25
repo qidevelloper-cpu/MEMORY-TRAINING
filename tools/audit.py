@@ -172,6 +172,8 @@ def controler_version(racine, r):
 
 
 def controler_secrets(racine, r):
+    if (racine / "diapos").exists() or list(racine.rglob("diapos-*.json")):
+        r.note("BLOQUANT", "diapos", "diapos du cours dans le dossier du dépôt public : les ranger ailleurs")
     for f in racine.rglob("*"):
         if f.is_file() and ".git" not in f.parts and f.suffix in {".js", ".py", ".md", ".html", ".json", ".css", ".txt"}:
             texte = f.read_text(encoding="utf-8", errors="replace")
