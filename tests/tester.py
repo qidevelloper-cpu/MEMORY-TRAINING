@@ -2,7 +2,7 @@
 """Teste l'application dans un vrai navigateur (Chromium, Playwright).
 
 Usage : python3 tests/tester.py [--captures DOSSIER] [nom_du_test …]
-Installe si besoin : pip install playwright icalendar recurring-ical-events pillow cryptography && playwright install chromium
+Installe si besoin : pip install playwright icalendar recurring-ical-events pillow cryptography openpyxl && playwright install chromium
 Affiche RÉSULTAT n / m et sort avec le code 1 si un test échoue.
 """
 import argparse
@@ -646,6 +646,7 @@ def sauvegarde_en_ligne_simulee(o):
 
 
 REPONDRE_SOINS = """() => { window.repondre = (juste) => { const q = SI.qs[SI.n];
+  if (q.kind === 'write') { $('#siw').value = juste ? q.good : 'zzz'; return act.siwrite(); }
   if (q.kind === 'choice') return act.sipick(q.choices.indexOf(juste ? q.good : q.choices.find(c => c !== q.good)));
   if (juste) { const pris = new Set(); q.good.forEach((g, i) => { const k = q.pool.findIndex((w, j) => w === g && !pris.has(j)); pris.add(k); SI.put[i] = k; }); }
   act.sicheck(); }; }"""
@@ -666,7 +667,7 @@ def soins_contenu_des_fiches(o):
       for (const s of SCHEMAS) if (!findSheet(s.key)) out.push('schéma ' + s.id);
       return out; }""")
     assert defauts == [], defauts[:5]
-    assert p.evaluate("[allSheets.length, Math.max(...SOINS.map(c => Array.from({length: c.slides}, (_, i) => i + 1).filter(n => !c.f.some(f => [f.p, f.x].some(r => r && n >= r[0] && n <= r[1]))).length)) <= 10]") == [89, True], "diapos sans fiche"
+    assert p.evaluate("[allSheets.length, Math.max(...SOINS.map(c => Array.from({length: c.slides}, (_, i) => i + 1).filter(n => !c.f.some(f => [f.p, f.x].some(r => r && n >= r[0] && n <= r[1]))).length)) <= 10]") == [91, True], "diapos sans fiche"
     # Les mauvaises réponses fabriquées : quatre choix différents, jamais un mot déjà lisible dans la phrase.
     casse = p.evaluate("""() => { const out = []; for (let k = 0; k < 15; k++) for (const x of allSheets) for (const q of [...fullSeries(x), ...shortSeries(x)]) {
         if (q.kind === 'choice' && (q.choices.length !== 4 || new Set(q.choices.map(norm)).size !== 4 || !q.choices.includes(q.good))) out.push([x.key, q.ask, q.choices]);
@@ -709,10 +710,10 @@ def soins_chaque_fiche_se_reussit(o):
     # Les fiches ne se mélangent ni aux versets ni aux leçons, et reviennent le lendemain.
     assert p.evaluate("[dueList(today() + 9).length, newToday(), lessonsDue().length, sheetsDue().length]") == [0, 0, 0, 0]
     p.evaluate("() => { const v = Date.now; Date.now = () => v() + 864e5; act.sireview(); }")
-    assert p.evaluate("sheetsDue().length") == 89 and p.evaluate("new Set(SI.qs.map(q => q.key)).size") == 6
+    assert p.evaluate("sheetsDue().length") == 91 and p.evaluate("new Set(SI.qs.map(q => q.key)).size") == 6
     for _ in range(p.evaluate("SI.qs.length")):
         p.evaluate("() => { repondre(true); act.sinext(); }")
-    assert p.evaluate("sheetsDue().length") == 83
+    assert p.evaluate("sheetsDue().length") == 85
     assert p.evaluate("sheetUnit(SI.qs[0].key).slice(0, 2)") == [1, p.evaluate("today() + 7")]
 
 
@@ -734,7 +735,7 @@ def soins_echec_exercices_et_examen(o):
     p.wait_for_selector(".head h1")
     assert p.evaluate("sub()") == "si-ne.craniens", "on revient à la fiche"
     # Chaque exercice s'ouvre ; un exercice seul ne valide pas la fiche.
-    for a in p.evaluate("[...document.querySelectorAll('.menu [data-a]')].map(e => e.dataset.a)"):
+    for a in p.evaluate("[...document.querySelectorAll('.menu [data-a]')].map(e => e.dataset.a).filter(a => !a.startsWith('sdsheet'))"):
         p.click(f'[data-a="{a}"]')
         for _ in range(p.evaluate("SI.qs.length")):
             o.largeur_ok(p)
@@ -777,7 +778,7 @@ def soins_echec_exercices_et_examen(o):
 
 @test
 def soins_dix_programmes(o):
-    """Chaque programme passe par les 89 fiches une seule fois, garde le dimanche léger et tient sa durée."""
+    """Chaque programme passe par les 91 fiches une seule fois, garde le dimanche léger et tient sa durée."""
     import datetime as dt
 
     import icalendar
@@ -790,14 +791,14 @@ def soins_dix_programmes(o):
     o.largeur_ok(p)
     o.photo(p, "programmes_infirmiers", True)
     assert p.locator(".plans button").count() == 10
-    bornes = {1: (5, 6), 2: (6, 6), 3: (7, 8), 4: (15, 16), 5: (9, 10), 6: (12, 13), 7: (5, 7), 8: (8, 10), 9: (25, 26), 10: (17, 19)}
+    bornes = {1: (5, 6), 2: (6, 6), 3: (7, 8), 4: (15, 16), 5: (10, 11), 6: (13, 14), 7: (5, 7), 8: (8, 10), 9: (25, 27), 10: (18, 20)}
     for k, (bas, haut) in bornes.items():
         for decalage in range(7):  # commencer n'importe quel jour de la semaine
             n, seul, dimanche, semaines = p.evaluate(
                 "([k, d]) => { const p = { ...NURSE_PLANS[k], start: today() + d }, l = nurseSchedule(p, p.start, allSheets), f = l.flatMap(x => x.sheets.map(y => y.key)); return [f.length, new Set(f).size, l.filter(x => weekday(x.d) === 6 && x.sheets.length).length, planWeeksLong(p)]; }",
                 [k, decalage],
             )
-            assert (n, seul, dimanche) == (89, 89, 0) and bas <= semaines <= haut, (k, decalage, n, seul, dimanche, semaines)
+            assert (n, seul, dimanche) == (91, 91, 0) and bas <= semaines <= haut, (k, decalage, n, seul, dimanche, semaines)
         p.evaluate("(k) => act.siplan(k)", k)
         p.wait_for_selector("#sitime")
         o.largeur_ok(p)
@@ -809,7 +810,7 @@ def soins_dix_programmes(o):
         seances = [e for e in icalendar.Calendar.from_ical(brut).walk("VEVENT")]
         jours = [e["DTSTART"].dt for e in seances]
         assert len(set(jours)) == len(jours) and all((j.hour, j.minute) == (20, 15) for j in jours) and jours[0].date() >= dt.date.fromisoformat(p.evaluate("day()"))
-        assert sum(str(e["DESCRIPTION"]).count("- ") for e in seances) >= 89
+        assert sum(str(e["DESCRIPTION"]).count("- ") for e in seances) >= 91
         assert p.evaluate("nurseTasks(nursePlan()).every(t => act[t.a.split(':')[0]])")
     assert p.evaluate("SOINS.map((c, i) => { const p = { ...NURSE_PLANS[2], start: today() }; return nurseSchedule(p, p.start, allSheets).filter(x => Math.floor((x.d - p.start) / 7) === i).flatMap(x => x.sheets).every(x => x.c === c); })") == [True] * 6
     # La tâche se coche quand la fiche est apprise, et la suivante attend demain.
@@ -907,10 +908,141 @@ def soins_diapos_dans_les_fiches(o):
 
 
 @test
+def soins_competition(o):
+    """Chaque épreuve : mémoriser contre la montre, restituer sans correction, compter les points, ouvrir le niveau."""
+    p = o.page(largeur=360)
+    p.goto(o.url + "#cours/si-defi")
+    p.evaluate(REPONDRE_SOINS)
+    p.wait_for_selector("#sdscope")
+    o.largeur_ok(p)
+    o.photo(p, "competition", True)
+    p.evaluate("() => { window.vite = () => { SD.t0 -= 3000; defiTick(); }; window.tout = (juste) => { while (SI && SI.n < SI.qs.length) repondre(juste); }; }")
+    # Toutes les quantités de toutes les épreuves se jouent, avec le bon nombre d'éléments.
+    casse = p.evaluate("""() => { const out = []; for (const ep of DEFI_KEYS) for (const n of DEFI_LEVELS) for (const how of ['choix', 'ecrire']) { saveDefi({ how });
+        const u = drawUnits(ep, n), size = u.reduce((a, x) => a + x.size, 0), qs = u.map(x => x.make());
+        if (size < n || new Set(u.map(x => x.id)).size !== u.length) out.push([ep, n, size]);
+        if (qs.reduce((a, q) => a + (q.kind === 'place' ? q.good.length : 1), 0) !== size) out.push([ep, n, 'taille']);
+        for (const q of qs) if (q.kind === 'choice' && (q.choices.length !== 4 || new Set(q.choices.map(norm)).size !== 4)) out.push([q.ask, q.choices]); }
+      saveDefi({ how: 'choix' }); return out; }""")
+    assert casse == [], casse[:4]
+    for ep in p.evaluate("DEFI_KEYS"):
+        p.click(f'[data-a="sdgo:{ep}"]')
+        p.wait_for_selector("#sdcd")
+        p.evaluate("vite()")
+        p.wait_for_selector("#sdclk")
+        o.largeur_ok(p)
+        o.photo(p, "memoriser_" + ep, True)
+        assert p.locator("header nav").is_hidden()
+        p.evaluate("SD.t0 -= 30000")  # trente secondes de mémorisation
+        p.locator("[data-a=sddone]").first.click()
+        p.wait_for_selector("#siclk")
+        o.largeur_ok(p)
+        p.evaluate("repondre(true)")
+        assert p.locator(".yes, .bad").count() == 0, "aucune correction pendant le rappel"
+        p.evaluate("tout(true)")
+        t = p.locator(".lesson").inner_text()
+        assert "Sans faute" in t and re.search(r"Niveau \d réussi", t), (ep, t[:200])
+        e = p.evaluate("S.log.at(-1)")
+        assert e["d"] == "sd" + ep and e["s"] == e["n"] >= 5 and 30 <= e["t"] < 40 and e["p"] > e["s"] * 10, e
+        assert p.evaluate("(k) => defiLevel(k)", ep) >= 1
+        p.click("[data-a=sdquit]")
+        p.wait_for_selector("#sdscope")
+    # Un double appui ne répond pas à la question suivante.
+    p.click('[data-a="sdgo:no"]')
+    p.evaluate("() => { vite(); recallDefi(); }")
+    p.wait_for_selector('[data-a="sipick:0"]')
+    p.wait_for_timeout(300)
+    p.dblclick('[data-a="sipick:0"]')
+    assert p.evaluate("SI.n") == 1, "double appui"
+    p.click("[data-a=siquit]")
+    p.wait_for_selector("#sdscope")
+    # Des erreurs : pas de niveau, liste à revoir. Une question à cases compte case par case.
+    p.click('[data-a="sdgo:li"]')
+    p.evaluate("vite()")
+    p.evaluate("recallDefi()")
+    p.evaluate("() => { const q = SI.qs[0]; SI.put[0] = q.pool.indexOf(q.good[0]); act.sicheck(); tout(false); }")
+    assert p.evaluate("S.log.at(-1).s") == 1 and p.evaluate("S.log.at(-1).p") == 10
+    assert "À revoir" in p.locator(".lesson").inner_text()
+    o.photo(p, "competition_resultat", True)
+    p.click("[data-a=sdsame]")
+    p.evaluate("vite()")
+    # Temps écoulé : le rappel commence tout seul, puis se termine tout seul.
+    p.evaluate("SD.t0 -= 1e6")
+    p.wait_for_selector("#siclk")
+    p.evaluate("SI.t0 -= 1e7")
+    p.wait_for_function("SD.ph === 'res'")
+    assert "Temps écoulé" in p.locator(".lesson").inner_text()
+    p.click("[data-a=sdquit]")
+    # Réponses écrites : accents, article et une lettre d'écart acceptés ; un autre mot refusé.
+    assert p.evaluate("[sameAnswer('Fémur', 'le femur'), sameAnswer('Nerf médian', 'median'), sameAnswer('Olécrane', 'olecrâne'), sameAnswer('Cubitus', 'ulna'), sameAnswer('Fémur', 'tibia'), sameAnswer('Fémur', ''), sameAnswer('12', '13')]") == [True, True, True, True, False, False, False]
+    p.click('[data-a="sdset:how.ecrire"]')
+    p.click('[data-a="sdgo:no"]')
+    p.evaluate("vite()")
+    p.evaluate("recallDefi()")
+    p.fill("#siw", p.evaluate("SI.qs[0].good"))
+    p.keyboard.press("Enter")
+    assert p.evaluate("SI.n === 1 && SI.ok === 1")
+    p.wait_for_function("document.activeElement.id === 'siw'")
+    # Touche Retour pendant le rappel : la partie s'arrête, la barre du bas revient.
+    p.go_back()
+    p.wait_for_function("!SI && !SD")
+    assert p.locator("header nav").is_visible()
+    # Tournoi : cinq épreuves, un total, un record.
+    p.goto(o.url + "#cours/si-defi")
+    p.click("[data-a=sdtour]")
+    for i in range(5):
+        p.wait_for_function("(i) => SD?.tour && SD.ph === 'cd' && SD.ep === DEFI_KEYS[i]", arg=i)
+        p.evaluate("() => { vite(); recallDefi(); tout(true); }")
+        if i < 4:
+            p.click("[data-a=sdnext]")
+    assert "Tournoi terminé" in p.locator(".lesson").inner_text()
+    o.photo(p, "tournoi", True)
+    assert p.evaluate("S.log.at(-1).p === SD.tour.done.reduce((a, r) => a + r.p, 0) && defiBest('tour') === S.log.at(-1).p")
+    p.click("[data-a=sdquit]")
+    o.photo(p, "competition_apres", True)
+    # Une fiche contre la montre, et la tâche du jour.
+    p.goto(o.url + "#cours/si-os.main")
+    p.click('[data-a="sdsheet:os.main"]')
+    p.wait_for_function("SD?.units.length === 1 && SD.units[0].id === 'os.main'")
+    p.click("[data-a=sdquit]")
+    taches = p.evaluate("""() => { act.siplan(5); sheetsLeft(nursePlan()).slice(0, 6).forEach(x => gradeSheet(x.key, 1)); const v = Date.now, out = [];
+      for (let i = 0; i < 7; i++) { Date.now = () => v() + i * 864e5; out.push(nurseTasks(nursePlan()).filter(t => /^Compétition/.test(t.t)).length); } return out; }""")
+    assert sorted(taches) == [0, 1, 1, 1, 1, 1, 1], taches
+
+
+@test
+def cahier_de_charge(o):
+    """L'outil crée, ajoute et coche sans rien perdre ; le cahier du dépôt se lit."""
+    import subprocess
+    import tempfile
+
+    from openpyxl import load_workbook
+
+    def cahier(*a, juste=True):
+        r = subprocess.run([sys.executable, str(RACINE / "tools/cahier.py"), *map(str, a)], capture_output=True, text=True)
+        assert (r.returncode == 0) == juste, r.stderr or r.stdout
+        return r.stdout
+
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "essai.xlsx"
+        cahier(f, "creer", "Essai")
+        cahier(f, "creer", "Essai", juste=False)  # jamais par-dessus un cahier existant
+        cahier(f, "ajouter", "Première tâche", "--partie", "Test", "--priorite", "Haute")
+        cahier(f, "ajouter", "Deuxième tâche", "--statut", "En cours")
+        cahier(f, "statut", 1, "Fait", "--preuve", "abc")
+        cahier(f, "statut", 9, "Fait", juste=False)
+        t = load_workbook(f)["Tâches"]
+        assert [t["C5"].value, t["F5"].value, t["J5"].value, t["F6"].value] == ["Première tâche", "Fait", "abc", "En cours"] and t["I5"].value
+        assert len(t.data_validations.dataValidation) == 2 and t["B200"].value.startswith("=IF(")
+    assert "Memory Training" in load_workbook(RACINE / "docs/CAHIER-DE-CHARGE.xlsx")["Tâches"]["A1"].value
+    assert "[Fait]" in cahier(RACINE / "docs/CAHIER-DE-CHARGE.xlsx", "liste")
+
+
+@test
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

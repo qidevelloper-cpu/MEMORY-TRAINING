@@ -190,6 +190,7 @@ async function cloud() {
           !fl &&
           !LE &&
           !SI &&
+          !SD &&
           !A.contains(document.activeElement)
         )
           render();
@@ -797,7 +798,7 @@ function render() {
   clearInterval(tm);
   clearInterval(chTimer);
   document.body.classList.remove("play");
-  $("#hd").hidden = !!(LS && view() === "bible") || !!SI;
+  $("#hd").hidden = !!(LS && view() === "bible") || !!SI || !!SD?.ph;
   const v = view(),
     h = v === "seance" && !setup;
   document.body.style.setProperty("--sec", SEC[secOf(v)]);

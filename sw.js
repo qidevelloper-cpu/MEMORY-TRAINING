@@ -1,8 +1,8 @@
 /* L'adresse github.io est partagée avec les autres sites du compte : ne toucher qu'aux caches « palais- ». */
 /* Service worker : garde l'appli sur le téléphone. Les deux empreintes sont écrites par tools/version.py. */
-const PAGES = "palais-pages-6eeb5c445e";
+const PAGES = "palais-pages-29223b4b76";
 const DONNEES = "palais-donnees-2f00c653a2";
-const FICHIERS = ["app.js", "atelier.js", "championnat.js", "cours-memoire.js", "cours-pratique.js", "cours-soins-articulations.js", "cours-soins-digestif.js", "cours-soins-muscles.js", "cours-soins-nerfs.js", "cours-soins-os.js", "cours-trachtenberg.js", "cours.js", "demarrage.js", "donnees-bible.js", "donnees.js", "icones/icone-180.png", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-pleine-512.png", "index.html", "installation.js", "longue-duree.js", "manifest.json", "polices/caveat-brush.woff2", "polices/poppins-500.woff2", "polices/poppins-700.woff2", "polices/poppins-800.woff2", "programme.js", "soins-diapos.js", "soins-programmes.js", "soins-questions.js", "soins-schemas.js", "soins.js", "style.css"];
+const FICHIERS = ["app.js", "atelier.js", "championnat.js", "cours-memoire.js", "cours-pratique.js", "cours-soins-articulations.js", "cours-soins-digestif.js", "cours-soins-muscles.js", "cours-soins-nerfs.js", "cours-soins-os.js", "cours-trachtenberg.js", "cours.js", "demarrage.js", "donnees-bible.js", "donnees.js", "icones/icone-180.png", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-pleine-512.png", "index.html", "installation.js", "longue-duree.js", "manifest.json", "polices/caveat-brush.woff2", "polices/poppins-500.woff2", "polices/poppins-700.woff2", "polices/poppins-800.woff2", "programme.js", "soins-defis.js", "soins-diapos.js", "soins-programmes.js", "soins-questions.js", "soins-schemas.js", "soins.js", "style.css"];
 self.addEventListener("install", (e) => {
   // Tous les fichiers d'une version arrivent ensemble : jamais un mélange d'ancien et de nouveau.
   e.waitUntil(

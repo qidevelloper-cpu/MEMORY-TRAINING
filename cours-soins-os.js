@@ -120,6 +120,7 @@ const FICHES_OS = [
       "L'osséine que l'on fait bouillir devient de la {gélatine}.",
       "Quand on {calcine} l'os à l'air, l'osséine est détruite et les sels restent.",
       "Un trouble de l'apport ou de l'élimination du {calcium} touche tout de suite le squelette.",
+      "Tout trouble du {calcium} retentit sur le squelette, car il est le constituant {essentiel} de l'os.",
     ],
     a: [
       [

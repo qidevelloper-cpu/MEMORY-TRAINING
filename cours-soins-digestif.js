@@ -45,7 +45,7 @@ const FICHES_DIGESTIF = [
     id: "bouche",
     t: "La bouche et les dents",
     r: "dig",
-    p: [9, 28],
+    p: [9, 22],
     e: [
       "La bouche est limitée par les {lèvres}, le {palais}, le plancher et les {joues}.",
       "Elle communique avec le pharynx par l'{isthme du gosier}.",
@@ -58,7 +58,6 @@ const FICHES_DIGESTIF = [
       "Autour, l'{ivoire} ; il est couvert d'{émail} sur la couronne et de {cément} sur la racine.",
       "Les dents de lait sortent de {6 mois} à {3 ans} ; elles tombent à partir de {7 ans}.",
       "La dentition définitive est complète vers {25 ans}.",
-      "La formule dentaire donne un {numéro} à chaque dent, de 11 à 48.",
     ],
     l: [["La dent, de la couronne à la racine", ["Couronne", "Collet", "Racine"]]],
     a: [
@@ -103,6 +102,74 @@ const FICHES_DIGESTIF = [
       ],
     ],
     n: "Pour les dents de lait, le cours écrit « huit prémolaires ». Beaucoup de livres disent « huit molaires de lait ». Le nombre total, 20, est le même.",
+  },
+  {
+    id: "dents",
+    t: "Les numéros des dents",
+    r: "dig",
+    p: [23, 28],
+    e: [
+      "Chaque dent a un numéro à {deux} chiffres : le premier donne le {quart} de la bouche, le second la {place} de la dent.",
+      "Adulte : {1} en haut à droite, {2} en haut à gauche, {3} en bas à gauche, {4} en bas à droite.",
+      "Enfant : {5} en haut à droite, {6} en haut à gauche, {7} en bas à gauche, {8} en bas à droite.",
+      "On compte à partir du {milieu} : 1 et 2 sont les {incisives}, 3 la {canine}.",
+      "Droite et gauche sont celles du {patient}.",
+    ],
+    d: [
+      "Chez l'adulte, 4 et 5 sont les {prémolaires}, 6, 7 et 8 les {molaires}.",
+      "La dent {18} est la dernière molaire en haut à droite.",
+      "Les dents de lait vont de {51} à {85} ; chaque quart en a {cinq}.",
+      "Chez l'adulte, chaque quart a {huit} dents.",
+    ],
+    l: [["Les quarts de l'adulte, de 1 à 4", ["Haut droit", "Haut gauche", "Bas gauche", "Bas droit"]]],
+    a: [
+      [
+        "Quel quart de la bouche ?",
+        ["Quart", "Adulte", "Enfant"],
+        [
+          ["Haut droit", "11 à 18", "51 à 55"],
+          ["Haut gauche", "21 à 28", "61 à 65"],
+          ["Bas gauche", "31 à 38", "71 à 75"],
+          ["Bas droit", "41 à 48", "81 à 85"],
+        ],
+      ],
+      [
+        "Le second chiffre chez l'adulte",
+        ["Chiffre", "Dent"],
+        [
+          ["1", "Incisive centrale"],
+          ["2", "Incisive latérale"],
+          ["3", "Canine"],
+          ["4 et 5", "Prémolaires"],
+          ["6, 7 et 8", "Molaires"],
+        ],
+      ],
+    ],
+    q: [
+      ["Je suis la canine en haut à gauche d'un adulte.", "23"],
+      ["Je suis la dernière molaire en bas à droite d'un adulte.", "48"],
+      ["Je suis la canine en bas à gauche d'un enfant.", "73"],
+    ],
+    c: [
+      [
+        "Quelle dent porte le numéro 13 ?",
+        "La canine en haut à droite",
+        ["La canine en haut à gauche", "Une incisive en bas", "Une molaire en haut à droite"],
+        "1 : en haut à droite. 3 : canine.",
+      ],
+      [
+        "Quel numéro peut être une dent de lait ?",
+        "64",
+        ["24", "38", "47"],
+        "Les dents de lait commencent par 5, 6, 7 ou 8.",
+      ],
+      [
+        "Où se trouve la dent 36 ?",
+        "En bas à gauche",
+        ["En haut à gauche", "En bas à droite", "En haut à droite"],
+        "3 : en bas à gauche. 6 : première molaire.",
+      ],
+    ],
   },
   {
     id: "langue",
@@ -835,6 +902,8 @@ const FICHES_PHYSIO = [
       "Dans l'occlusion intestinale, l'arrêt des {gaz} est le signe le plus {précoce}.",
       "La radiologie utilise un produit opaque, la {baryte}.",
       "L'étude des selles est chimique, {microscopique} et {bactériologique}.",
+      "L'angle gauche du côlon est atteint en {20 à 24} heures.",
+      "Gaz du côlon : azote, gaz carbonique, {méthane}, {hydrogène} et hydrogène sulfureux.",
     ],
     a: [
       [
@@ -1136,6 +1205,8 @@ const FICHES_PHYSIO = [
       "Avec les sels biliaires, les lipides forment de fines particules, les {micelles}.",
       "Les microbes du {côlon} dégradent une partie de la cellulose.",
       "Protides : polypeptides, puis {dipeptides}, puis acides aminés.",
+      "Peptidases : {aminopeptidases} et {dipeptidases}.",
+      "Fibres alimentaires : {cellulose} et {lignines}.",
     ],
     l: [
       ["La digestion des protides", ["Protéines", "Polypeptides", "Dipeptides", "Acides aminés"]],
@@ -1200,6 +1271,7 @@ const FICHES_PHYSIO = [
       "Les microbes sont les plus nombreux dans le {côlon} ; c'est une flore {commensale}.",
       "Ces microbes fabriquent des {vitamines}, peu absorbées.",
       "Hormones du tube digestif : {gastrine}, {sécrétine}, {cholécystokinine}.",
+      "Cellules entéro-chromaffines : {sérotonine}. Cellules intermédiaires : {cholécystokinine}.",
     ],
     l: [
       [
@@ -1259,6 +1331,8 @@ const FICHES_PHYSIO = [
       "L'{appétit} est la part psychique de la faim.",
       "{Anorexie} : absence d'appétit. {Boulimie} : excès d'appétit.",
       "La vue d'un aliment peut faire sécréter le suc {psychique}.",
+      "Protéines du foie : protéines de {structure} et protéines {plasmatiques}.",
+      "L'organisme consomme {150 à 180} mg de glucose par kilogramme et par heure.",
     ],
     a: [
       [
@@ -1272,11 +1346,24 @@ const FICHES_PHYSIO = [
           ["Fonction martiale", "Stocker le fer"],
         ],
       ],
+      [
+        "Les facteurs de coagulation faits par le foie",
+        ["Facteur", "Nom"],
+        [
+          ["I", "Fibrinogène"],
+          ["II", "Prothrombine"],
+          ["V", "Accélérine"],
+          ["IX", "Antihémophilique B"],
+          ["X", "Stuart"],
+        ],
+      ],
     ],
     q: [
       ["Je suis le stockage du fer par le foie.", "Fonction martiale"],
       ["Je suis la vitamine nécessaire à la coagulation.", "Vitamine K"],
       ["Je suis la réserve de glucose du foie.", "Glycogène"],
+      ["Je suis le facteur I de la coagulation.", "Fibrinogène"],
+      ["Je suis le facteur II de la coagulation.", "Prothrombine"],
     ],
     c: [
       [

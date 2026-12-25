@@ -140,6 +140,12 @@ const PRACTICE = {
   sie: "Exercice infirmier",
   sic: "Fiche récitée",
   exa: "Examen blanc",
+  sdno: "Compétition, notions",
+  sdli: "Compétition, listes",
+  sdta: "Compétition, tableaux",
+  sdsc: "Compétition, schémas",
+  sdfi: "Compétition, fiche éclair",
+  sdtour: "Compétition, tournoi",
 };
 function logEntry(o) {
   S.log.push({ i: Date.now().toString(36) + rnd(1e6).toString(36), h: Date.now(), j: day(), ...o });

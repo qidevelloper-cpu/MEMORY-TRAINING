@@ -67,6 +67,7 @@ const FICHES_ARTICULATIONS = [
       "{Arthrodie} : surfaces planes, simple glissement.",
       "Le {bourrelet} adhère à l'os ; le {ménisque} est libre entre les deux surfaces.",
       "Les deux tiennent par leur bord à la {capsule}.",
+      "Le cartilage articulaire est {lisse}, souple, {extensible} et compressible.",
     ],
     a: [
       [
@@ -534,6 +535,17 @@ const FICHES_ARTICULATIONS = [
           ["Luxation", "Déboîtement"],
           ["Myopathie", "Maladie génétique du muscle"],
           ["Décubitus", "Position allongée"],
+        ],
+      ],
+      [
+        "D'autres mots",
+        ["Mot", "Sens"],
+        [
+          ["Crampe", "Contraction douloureuse et incontrôlée"],
+          ["Contracture", "Contraction anormale qui dure"],
+          ["Épanchement", "Liquide dans l'articulation"],
+          ["Myologie", "Étude des muscles"],
+          ["Ostéogenèse", "Formation des os"],
         ],
       ],
     ],

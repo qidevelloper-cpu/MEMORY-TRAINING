@@ -4,17 +4,22 @@ const sheetUnit = (key) => unitsOf("soins")[key];
 const sheetsDue = () => allSheets.filter((x) => sheetUnit(x.key)?.[1] <= today());
 const sheetsKnown = () => allSheets.filter((x) => sheetUnit(x.key));
 const plural = (n, one, many = one + "s") => `${n} ${n > 1 ? many : one}`;
-const EXAM_SECONDS = 15 * 60,
+const DOUBLE_PICK_MS = 250, // un double appui ne doit pas répondre aussi à la question suivante
+  EXAM_SECONDS = 15 * 60,
   REVIEW_SHEETS = 6, // fiches par série de révision, pour rester sous dix minutes
   ALMOST = 0.5; // sous ce score, une fiche révisée repart du début
 // Série ouverte, ou null : { mode, qs, n, ok, given, results, title, from, … }. Modes : fiche, revision, exo, examen, reciter.
 let SI = null,
   examTimer = null;
+// Séries sans correction avant la fin, avec un temps limite.
+const SILENT = ["examen", "defi"];
 
 /* ---------- adresses : #cours/si, si-os, si-os.forme, si-prog, si-serie, si-diapos-os ---------- */
 function nursingRoute(v, s) {
   if (v !== "cours" || s !== "si-serie") SI = null;
   if (v !== "cours" || s !== "si-" + SL?.id) SL = null;
+  if (v !== "cours" || !["si-defi", "si-serie"].includes(s)) quitDefi();
+  if (!SI && ["rec", "res"].includes(SD?.ph)) quitDefi(); // touche Retour pendant le rappel
 }
 const isNursing = () => /^si(-|$)/.test(sub());
 function nursingV() {
@@ -22,6 +27,7 @@ function nursingV() {
   if (s === "serie" && SI)
     return `<div class="st lesson">${SI.mode === "reciter" ? reciteV() : seriesV()}</div>`;
   if (s === "prog") return nursePlansV();
+  if (s === "defi") return SD?.ph ? defiPlayV() : defiHomeV();
   if (s.startsWith("diapos-")) return slidesV(s.slice(7));
   const x = findSheet(s),
     c = findCourse(s);
@@ -33,6 +39,7 @@ function nurseHomeV() {
   const known = sheetsKnown().length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Soins infirmiers", `${plural(known, "fiche apprise", "fiches apprises")} sur ${allSheets.length}`)}
   ${nurseTodayV()}
+  <section class="st"><h2>Compétition</h2><p>Mémorise un paquet de notions contre la montre, puis restitue tout. Points, niveaux et records.</p><div><a class="b p big1" href="#cours/si-defi">Entrer en compétition</a></div></section>
   <section class="st"><h2>Mes six cours</h2><div class="menu">${SOINS.map((c, i) => {
     const n = c.f.filter((f) => sheetUnit(`${c.id}.${f.id}`)).length;
     return tile({
@@ -98,7 +105,7 @@ function sheetV(x) {
   ${sheetSlides(x)}
   <section class="st read"><h2>Les détails</h2><ul>${f.d.map((s) => `<li>${boldText(s)}</li>`).join("")}</ul>${(f.a || []).map(sheetTable).join("")}${(f.l || []).map(sheetList).join("")}${f.n ? `<p class="lieu"><b>À vérifier.</b> ${f.n}</p>` : ""}</section>
   <section class="st"><h2>${u ? "Revoir la fiche" : "Apprendre la fiche"}</h2><p>Récite d'abord l'essentiel. Puis réponds aux questions : à 80 % de réponses justes, la fiche est apprise.</p><div class="r"><button class="b" data-a="sirecite:${key}">Réciter l'essentiel</button><button class="b p" data-a="sisheet:${key}">Répondre aux questions</button></div></section>
-  <section class="st"><h2>S'entraîner</h2><div class="menu">${tile({ go: "sihole:" + key, glyph: "…", t: "Texte à trous", d: "Trois niveaux, de plus en plus vide." })}${drills
+  <section class="st"><h2>S'entraîner</h2><div class="menu">${tile({ go: "sdsheet:" + key, glyph: "⏱", t: "Contre la montre", d: "Mémorise cette fiche en deux minutes, puis restitue-la." })}${tile({ go: "sihole:" + key, glyph: "…", t: "Texte à trous", d: "Trois niveaux, de plus en plus vide." })}${drills
     .map(([k, d]) => tile({ go: `sidrill:${key}.${k}`, glyph: DRILL_GLYPHS[k], t: d.t, d: d.d }))
     .join("")}</div></section>
   ${next ? `<div><a class="b" href="#cours/si-${c.id}.${next.id}">Fiche suivante : ${next.t}</a></div>` : ""}</div>`;
@@ -117,6 +124,7 @@ function openSeries(o) {
 /* Cases vides de la question à cases : la première est choisie. */
 function prepareQuestion() {
   const q = SI.qs?.[SI.n];
+  SI.shownAt = Date.now();
   SI.given = null;
   SI.put = q?.kind === "place" ? q.slots.map(() => null) : null;
   SI.cur = 0;
@@ -126,8 +134,8 @@ function seriesV() {
   if (n >= qs.length) return seriesEndV();
   const q = qs[n],
     x = findSheet(q.key),
-    exam = mode === "examen",
-    body = q.kind === "choice" ? choiceV(q) : placeV(q);
+    exam = SILENT.includes(mode),
+    body = { choice: choiceV, place: placeV, write: writeV }[q.kind](q);
   return `<div class="bar"><b>${n + 1} / ${qs.length}</b><span class="tr"><i style="width:${(n / qs.length) * 100}%"></i></span>${exam ? '<b id="siclk"></b>' : ""}<button class="b" data-a="siquit">Arrêter</button></div>
   <p class="m">${mode === "fiche" || mode === "exo" ? x.f.t : exam ? x.c.t : `${x.c.t}, ${x.f.t}`}</p><div class="box st">${body}</div>`;
 }
@@ -148,6 +156,9 @@ function choiceV(q) {
 }
 const nextButton = () =>
   `<div><button class="b p" data-a="sinext">${SI.n + 1 === SI.qs.length ? "Voir le résultat" : "Question suivante"}</button></div>`;
+/* Réponse écrite, sans choix proposés. */
+const writeV = (q) =>
+  `<div class="big calc ask">${esc(q.ask)}</div><label class="free wide">Ta réponse<input type="text" id="siw" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="r"><button class="b p" data-a="siwrite">Valider</button></div>`;
 /* Une case : vide, remplie, ou corrigée. */
 function slotV(q, i, right) {
   const g = SI.put[i],
@@ -207,13 +218,19 @@ function keepSlotVisible() {
 }
 /* Une question à cases compte juste à partir de 80 % de cases justes. */
 function judge(right, given) {
-  const q = SI.qs[SI.n];
-  SI.given = given;
-  SI.ok += +right;
-  SI.results.push({ q, right, given });
-  if (SI.mode === "examen") return nextQuestion(); // pas de correction pendant l'examen
+  record(right, given);
+  if (SILENT.includes(SI.mode)) return nextQuestion(); // pas de correction avant la fin
   render();
   $('[data-a="sinext"]')?.focus({ preventScroll: true });
+}
+/* Garde la réponse ; hits sur size : les cases justes d'une question à cases, ou 0 / 1 sur 1. */
+function record(right, given) {
+  const q = SI.qs[SI.n],
+    place = q.kind === "place",
+    hits = place ? placedRight(q, SI.put).filter(Boolean).length : +right;
+  SI.given = given;
+  SI.ok += +right;
+  SI.results.push({ q, right, given, hits, size: place ? q.good.length : 1 });
 }
 function nextQuestion() {
   SI.n++;
@@ -221,6 +238,7 @@ function nextQuestion() {
   else prepareQuestion();
   render();
   scrollTo(0, 0);
+  $("#siw")?.focus({ preventScroll: true });
 }
 
 /* ---------- résultat ---------- */
@@ -243,14 +261,21 @@ function scoresBySheet() {
   }
   return out;
 }
+document.addEventListener("keydown", (e) => {
+  if (e.target.id !== "siw" || e.key !== "Enter") return;
+  e.preventDefault();
+  act.siwrite();
+});
 const NURSE_LOGS = { fiche: "sif", revision: "sir", exo: "sie", examen: "exa" };
 function finishNursing() {
   clearInterval(examTimer);
+  if (SI.mode === "defi") return finishDefi();
   if (SI.mode === "fiche" || SI.mode === "revision")
     for (const [key, [ok, n]] of Object.entries(scoresBySheet())) gradeSheet(key, ok / n);
   logPractice(NURSE_LOGS[SI.mode], SI.ok, SI.qs.length);
 }
 function seriesEndV() {
+  if (SI.mode === "defi") return defiEndV();
   const { mode, ok, qs, results } = SI,
     won = ok / qs.length >= PASS,
     missed = results.filter((r) => !r.right),
@@ -274,17 +299,23 @@ function seriesEndV() {
 }
 function missedV({ q, given }) {
   const x = findSheet(q.key),
-    answer = q.kind === "choice" ? q.good : q.good.join(", ");
-  return `<li><p>${esc(q.ask)}</p><p><b>${esc(answer)}</b></p>${q.kind === "choice" && given ? `<p class="m">Ta réponse : ${esc(given)}. ${esc(q.say)}</p>` : ""}<p><a href="#cours/si-${q.key}">Relire « ${x.f.t} »</a></p></li>`;
+    answer = q.kind === "place" ? q.good.join(", ") : q.good;
+  return `<li><p>${esc(q.ask)}</p><p><b>${esc(answer)}</b></p>${q.kind !== "place" && given ? `<p class="m">Ta réponse : ${esc(given)}. ${esc(q.say)}</p>` : ""}<p><a href="#cours/si-${q.key}">Relire «\u00a0${x.f.t}\u00a0»</a></p></li>`;
 }
+/* Horloge des séries sans correction : au bout du temps, ce qui est déjà placé compte. */
 function examTick() {
-  if (!SI || SI.mode !== "examen" || SI.n >= SI.qs.length) return clearInterval(examTimer);
-  const left = Math.max(0, EXAM_SECONDS - Math.floor((Date.now() - SI.t0) / 1000));
+  if (!SI || !SI.limit || SI.n >= SI.qs.length) return clearInterval(examTimer);
+  const left = Math.max(0, SI.limit - Math.floor((Date.now() - SI.t0) / 1000));
   if ($("#siclk")) $("#siclk").textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
   if (left) return;
+  if (SI.put?.some((x) => x !== null)) record(false, true);
   SI.n = SI.qs.length;
   finishNursing();
   render();
+}
+function startLimit() {
+  examTimer = setInterval(examTick, 500);
+  examTick();
 }
 
 /* ---------- réciter l'essentiel ---------- */
@@ -328,9 +359,8 @@ function openExam(scope) {
   const sheets =
     { vu: sheetsKnown, tout: () => allSheets }[scope]?.() || allSheets.filter((x) => x.c.id === scope);
   if (!sheets.length) return;
-  openSeries({ mode: "examen", qs: examSeries(sheets) });
-  examTimer = setInterval(examTick, 500);
-  examTick();
+  openSeries({ mode: "examen", qs: examSeries(sheets), limit: EXAM_SECONDS });
+  startLimit();
 }
 Object.assign(act, {
   sisheet(key) {
@@ -352,8 +382,8 @@ Object.assign(act, {
   },
   sidrill: openDrill,
   siexam: openExam,
-  sipick(i) {
-    if (SI.given !== null) return;
+  sipick(i, button) {
+    if (SI.given !== null || (button && Date.now() - SI.shownAt < DOUBLE_PICK_MS)) return;
     const q = SI.qs[SI.n],
       given = q.choices[+i];
     judge(given === q.good, given);
@@ -377,11 +407,16 @@ Object.assign(act, {
     const right = placedRight(SI.qs[SI.n], SI.put);
     judge(right.filter(Boolean).length / right.length >= PASS, true);
   },
+  siwrite() {
+    const given = $("#siw").value.trim();
+    judge(sameAnswer(SI.qs[SI.n].good, given), given || "rien");
+  },
   sinext() {
     if (SI.given !== null) nextQuestion();
   },
   siquit() {
     clearInterval(examTimer);
+    quitDefi();
     const from = SI?.from;
     SI = null;
     goTo("cours/" + (from && from !== "si-serie" && from.startsWith("si") ? from : "si"));

@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798175554-c2df`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798178276-79bc`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,14 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : compétition sur les cours, détails, schémas, cahier de charge
+
+- Compétition (`soins-defis.js`) : Notions, Listes, Tableaux, Schémas, Fiche éclair. On mémorise en 1 à 5 minutes, on restitue sans correction, dix points par élément, le temps gagné compte en cas de sans-faute. Dix niveaux, records, tournoi des cinq épreuves, réponse écrite possible, une épreuve par jour dans les programmes infirmiers.
+- Détails ajoutés après comparaison mot à mot avec les cours ; deux fiches de plus (numéros des dents, zones de peau des nerfs) : 91 fiches. Dix schémas de plus (24 au total).
+- Corrigé pendant l'audit JavaScript : un double appui répondait aussi à la question suivante.
+- `docs/CAHIER-DE-CHARGE.xlsx` et `tools/cahier.py` : les tâches de Daniel, qui se cochent au fur et à mesure.
+- Daniel veut qu'on lui demande quels skills activer au début de chaque travail.
 
 ## 2026-12-25 : diapos directement dans l'appli
 

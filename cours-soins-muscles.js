@@ -20,6 +20,8 @@ const FICHES_MUSCLES = [
       "Le {périmysium} colle au muscle ; l'{aponévrose} d'enveloppe sépare les muscles entre eux.",
       "Le glissement est aidé par les {bourses séreuses} et les gaines {synoviales}.",
       "On trouve des muscles lisses dans les {viscères} creux, les voies respiratoires et urinaires et les {vaisseaux}.",
+      "Les muscles lisses sont grêles et {incolores} ; ils forment des {nappes} dans la paroi des viscères.",
+      "Les muscles {horripilateurs} de la peau sont lisses.",
     ],
     a: [
       [
@@ -72,6 +74,8 @@ const FICHES_MUSCLES = [
       "La contraction de la fibre striée est {rapide} ; celle de la fibre lisse est {lente et puissante}.",
       "La fibre striée peut atteindre {15 cm} et {100} noyaux.",
       "La fibre lisse, en {fuseau}, mesure 20 à {500} microns ; elle n'a pas de myoglobine.",
+      "La striation longitudinale vient des {myofibrilles} côte à côte ; la striation transversale vient des bandes {claires et sombres}.",
+      "Les filaments fins forment la bande {I}, les épais la bande {A}.",
     ],
     a: [
       [
@@ -182,6 +186,8 @@ const FICHES_MUSCLES = [
       "Fibres lentes {ST} : endurance. Fibres rapides {FT} : effort bref et intense.",
       "L'élasticité est {parfaite} : le muscle revient à sa longueur de départ. Elle {amortit} les chocs.",
       "Une atteinte de la {moelle} ou du nerf, ou une longue inaction, diminue le tonus.",
+      "Le myographe inscrit la contraction avec un {stylet} sur un {cylindre} qui tourne.",
+      "Durée d'une secousse : contraction {4/100} de seconde, relâchement {5/100} de seconde.",
     ],
     l: [["La secousse musculaire, dans l'ordre", ["Excitation", "Latence", "Contraction", "Relâchement"]]],
     a: [
@@ -237,6 +243,7 @@ const FICHES_MUSCLES = [
       "Exercice intense : surtout les {glucides}. Faible ou moyen : les {lipides}. Très long : les {acides gras}.",
       "La {glycolyse} dégrade le glycogène et donne de l'acide {lactique}.",
       "L'énergie libérée devient {mécanique}, {électrique} et {thermique}.",
+      "La phase de {restauration} reconstitue le phosphagène et le {glycogène}.",
     ],
     a: [
       [
@@ -254,6 +261,16 @@ const FICHES_MUSCLES = [
           ["Glycolyse", "Sans oxygène"],
           ["Hydrolyse des composés phosphorés", "Sans oxygène"],
           ["Oxydations", "Avec oxygène"],
+        ],
+      ],
+      [
+        "Les quatre chaleurs initiales",
+        ["Chaleur", "Moment"],
+        [
+          ["D'activation", "Mise en marche de la contraction"],
+          ["De maintien", "Contraction maintenue en éveil"],
+          ["De raccourcissement", "Le muscle se raccourcit"],
+          ["Thermoélastique", "Le muscle se relâche"],
         ],
       ],
     ],

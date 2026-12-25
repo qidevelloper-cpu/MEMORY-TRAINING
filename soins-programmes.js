@@ -176,6 +176,8 @@ function nurseTasks(p) {
   }
   if (known.length >= EXAM_FROM && (weekday(today()) === 5 || (!left.length && weekday(today()) !== 6)))
     out.push({ t: "Examen blanc", a: "siexam:vu", ok: doneToday("exa"), s });
+  const duel = !p.slim && known.length >= EXAM_FROM && defiOfDay();
+  if (duel) out.push(duel);
   return out.length ? out : [{ t: "Jour libre : lis une fiche si tu veux", a: "sihome", ok: true, s }];
 }
 /* Programme 10 : une épreuve de mémoire et la Bible, sans le reste. */

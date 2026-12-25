@@ -12,6 +12,8 @@ Ce dépôt est la seule source de vérité. Plusieurs comptes Claude y travaille
 2. `python3 -I tools/audit.py` : montre ce qui a été ajouté depuis le journal, et les défauts.
 3. Lire `docs/JOURNAL.md` : état, décisions, à faire. Lire `docs/LIVRES.md` si la demande touche à la méthode.
 4. Si des commits ne sont pas expliqués dans le journal, lire leur `git diff` avant de coder.
+5. `python3 tools/cahier.py docs/CAHIER-DE-CHARGE.xlsx liste` : les tâches de Daniel. Ajouter chaque nouvelle demande (« En cours »).
+6. Demander à Daniel quels skills activer (choix multiple, conseillés en premier), sauf s'il l'a déjà dit pour ce travail.
 
 ## Finir (toujours)
 
@@ -19,7 +21,8 @@ Ce dépôt est la seule source de vérité. Plusieurs comptes Claude y travaille
 2. `python3 -I tools/audit.py` : 0 bloquant.
 3. `python3 tests/tester.py` : tous les tests passent. Ajouter un test pour chaque nouveauté.
 4. Compléter `docs/JOURNAL.md` : ce qui a changé, pourquoi, ce qui reste. Le mettre dans le même commit.
-5. `git pull --rebase` puis `git push`. Jamais de `--force`. En cas de conflit, garder le travail des deux côtés.
+5. Cahier de charge : `statut N "Fait" --preuve …` seulement pour ce qui est testé et en ligne ; « À vérifier » si Daniel doit confirmer. L'envoyer à Daniel.
+6. `git pull --rebase` puis `git push`. Jamais de `--force`. En cas de conflit, garder le travail des deux côtés.
 
 Daniel a demandé que le travail arrive dans ce dépôt : une demande de modification vaut accord pour le commit et le push sur `main`.
 
@@ -50,10 +53,11 @@ Pages statiques, sans bibliothèque ni compilation. Les scripts partagent les m�
 | `cours-memoire.js` | Leçons de mémoire, chiffres, révision et compétition |
 | `cours-pratique.js` | Leçons : quotidien, lecture et étude, calcul mental |
 | `cours.js` | Liste des cours, lecture, exemple pas à pas, questions, révision des leçons (`COURSES`, `LE`) |
-| `cours-soins-*.js` | 89 fiches infirmières (os, articulations, muscles, digestif, nerfs), écrites avec nos mots ; format en tête de `cours-soins-os.js` |
+| `cours-soins-*.js` | 91 fiches infirmières (os, articulations, muscles, digestif, nerfs), écrites avec nos mots ; format en tête de `cours-soins-os.js` |
 | `soins-schemas.js`, `soins-questions.js` | Schémas muets dessinés pour l'appli ; cours (`SOINS`), fabrication des questions et séries |
 | `soins.js` | Pages des soins infirmiers, séries, récitation, examen blanc (`SI`) |
 | `soins-programmes.js` | Dix programmes infirmiers (`NURSE_PLANS`), `todayTasks()` pour l'accueil, calendrier |
+| `soins-defis.js` | Compétition sur les cours : cinq épreuves chronométrées, niveaux, points, tournoi (`DEFIS`, `SD`) ; journal `d: "sd…"`, points dans `p` |
 | `soins-diapos.js`, `coffre/`, `tools/diapos.py` | Diapos dans chaque fiche (`SL`), paquets chiffrés, fabrication |
 | `programme.js` | Programmes de 3, 6 et 12 mois (`PLANS`), page `#programme`, calendrier `.ics`, tâches du jour, copie de la progression |
 | `installation.js`, `sw.js`, `manifest.json` | Version installable : hors connexion, mises à jour. Inactifs dans l'artifact ; à tester avec `?sw` |

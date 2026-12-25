@@ -2048,3 +2048,55 @@ input[type="range"] {
   max-width: none;
   max-height: none;
 }
+
+/* ---------- compétition sur les cours ---------- */
+.sdtop {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  background: var(--bg);
+  border-bottom: 2px solid var(--line);
+}
+.sdtop b {
+  font:
+    800 26px Roboto,
+    "SF Pro Text",
+    system-ui,
+    sans-serif;
+  min-width: 2.6em;
+}
+.pairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: p;
+  display: grid;
+  gap: 10px;
+}
+.pairs li {
+  counter-increment: p;
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr);
+  gap: 2px 8px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 2px solid var(--ed);
+  border-radius: 14px;
+  font-size: 16px;
+}
+.pairs li::before {
+  content: counter(p);
+  grid-row: span 2;
+  font-weight: 800;
+}
+.pairs li b {
+  font-size: 19px;
+}
+.free.wide {
+  max-width: none;
+}

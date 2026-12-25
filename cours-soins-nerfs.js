@@ -20,6 +20,7 @@ const FICHES_NERFS = [
       "La myéline est riche en {lipides} ; elle s'interrompt aux nœuds de {Ranvier}.",
       "La gaine de Schwann est {continue} et {nourrit} la fibre.",
       "Fibre amyélinique : elle n'a que la gaine de {Schwann}.",
+      "Le noyau, limité par une membrane, contient la {chromatine} et des {nucléoles}.",
     ],
     a: [
       [
@@ -589,6 +590,7 @@ const FICHES_NERFS = [
       "Le nerf {phrénique} vient du plexus cervical profond et commande le {diaphragme}.",
       "Les intercostaux innervent aussi la paroi de l'{abdomen}.",
       "Le nerf {honteux interne} innerve le périnée.",
+      "Le plexus cervical superficiel donne la sensibilité de la nuque, de l'{oreille}, du cou et de l'{épaule}.",
     ],
     l: [
       [
@@ -781,6 +783,7 @@ const FICHES_NERFS = [
       "Le sympathique fait libérer l'{adrénaline} par la glande {médullosurrénale}.",
       "Il provoque la {sudation} et la contraction de la {rate}.",
       "Il fait passer le glycogène du foie en glucose : {glycogénolyse}.",
+      "Les fibres préganglionnaires forment les rameaux communicants {blancs}, entre le nerf rachidien et le {ganglion}.",
     ],
     l: [
       [
@@ -803,6 +806,7 @@ const FICHES_NERFS = [
     q: [
       ["Je suis la dilatation de la pupille.", "Mydriase"],
       ["Je suis le plus gros ganglion cervical.", "Ganglion stellaire"],
+      ["Je relie le nerf rachidien au ganglion sympathique.", "Rameau communicant blanc"],
     ],
     c: [
       [
@@ -838,6 +842,7 @@ const FICHES_NERFS = [
       "Il {ouvre} les sphincters digestifs et fait sécréter le {pancréas}.",
       "Fibres à noradrénaline : {adrénergiques}. Fibres à acétylcholine : {cholinergiques}.",
       "Des fibres parasympathiques naissent aussi des nerfs {sacrés}.",
+      "Le parasympathique permet aussi l'{accommodation} de l'œil.",
     ],
     a: [
       [
@@ -940,5 +945,73 @@ const FICHES_NERFS = [
         "Un LCR trouble fait penser à une méningite et se signale tout de suite.",
       ],
     ],
+  },
+  {
+    id: "peau",
+    t: "Les zones de peau des nerfs",
+    r: "nerf",
+    p: [152, 153],
+    x: [158, 159],
+    e: [
+      "Chaque nerf donne la sensibilité d'une zone de {peau} : une zone qui ne sent plus indique le nerf {atteint}.",
+      "Main : {médian} côté pouce dans la paume, {cubital} côté petit doigt, {radial} au dos.",
+      "Épaule : nerf {circonflexe}.",
+      "Cuisse : {crural} en avant, {fémoro-cutané} en dehors, {petit sciatique} en arrière.",
+      "Jambe : {crural} en dedans, {sciatique} en dehors et au pied.",
+    ],
+    d: [
+      "Le {musculo-cutané} donne la sensibilité du bord externe de l'avant-bras.",
+      "Le {brachial cutané interne} donne celle de la face interne du bras et de l'avant-bras.",
+      "L'{obturateur} donne celle de la face interne du genou.",
+      "Le {génito-crural} et les nerfs {abdomino-génitaux} donnent celle du haut de la cuisse et de l'aine.",
+      "Plus bas dans la jambe, on trouve les nerfs {tibial antérieur}, {tibial postérieur} et {plantaires}.",
+      "Le nerf {saphène interne} et le nerf du {quadriceps} sont des branches du nerf crural.",
+    ],
+    a: [
+      [
+        "Membre supérieur : la zone de chaque nerf",
+        ["Nerf", "Zone de peau"],
+        [
+          ["Circonflexe", "Moignon de l'épaule"],
+          ["Radial", "Dos du bras, de l'avant-bras et de la main"],
+          ["Musculo-cutané", "Bord externe de l'avant-bras"],
+          ["Brachial cutané interne", "Face interne du bras et de l'avant-bras"],
+          ["Médian", "Paume, côté pouce"],
+          ["Cubital", "Main, côté petit doigt"],
+        ],
+      ],
+      [
+        "Membre inférieur : la zone de chaque nerf",
+        ["Nerf", "Zone de peau"],
+        [
+          ["Fémoro-cutané", "Face externe de la cuisse"],
+          ["Crural", "Avant de la cuisse, dedans de la jambe"],
+          ["Obturateur", "Face interne du genou"],
+          ["Petit sciatique", "Arrière de la cuisse"],
+          ["Sciatique", "Dehors de la jambe et pied"],
+          ["Génito-crural", "Haut de la cuisse, en avant"],
+        ],
+      ],
+    ],
+    q: [
+      ["Je donne la sensibilité de la paume, côté pouce.", "Nerf médian"],
+      ["Je donne la sensibilité de la face externe de la cuisse.", "Nerf fémoro-cutané"],
+      ["Je donne la sensibilité de l'arrière de la cuisse.", "Nerf petit sciatique"],
+    ],
+    c: [
+      [
+        "Le petit doigt ne sent plus rien. Quel nerf est atteint ?",
+        "Le cubital",
+        ["Le médian", "Le circonflexe", "Le musculo-cutané"],
+        "Le cubital donne la sensibilité du côté du petit doigt.",
+      ],
+      [
+        "Quel nerf donne la sensibilité du pied ?",
+        "Le sciatique",
+        ["Le crural", "L'obturateur", "Le fémoro-cutané"],
+        "Il donne aussi celle du dehors de la jambe.",
+      ],
+    ],
+    n: "Ces zones sont lues sur les schémas en couleur des diapos 153 et 159. Leurs limites varient un peu d'un livre à l'autre.",
   },
 ];
