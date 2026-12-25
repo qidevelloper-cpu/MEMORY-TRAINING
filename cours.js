@@ -109,6 +109,15 @@ const COURSES = [
     from: "D'après le Dictionnaire des figures de style de N. Ricalens-Pourchot et Le petit livre des figures de style de M.-D. Porée",
     l: FIGURE_LESSONS,
   },
+  // g: "pm" : pays du monde, dans leur propre page (pays.js).
+  {
+    id: "pm",
+    g: "pm",
+    t: "Pays du monde",
+    about: "Drapeaux, capitales, superficies et populations.",
+    from: "Banque mondiale, CIA World Factbook, ONU",
+    l: WORLD_LESSONS,
+  },
 ];
 const MEMORY_COURSES = COURSES.filter((c) => !c.g),
   FRENCH_COURSES = COURSES.filter((c) => c.g === "fr");
@@ -147,12 +156,13 @@ function frenchRun(i, lesson) {
   const x = lesson.items[i] || verbQuestion(lesson.verbs.t, lesson.verbs.v);
   if (!lesson.items[i]) x.why = "";
   return {
-    head: frBold(esc(x.ask)),
+    head: (x.flag ? flagV(x.flag, "big") : "") + frBold(esc(x.ask)),
     steps: x.why ? [{ say: esc(x.why) }] : [],
     ans: [x.good],
     choices: x.bad.length ? shuf([x.good, ...x.bad]) : null,
     text: 1,
     also: x.also,
+    place: x.place,
     id: lesson.items[i] ? `${LE.key}.${i}` : "",
   };
 }
@@ -169,7 +179,12 @@ const seriesLength = (l) =>
 const cleanAnswer = (x) => norm(String(x)).replace(/[\s\u202f\u00a0]/g, "");
 const isRight = (q, given) => (q.also ? frRight(q, given[0]) : isRightAnswer(q, given));
 /* En français, un accent ou une lettre compte. */
-const frRight = (q, given) => (q.choices ? given === q.ans[0] : frSame(given ?? "", q.ans[0], q.also));
+const frRight = (q, given) =>
+  q.choices
+    ? given === q.ans[0]
+    : q.place
+      ? capitalSame(given ?? "", COUNTRY[q.place])
+      : frSame(given ?? "", q.ans[0], q.also);
 const isRightAnswer = (q, given) => q.ans.every((a, i) => cleanAnswer(a) === cleanAnswer(given[i] ?? ""));
 
 /* ---------- affichage d'un calcul ---------- */
@@ -201,13 +216,14 @@ function coursesV() {
   if (isNursing()) return nursingV();
   if (isFrench()) return frenchV();
   if (isFigures()) return figuresV();
+  if (isWorld()) return worldV();
   const open = COURSES.find((c) => c.id === sub());
   if (open) return courseV(open);
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
   return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
   ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
-  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}</div></section>
+  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}${worldTile()}</div></section>
   <section class="st"><h2>Les ${MEMORY_COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${MEMORY_COURSES.map(
     (c, i) => {
       const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;

@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798208278-6f21`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798211799-9c3d`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,21 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-25 : pays du monde
+
+Demande de Daniel : drapeaux, pays, capitales, superficies, populations. Maîtriser toutes les capitales, sans rien oublier, et le prouver.
+- 197 pays : 193 membres de l'ONU, plus Vatican, Palestine, Kosovo, Taïwan (choix de Daniel). Afrique 54, Asie 49, Europe 45, Amérique 35, Océanie 14 (classement de l'ONU ; Chypre et le Caucase sont en Asie). 46 territoires dans des leçons à part.
+- 39 leçons, une fiche et une astuce par pays, drapeaux qui se ressemblent, pièges, records.
+- S'entraîner par continent : capitales, drapeaux, superficies, populations, comparer. Au début on choisit, ensuite on écrit. Une réponse est « sûre » après trois réussites de suite.
+- Tour du monde : les 197 capitales écrites, chaque pays une fois, avec arrêt et reprise. Atlas avec recherche. Cinq défis d'une minute, aussi sur l'accueil. Trois programmes. Sept preuves.
+- Accueil sans programme : les programmes sont rangés dans cinq volets.
+- Contrôles : liste comparée à celle de l'ONU (test) ; capitales comparées à deux bases (world-countries, CIA World Factbook) ; somme des populations 8,20 milliards, comme le total mondial. Drapeaux regardés un par un.
+- Changements de 2026 pris en compte : Guinée équatoriale, Ciudad de la Paz (avant : Malabo) ; Nauru devient Naoero ; drapeau du Honduras en bleu foncé ; drapeau de la Corée du Nord, nouvelles proportions. Jakarta reste la capitale de l'Indonésie.
+- Sources des chiffres : Banque mondiale 2025, Insee pour les départements d'outre-mer, ministère de l'Intérieur pour Taïwan ; superficies totales, eaux intérieures comprises. Comores sans Mayotte.
+- Limites : largeur exacte des bandes du nouveau drapeau nord-coréen non publiée, donc reconstituée ; statuts et capitales contestés signalés sur la fiche ; les populations changent chaque année ; une astuce est une aide de mémoire, pas une étymologie.
+- Le moteur des défis de figures sert aux deux familles (`TAG_FAMILIES`).
+- Reste : Daniel fait le test et choisit un programme.
 
 ## 2026-12-25 : figures de style, niveau expert
 

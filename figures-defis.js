@@ -22,6 +22,7 @@ const FIG_GAMES = {
   },
   ex: {
     n: "Quel exemple ?",
+    long: true, // étiquettes longues : une par ligne
     glyph: "?«»",
     u: "exemples",
     c: "#9fc0ff",
@@ -51,18 +52,22 @@ const FJ_KEYS = Object.keys(FIG_GAMES),
 let FJ = null,
   fjTimer = null;
 const fjSeen = new Set(); // éléments déjà vus pendant cette visite : les autres d'abord
-const figGameLogs = (ep) => figCount("fs" + ep).filter((e) => e.l <= GAME_TIME);
-const figGameLevel = (ep) => {
+const figGameLogs = (ep, f = "fs") => figCount(f + ep).filter((e) => e.l <= GAME_TIME);
+const figGameLevel = (ep, f) => {
   const top = Math.max(
     0,
-    ...figGameLogs(ep)
+    ...figGameLogs(ep, f)
       .filter((e) => e.s === e.n)
       .map((e) => e.n),
   );
   return FIG_STEPS.filter((x) => x <= top).length;
 };
-const figGameSize = (ep) => FIG_STEPS[Math.min(9, figGameLevel(ep))];
-const figGameBest = (ep) => figGameLogs(ep).reduce((b, e) => (better(e, b) ? e : b), null);
+const figGameSize = (ep, f) => FIG_STEPS[Math.min(9, figGameLevel(ep, f))];
+const figGameBest = (ep, f) => figGameLogs(ep, f).reduce((b, e) => (better(e, b) ? e : b), null);
+
+/* Familles de défis à étiquettes : figures (fs) ici, pays (pm) dans pays-defis.js. */
+const TAG_FAMILIES = {};
+const fjGame = () => TAG_FAMILIES[FJ.f].games[FJ.ep];
 
 /* ---------- tirage ---------- */
 const FJ_DRAW = {
@@ -112,12 +117,16 @@ function drawFigItems(ep, n) {
   return shuf(items);
 }
 
+TAG_FAMILIES.fs = { games: FIG_GAMES, draw: drawFigItems };
+
 /* ---------- déroulement ---------- */
 function startFigGame(ep, o = {}) {
   clearInterval(fjTimer);
-  const n = o.n || figGameSize(ep),
-    items = o.items || drawFigItems(ep, n);
+  const f = o.f || "fs",
+    n = o.n || figGameSize(ep, f),
+    items = o.items || TAG_FAMILIES[f].draw(ep, n);
   FJ = {
+    f,
     ep,
     n,
     tl: GAME_TIME,
@@ -130,8 +139,8 @@ function startFigGame(ep, o = {}) {
     ph: "cd",
     t0: Date.now(),
   };
-  FQS = LE = null;
-  goTo("cours/fs-jeu");
+  FQS = WQ = LE = null;
+  goTo(`cours/${f}-jeu`);
   render();
   scrollTo(0, 0);
   fjTimer = setInterval(figGameTick, 100);
@@ -168,8 +177,8 @@ const figPutRight = (i) => FJ.bank[FJ.put[i]] === FJ.items[i].tag;
 function finishFigGame() {
   const s = FJ.items.filter((_, i) => figPutRight(i)).length,
     e = { s, n: FJ.items.length, t: Math.round(FJ.t * 10) / 10, l: FJ.tl };
-  FJ.before = { best: figGameBest(FJ.ep), level: figGameLevel(FJ.ep) };
-  logEntry({ d: "fs" + FJ.ep, ...e });
+  FJ.before = { best: figGameBest(FJ.ep, FJ.f), level: figGameLevel(FJ.ep, FJ.f) };
+  logEntry({ d: FJ.f + FJ.ep, ...e });
   FJ.res = e;
 }
 
@@ -177,8 +186,8 @@ function finishFigGame() {
 const figTop = (action, label) =>
   `<div class="sdtop"><b id="fjclk"></b><span class="tr"><i id="fjbar" style="width:100%"></i></span><button class="b p" data-a="${action}">${label}</button></div>`;
 function figGameV() {
-  const { ep, ph, items, tl } = FJ,
-    d = FIG_GAMES[ep];
+  const { ph, items, tl } = FJ,
+    d = fjGame();
   if (ph === "cd")
     return `<div class="st lesson"><h1>${d.n}</h1><p>${items.length} ${d.u}, ${tl < 60 ? tl + " secondes" : plural(tl / 60, "minute")} pour mémoriser.</p><div class="big" id="fjcd" aria-live="polite">${GAME_COUNTDOWN}</div><div><button class="b" data-a="fsquit">Arrêter</button></div></div>`;
   if (ph === "mem")
@@ -188,20 +197,20 @@ function figGameV() {
 }
 /* Les cases à remplir, puis les étiquettes qui restent, toujours visibles en bas de l'écran. */
 function figRecallV() {
-  const { ep, items, bank, put, at } = FJ;
+  const { items, bank, put, at } = FJ;
   return `${figTop("fjcheck", "Valider")}<h2>Remets chaque étiquette</h2><p>Touche une case, puis l'étiquette. Touche une case remplie pour la vider.</p><ol class="pairs slots">${items
     .map(
       (x, i) =>
         `<li class="${i === at ? "on" : ""}"><button data-a="fjslot:${i}" ${i === at ? 'aria-current="true"' : ""}>${x.slot ? `<span>${x.slot}</span>` : ""}<b>${put[i] < 0 ? "…" : esc(bank[put[i]])}</b></button></li>`,
     )
-    .join("")}</ol><div class="tags ${ep === "ex" ? "long" : ""}" id="fjtags">${bank
+    .join("")}</ol><div class="tags ${fjGame().long ? "long" : ""}" id="fjtags">${bank
     .map((t, i) => (put.includes(i) ? "" : `<button data-a="fjtag:${i}">${esc(t)}</button>`))
     .join("")}</div>`;
 }
 function figGameEndV() {
-  const { ep, items, res, before, tl, put, bank } = FJ,
+  const { f, ep, items, res, before, tl, put, bank } = FJ,
     { s, n, t } = res,
-    level = figGameLevel(ep),
+    level = figGameLevel(ep, f),
     missed = items.map((x, i) => ({ x, i })).filter(({ i }) => !figPutRight(i)),
     news = [
       level > before.level && `Niveau ${level} réussi.`,
@@ -212,7 +221,7 @@ function figGameEndV() {
           ? "Nouveau record."
           : `Ton record : ${before.best.s} sur ${before.best.n}.`),
     ].filter(Boolean);
-  return `<div class="box st"><h1>${s === n ? "Sans faute" : FIG_GAMES[ep].n}</h1><div class="big">${s}<span style="font-size:.45em"> / ${n}</span></div><p>Mémorisé en ${sec(t)}. ${news.join(" ")}</p><div class="r"><button class="b p" data-a="fjagain">Rejouer</button>${missed.length ? '<button class="b" data-a="fjsame">Refaire les mêmes</button>' : ""}<button class="b" data-a="fsquit">Terminer</button></div></div>
+  return `<div class="box st"><h1>${s === n ? "Sans faute" : fjGame().n}</h1><div class="big">${s}<span style="font-size:.45em"> / ${n}</span></div><p>Mémorisé en ${sec(t)}. ${news.join(" ")}</p><div class="r"><button class="b p" data-a="fjagain">Rejouer</button>${missed.length ? '<button class="b" data-a="fjsame">Refaire les mêmes</button>' : ""}<button class="b" data-a="fsquit">Terminer</button></div></div>
   ${missed.length ? `<section class="st"><h2>À revoir</h2><ol class="miss">${missed.map(({ x, i }) => `<li><p>${x.slot || `Place ${i + 1}`}</p><p><b>${esc(x.tag)}</b></p><p class="m">Tu as mis : ${esc(bank[put[i]] || "rien")}</p></li>`).join("")}</ol></section>` : ""}`;
 }
 /* Redessine sans perdre la place dans la page ni dans les étiquettes. */
@@ -255,11 +264,11 @@ Object.assign(act, {
     figPhase("res");
   },
   fjagain() {
-    const { ep, tl, from } = FJ;
-    startFigGame(ep, { tl, from });
+    const { f, ep, tl, from } = FJ;
+    startFigGame(ep, { f, tl, from });
   },
   fjsame() {
-    const { ep, tl, from, items, n } = FJ;
-    startFigGame(ep, { tl, from, items: shuf(items), n });
+    const { f, ep, tl, from, items, n } = FJ;
+    startFigGame(ep, { f, tl, from, items: shuf(items), n });
   },
 });

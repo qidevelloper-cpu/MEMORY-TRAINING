@@ -2237,3 +2237,72 @@ input[type="range"] {
   width: 100%;
   font-weight: 500;
 }
+
+/* ---------- pays du monde ---------- */
+.flag {
+  display: block;
+  flex: none;
+  width: 72px;
+}
+.flag.big {
+  width: min(100%, 260px);
+}
+.flag i {
+  display: block;
+  padding-top: 66.667%; /* case de 3 sur 2 */
+  background-size: 800% 500%;
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1px #161513) drop-shadow(0 0 1px #161513); /* contour qui suit le drapeau, même blanc */
+}
+.land {
+  display: grid;
+  gap: 10px;
+  padding: 18px 0;
+  border-top: 2px solid var(--line);
+}
+.land h3,
+.land p {
+  margin: 0;
+}
+.land .cap {
+  font-size: 24px;
+  font-weight: 800;
+}
+.land td:first-child {
+  width: 6.5em;
+}
+.land figure {
+  margin: 0;
+}
+.land figcaption {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.atlas summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.atlas[hidden] {
+  display: none;
+}
+.pick .plans {
+  padding: 8px 0 14px;
+}
+.pick p {
+  margin: 8px 0 16px;
+}
+@media (prefers-color-scheme: dark) {
+  .flag i {
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #8a857a);
+  }
+}
+.twins .flag {
+  width: 92px;
+}
+.atlas .land {
+  border-top: 0;
+}
+.atlas .land h3 {
+  display: none; /* le nom est déjà dans la ligne ouverte */
+}

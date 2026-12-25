@@ -162,6 +162,16 @@ const PRACTICE = {
   fsr: "Révision des figures",
   fst: "Test de figures",
   fsx: "Examen de figures",
+  pmdr: "Défi drapeaux",
+  pmca: "Défi capitales",
+  pmdc: "Défi drapeau et capitale",
+  pmsu: "Défi superficies",
+  pmpo: "Défi populations",
+  pmq: "Pays, entraînement",
+  pmc: "Comparer deux pays",
+  pmr: "Révision des pays",
+  pme: "Test sur les pays",
+  pmt: "Tour du monde",
   frr: "Révision de français",
   frt: "Test de français",
   frd: "Dictée",
@@ -229,6 +239,7 @@ const GROUPS = {
   soins: "Soins infirmiers",
   fr: "Français",
   fs: "Figures de style",
+  pm: "Pays du monde",
   atelier: "Échauffement",
   seance: "Épreuves d'une minute",
   championnat: "Défi de 5 minutes",
@@ -246,7 +257,7 @@ const taskButtons = (tasks) =>
 function taskGroups(tasks) {
   return [...new Set(tasks.map((x) => x.s))]
     .map((s) => {
-      const tab = ["soins", "fr", "fs"].includes(s) ? "cours" : s; // ces études sont dans la rubrique Cours
+      const tab = ["soins", "fr", "fs", "pm"].includes(s) ? "cours" : s; // ces études sont dans la rubrique Cours
       return `<div class="grp" style="--c:${SEC[tab]}"><h3>${icon(tab)}${GROUPS[s]}</h3><div class="tasks">${taskButtons(tasks.filter((x) => x.s === s))}</div></div>`;
     })
     .join("");
@@ -273,17 +284,37 @@ function programmeV() {
   const p = programme(),
     np = nursePlan(),
     fp = frPlan(),
-    xp = figPlan();
-  if (!p && !np && !fp && !xp)
-    return `<section class="st"><h2>Choisis ton programme</h2><p>Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier. Tu peux en suivre plusieurs à la fois.</p><h3>Français</h3><p>${frenchLessons.length} leçons, des épreuves et un examen.</p>${frCards()}<h3>Figures de style</h3><p>${FIGURES.length} figures, cinq défis et un examen.</p>${figCards()}<h3>Mémoire</h3><p>${SESSION_MIN} minutes par jour du lundi au samedi, ${SUNDAY_MIN} minutes le dimanche.</p>${planCards()}<h3>Soins infirmiers</h3><div><a class="b" href="#cours/si-prog">Voir les dix programmes</a></div></section>`;
-  const nurse = `${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}${xp ? `<p>Figures de style : <b>${xp.n}</b>.</p>` : ""}`,
+    xp = figPlan(),
+    wp = worldPlan();
+  if (!p && !np && !fp && !xp && !wp)
+    return `<section class="st"><h2>Choisis ton programme</h2><p>Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier. Tu peux en suivre plusieurs à la fois.</p>${[
+      [
+        "Pays du monde",
+        `${STATES.length} pays : drapeaux, capitales, superficies, populations`,
+        worldCards(),
+      ],
+      ["Français", `${frenchLessons.length} leçons, des épreuves et un examen`, frCards()],
+      ["Figures de style", `${FIGURES.length} figures, cinq défis et un examen`, figCards()],
+      ["Mémoire", `${SESSION_MIN} minutes par jour, ${SUNDAY_MIN} le dimanche`, planCards()],
+      [
+        "Soins infirmiers",
+        "Dix programmes",
+        '<p><a class="b" href="#cours/si-prog">Voir les dix programmes</a></p>',
+      ],
+    ]
+      .map(
+        ([t, d, cards]) =>
+          `<details class="stage pick"><summary>${t}<small>${d}</small></summary>${cards}</details>`,
+      )
+      .join("")}</section>`;
+  const nurse = `${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}${xp ? `<p>Figures de style : <b>${xp.n}</b>.</p>` : ""}${wp ? `<p>Pays du monde : <b>${wp.n}</b>.</p>` : ""}`,
     memory =
       !p || nursePref().pause
         ? ""
         : p.over
           ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
           : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
-  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#cours/fs-prog">${xp ? "Programme de figures" : "Ajouter les figures de style"}</a><a class="b" href="#programme">${np || fp || xp ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
+  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#cours/fs-prog">${xp ? "Programme de figures" : "Ajouter les figures de style"}</a><a class="b" href="#cours/pm-prog">${wp ? "Programme des pays" : "Ajouter les pays du monde"}</a><a class="b" href="#programme">${np || fp || xp || wp ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
 }
 /* ---------- page « Mon programme » ---------- */
 function planV() {

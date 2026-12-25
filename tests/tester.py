@@ -474,6 +474,7 @@ def installation_et_hors_connexion(o):
 def programme_du_jour(o):
     p = o.page()
     o.photo(p, "choix", True)
+    p.click("details.pick:has-text('Mémoire') > summary")
     p.click('[data-a="pplan:6"]')
     p.wait_for_selector(".line3 .now")
     o.largeur_ok(p)
@@ -1040,7 +1041,7 @@ def francais_epreuves(o):
     """Accueil : soins et français ont les mêmes conditions que les six épreuves."""
     p = o.page(largeur=360)
     p.wait_for_selector(".rooms")
-    assert p.locator(".room").count() == 21
+    assert p.locator(".room").count() == 26
     # Les quatre programmes de français se choisissent dès l'accueil.
     assert p.locator('[data-a^="frplan:"]').count() == 4
     o.photo(p, "accueil_programmes", True)
@@ -1058,7 +1059,7 @@ def francais_epreuves(o):
             assert p.evaluate("SD.tl") == 60
             p.evaluate("() => { SD.t0 -= 3000; defiTick(); }")
             p.click("[data-a=sdquit]")
-        elif f == "fs":  # joués en entier dans figures_defis
+        elif f in ("fs", "pm"):  # joués en entier dans figures_defis et pays_defis
             assert p.evaluate("FJ.tl") == 60
             p.click("[data-a=fsquit]")
         else:
@@ -1382,6 +1383,166 @@ def figures_defis(o):
     assert p.locator("header nav").is_visible()
 
 
+# Les 193 membres de l'ONU, codes ISO.
+ONU = (
+    "AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG "
+    "CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH "
+    "GM GN GQ GR GT GW GY HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KZ "
+    "LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG "
+    "NI NL NO NP NR NZ OM PA PE PG PH PK PL PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN "
+    "SO SR SS ST SV SY SZ TD TG TH TJ TL TM TN TO TR TT TV TZ UA UG US UY UZ VC VE VN VU WS YE ZA ZM "
+    "ZW"
+).split()
+
+
+@test
+def pays_du_monde(o):
+    """Aucun pays oublié, réponses écrites, suivi, tour du monde repris, preuves, programmes."""
+    p = o.page(largeur=360, hash="#cours/pm")
+    p.wait_for_selector(".less")
+    # Les 193 membres de l'ONU, plus Vatican, Palestine, Kosovo, Taïwan : rien ne manque, rien en double.
+    codes = p.evaluate("STATES.map(x => x.c)")
+    assert len(ONU) == 193 and sorted(codes) == sorted([*ONU, "VA", "PS", "XK", "TW"]), set(ONU) ^ set(codes)
+    assert p.evaluate("CONTINENTS.map(z => inZone(z).length)") == [54, 35, 49, 45, 14]
+    casse = p.evaluate("""() => { const out = [], noms = new Set();
+        for (const x of COUNTRIES) { const f = FIGURES_BY_COUNTRY[x.c];
+            if (!x.n || !x.cap || !x.tip || !f || !(f[0] > 0) || !(f[1] > 0) || !FLAG_ORDER.includes(x.c)) out.push(['vide', x.c]);
+            if (noms.has(x.n)) out.push(['double', x.n]); noms.add(x.n);
+            for (const v of neighbours(x.c)) if (!COUNTRY[v]) out.push(['voisin', x.c, v]);
+            if (COUNTRY[x.c].cont !== 'Territoires' && !worldLessons.some(l => l.key === 'pm.' + x.reg && l.l.items.some(q => q.place === x.c) && l.l.items.some(q => q.flag === x.c))) out.push(['jamais demandé', x.c]); }
+        for (const l of worldLessons) for (const q of l.l.items) if (!q.good || (q.bad.length && (q.bad.length < 2 || new Set([q.good, ...q.bad]).size !== q.bad.length + 1))) out.push(['choix', l.key, q.ask]);
+        for (const f of FAMOUS) if (f.no.some(v => capitalSame(v, COUNTRY[f.c]))) out.push(['piège', f.c]);
+        return out; }""")
+    assert casse == [], casse[:5]
+    # La population totale reste celle du monde ; les capitales changées récemment sont à jour.
+    total = p.evaluate("STATES.reduce((a, x) => a + peopleOf(x.c), 0)")
+    assert 8.0e9 < total < 8.5e9, total
+    assert p.evaluate("[COUNTRY.GQ.cap, COUNTRY.ID.cap, COUNTRY.BI.cap, COUNTRY.KZ.cap, COUNTRY.NR.n]") == ["Ciudad de la Paz", "Jakarta", "Gitega", "Astana", "Naoero"]
+    # Les planches de drapeaux ont la bonne taille.
+    from PIL import Image
+
+    for f in sorted(RACINE.glob("drapeaux-*.webp")):
+        assert Image.open(f).size == (8 * 330, 5 * 220), f.name
+    assert len(list(RACINE.glob("drapeaux-*.webp"))) * 40 >= p.evaluate("FLAG_ORDER.length")
+    # Réponse écrite : accents libres, une faute de frappe passe, un autre lieu jamais.
+    essais = [("yamousoukro", "CI", True), ("Kingston", "VC", False), ("Kingstown", "VC", True), ("le caire", "EG", True), ("Beijing", "CN", True), ("Malabo", "GQ", False), ("", "TG", False), ("Panama", "BH", False), ("Sydney", "AU", False), ("Le Cap", "ZA", True)]
+    for texte, c, juste in essais:
+        assert p.evaluate("([t, c]) => capitalSame(t, COUNTRY[c])", [texte, c]) == juste, (texte, c)
+    for texte, c, juste in [("Islande", "IE", False), ("la cote d'ivoire", "CI", True), ("Niger", "NG", False), ("Congo", "CD", False), ("RDC", "CD", True), ("Nauru", "NR", True), ("guyane", "GY", False)]:
+        assert p.evaluate("([t, c]) => countrySame(t, COUNTRY[c])", [texte, c]) == juste, (texte, c)
+    p.evaluate("""() => { window.repw = (juste) => { const q = WQ.qs[WQ.n], n = WQ.n; answerWorld(juste ? q.good : q.choices ? q.choices.find(c => c !== q.good) : 'zzz'); if (WQ.n === n) act.pmnext(); };
+        window.toutw = (faux = 0) => { while (WQ.n < WQ.qs.length) repw(WQ.n >= faux); }; }""")
+    # Entraînement par zone, au toucher puis en écrivant.
+    p.click('[data-a="pmzone:Océanie"]')
+    p.click('[data-a="pmtrain:cap"]')
+    assert p.evaluate("[WQ.qs.length, WQ.qs.every(q => COUNTRY[q.c].cont === 'Océanie' && q.choices)]") == [14, True]
+    p.wait_for_timeout(300)
+    p.locator(".opts button").nth(p.evaluate("WQ.qs[0].choices.indexOf(WQ.qs[0].good)")).click()
+    assert "Juste." in p.locator(".lesson").inner_text()
+    o.largeur_ok(p)
+    p.click("[data-a=pmnext]")
+    p.evaluate("toutw()")
+    p.evaluate("act.pmtrain('cap'); toutw()")
+    p.evaluate("act.pmtrain('cap')")
+    assert p.evaluate("WQ.qs.every(q => q.typed && !q.choices)") and p.evaluate("sureCount('cap')") == 0
+    p.fill("#pmw", p.evaluate("WQ.qs[0].good"))
+    p.keyboard.press("Enter")
+    assert p.evaluate("sureCount('cap')") == 1
+    p.click("[data-a=pmnext]")
+    p.click("[data-a=pmskip]")
+    assert "Pas encore" in p.locator(".lesson").inner_text()
+    p.click("[data-a=pmnext]")
+    p.evaluate("toutw()")
+    assert p.evaluate("[sureCount('cap'), S.log.at(-1).d]") == [13, "pmq"]
+    for k in ("flag", "area", "pop"):
+        p.evaluate("(k) => { act.pmquit(); act.pmtrain(k); toutw(1); }", k)
+        o.largeur_ok(p)
+    assert p.evaluate("worldStreak('AU', 'area') + worldStreak('NZ', 'area') > 0")
+    p.click("[data-a=pmagain]")
+    assert p.evaluate("WQ.qs.length") == 1
+    p.evaluate("act.pmcompare()")
+    assert p.evaluate("WQ.qs.length === 15 && WQ.qs.every(q => q.choices.length === 2)")
+    p.evaluate("toutw(); act.pmtest(); toutw(4)")
+    assert "Superficies" in p.locator(".lesson").inner_text() and p.evaluate("[S.log.at(-1).d, S.log.at(-1).s, S.log.at(-1).n]") == ["pme", 36, 40]
+    # Tour du monde : chaque pays une fois, arrêt, retour, puis fin.
+    p.evaluate("act.pmquit(); act.pmtourgo()")
+    assert p.evaluate("[tourNow().l.length, new Set(tourNow().l).size, WQ.qs.every(q => q.typed)]") == [197, 197, True]
+    p.evaluate("() => { for (let i = 0; i < 50; i++) repw(i > 5); }")
+    p.click("[data-a=pmquit]")
+    assert "50 sur 197" in p.locator("main").inner_text()
+    p.reload()
+    p.wait_for_selector("[data-a=pmtourgo]")
+    p.click("[data-a=pmtourgo] >> nth=0")
+    assert p.evaluate("[WQ.qs.length, tourNow().n, tourNow().ok]") == [147, 50, 44] and "51 / 197" in p.locator(".lesson").inner_text()
+    p.evaluate("() => { while (WQ.n < WQ.qs.length) { answerWorld(WQ.qs[WQ.n].good); act.pmnext(); } }")
+    assert "Objectif atteint" in p.locator(".lesson").inner_text()
+    assert p.evaluate("[S.log.at(-1).s, S.log.at(-1).n, S.log.at(-1).z, tourStreak(), tourNow()]") == [191, 197, "Monde", 1, None]
+    o.largeur_ok(p)
+    p.click("[data-a=pmmiss]")
+    assert p.evaluate("WQ.qs.length") == 6
+    # Atlas : recherche, classement, fiche ouverte.
+    p.goto(o.url + "#cours/pm-atlas")
+    p.fill("#pmfind", "lome")
+    assert p.locator(".atlas:visible").count() == 1
+    p.locator(".atlas:visible summary").click()
+    p.wait_for_selector(".atlas .land")
+    assert "Voisins" in p.locator(".atlas:visible").inner_text()
+    p.fill("#pmfind", "")
+    p.click('[data-a="pmsort:area"]')
+    assert "Russie" in p.locator(".atlas").first.inner_text()
+    # Une leçon : une capitale écrite sans accent est juste.
+    assert p.evaluate("""(() => { act.cropen('pm.afo1'); act.crex(); const l = findLesson('pm.afo1').l, i = l.items.findIndex(q => q.place === 'TG'); LE.order = [i, ...LE.order.filter(x => x !== i)]; LE.n = 0; askNext(); answer(['lome']); return LE.ok; })()""") == 1
+    # Révision, programmes, calendrier, tâches.
+    p.evaluate("() => { window.f = 1; setUnit('cours', 'pm.afn', [1, today(), today() - 7, 20]); act.pmreview(); while (WQ.n < WQ.qs.length) { answerWorld(WQ.qs[WQ.n].good); act.pmnext(); } }")
+    assert p.evaluate("lessonUnit('pm.afn')[0] === 2 && lessonUnit('pm.afn')[1] > today()")
+    for k, fin in (("1", 10), ("2", 6), ("3", 17)):
+        p.goto(o.url + "#cours/pm-prog")
+        p.evaluate("(k) => act.pmplan(k)", k)
+        p.wait_for_selector("[data-a=pmrestart]")
+        o.largeur_ok(p)
+        jours = p.evaluate("(() => { const p = worldPlan(), l = frSchedule(p, p.start, worldLessons); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length]; })()")
+        assert jours[0] == fin * 7 and jours[1] <= fin * 7 and jours[2] == 39, (k, jours)
+        assert p.evaluate("planIcs(worldEvents(worldPlan()), '18:30').split('BEGIN:VEVENT').length - 1") == fin * 7
+    casse = p.evaluate("""() => { const out = [], v = Date.now; for (let i = 0; i < 7; i++) { Date.now = () => v() + i * 864e5;
+        const l = todayTasks(); if (!l.length) out.push(i); for (const t of l) { const [a, x] = t.a.split(':'); if (!act[a] || !GROUPS[t.s] || (a === 'cropen' && !findLesson(x))) out.push(t); } } Date.now = v; return out; }""")
+    assert casse == [], casse[:3]
+    # Les sept preuves réunies.
+    p.goto(o.url + "#cours/pm-objectif")
+    p.evaluate("""() => { const u = {}; worldLessons.forEach(x => u[x.key] = [3, today() + 90, today(), 30]); saveDoc('cours', { u });
+        save('pref', { ...S.pref.v, pmm: Object.fromEntries(STATES.map(x => [x.c, '3333'])) });
+        for (let i = 0; i < 3; i++) logEntry({ d: 'pmt', s: 190, n: 197, t: 0, l: 0, z: 'Monde' });
+        for (const k of WG_KEYS) logEntry({ d: 'pm' + k, s: 18, n: 18, t: 50, l: 60 }); render(); }""")
+    assert "Les sept sont réunies" in p.locator("main").inner_text(), p.locator("main").inner_text()[:600]
+
+
+@test
+def pays_defis(o):
+    """Cinq défis sur les pays, avec le déroulement des autres ; ceux des figures gardent leurs records à part."""
+    p = o.page(largeur=360)
+    for ep in p.evaluate("WG_KEYS"):
+        p.goto(o.url + "#seance/pm-" + ep)
+        p.click("[data-a=qkgo]")
+        assert p.evaluate("FJ.f === 'pm' && FJ.tl === 60 && FJ.items.length === 4")
+        p.evaluate("() => { figPhase('mem'); figPhase('rec'); }")
+        o.largeur_ok(p)
+        o.photo(p, "pays_" + ep, True)
+        for i in range(4):
+            k = p.evaluate("(i) => FJ.bank.findIndex((t, k) => t === FJ.items[i].tag && !FJ.put.includes(k))", i)
+            p.click(f'[data-a="fjtag:{k}"]')
+        p.wait_for_timeout(750)
+        p.click("[data-a=fjcheck]")
+        assert "Sans faute" in p.locator(".lesson").inner_text()
+        p.click("[data-a=fjagain]")
+        assert p.evaluate("FJ.f === 'pm' && FJ.items.length") == 6
+        p.click("[data-a=fsquit]")
+        p.wait_for_function("location.hash === '#seance'")
+        assert p.evaluate("(e) => figGameLevel(e, 'pm')", ep) == 1
+    assert p.evaluate("FJ_KEYS.every(k => figGameLevel(k) === 0)")
+    # Une petite zone se complète avec le reste du monde ; toutes les quantités se tirent.
+    assert p.evaluate("""() => { act.pmzone('Océanie'); const out = []; for (const ep of WG_KEYS) for (const n of FIG_STEPS) { const l = drawWorldItems(ep, n);
+        if (l.length !== n || new Set(l.map(x => x.id)).size !== n) out.push([ep, n]); } return out; }""") == []
+
+
 @test
 def cahier_de_charge(o):
     """L'outil crée, ajoute et coche sans rien perdre ; le cahier du dépôt se lit."""
@@ -1414,7 +1575,7 @@ def cahier_de_charge(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

@@ -191,11 +191,13 @@ function todayTasks() {
     np = nursePlan(),
     fp = frPlan(),
     xp = figPlan(),
+    wp = worldPlan(),
     memory = p && !p.over && !nursePref().pause ? dayTasks(p) : [];
   return [
     ...(np ? nurseTasks(np) : []),
     ...(fp ? frTasks(fp) : []),
     ...(xp ? figTasks(xp) : []),
+    ...(wp ? worldTasks(wp) : []),
     ...(np?.slim ? slimTasks(memory) : memory),
   ];
 }

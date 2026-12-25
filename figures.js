@@ -260,7 +260,7 @@ function figuresRoute(v, s) {
     clearInterval(figTimer);
     FQS = null;
   }
-  if (v !== "cours" || s !== "fs-jeu") quitFigGame();
+  if (v !== "cours" || !FJ || s !== FJ.f + "-jeu") quitFigGame();
 }
 function figuresV() {
   const s = sub();
@@ -431,7 +431,7 @@ Object.assign(act, {
     );
   },
   fsquit() {
-    const from = FJ?.from || "cours/fs";
+    const from = FJ?.from || "cours/" + (FJ?.f || "fs");
     quitFigGame();
     FQS = null;
     goTo(from);
