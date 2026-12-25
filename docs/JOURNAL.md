@@ -17,7 +17,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 ## 2026-12-25 : compétition sur les cours, détails, schémas, cahier de charge
 
 - Compétition (`soins-defis.js`) : Notions, Listes, Tableaux, Schémas, Fiche éclair. On mémorise en 1 à 5 minutes, on restitue sans correction, dix points par élément, le temps gagné compte en cas de sans-faute. Dix niveaux, records, tournoi des cinq épreuves, réponse écrite possible, une épreuve par jour dans les programmes infirmiers.
-- Détails ajoutés après comparaison mot à mot avec les cours ; deux fiches de plus (numéros des dents, zones de peau des nerfs) : 91 fiches. Dix schémas de plus (24 au total).
+- Détails ajoutés après comparaison mot à mot avec les cours ; deux fiches de plus (numéros des dents, zones de peau des nerfs) : 91 fiches. Neuf schémas de plus (23 au total).
 - Corrigé pendant l'audit JavaScript : un double appui répondait aussi à la question suivante.
 - `docs/CAHIER-DE-CHARGE.xlsx` et `tools/cahier.py` : les tâches de Daniel, qui se cochent au fur et à mesure.
 - Daniel veut qu'on lui demande quels skills activer au début de chaque travail.
