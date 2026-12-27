@@ -1989,6 +1989,10 @@ def trente_programmes(o):
     p.evaluate("act.mxsee('3-1')")
     assert p.evaluate("mixTasks(mixPlan()).every(t => act[t.a.split(':')[0]] && GROUPS[t.s])")
     p.wait_for_selector("text=Mes prochaines séances")
+    # Examen infirmier : l'examen blanc tombe le samedi, et seulement là.
+    p.evaluate("act.mxsee('3-5')")
+    assert p.evaluate("range(14).map(i => extrasOn(mixPlan(), today() + i).length ? weekday(today() + i) : -1).filter(x => x >= 0)") == [5, 5]
+    p.evaluate("act.mxsee('3-1')")
     # Ajouter puis retirer un cours : le rythme change, la fin reste.
     avant = p.evaluate("[mixPlan().r, mixPlan().last]")
     p.click('a[href="#programme/ajouter"]')

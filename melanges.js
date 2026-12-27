@@ -14,7 +14,7 @@ const MIXES = {
     ["Tour du monde", "197 pays : drapeau, capitale, superficie, population.", "pm", ""],
     ["Français, les bases", "Orthographe et conjugaison.", "fo fc", ""],
     ["Style et figures", "148 figures, vocabulaire et style.", "fs fv", ""],
-    ["Examen infirmier", "Les six cours, plus les examens blancs.", "si", ""],
+    ["Examen infirmier", "Les six cours, plus un examen blanc chaque samedi.", "si", "exa"],
     ["Le corps en mouvement", "Os, articulations, muscles.", "si.os si.ar si.mu", ""],
     ["Digestion et nerfs", "Appareil digestif, digestion, système nerveux.", "si.di si.ph si.ne", ""],
     [
@@ -98,6 +98,11 @@ const MIX_WEEKS = { 3: 13, 6: 26, 12: 52 },
   MIX_CATCH_UP = 10; // révisions par jour après une reprise
 /* Ce qui s'ajoute aux leçons, chaque jour. */
 const MIX_EXTRAS = {
+  exa: {
+    t: "Un examen blanc le samedi",
+    on: (d) => weekday(d) === 5,
+    task: () => ({ t: "Examen blanc", a: "siexam:tout", ok: doneToday("exa") }),
+  },
   num: {
     t: "Mes chiffres, 0 à 999",
     task: () => ({ t: `Mes chiffres, ${NUM_ROUND} questions`, a: "numday", ok: doneToday("num") }),
@@ -118,6 +123,10 @@ const MIX_EXTRAS = {
     task: () => ({ t: `Apprendre ${plural(bpref().n, "verset")}`, a: "blearn", ok: newToday() >= bpref().n }),
   },
 };
+
+/* Les « en plus » d'un jour donné : tous les jours sauf le dimanche, sauf si « on » en décide autrement. */
+const extrasOn = (m, d) =>
+  weekday(d) === 6 ? [] : (m.x || []).map((k) => MIX_EXTRAS[k]).filter((x) => x && (!x.on || x.on(d)));
 
 /* ---------- cours et leçons ---------- */
 /* Famille d'un cours : elle donne la couleur et le Turbo. */
@@ -269,7 +278,7 @@ function mixTasks(m) {
     });
   out.push(...done.map((x) => row(x, true)), ...left.slice(0, quota).map((x) => row(x, false)));
   if (weekday(today()) !== 6) {
-    out.push(...(m.x || []).map((k) => ({ ...MIX_EXTRAS[k].task(), s })));
+    out.push(...extrasOn(m, today()).map((x) => ({ ...x.task(), s })));
     const f = mixTurbo(m);
     out.push({ t: `Turbo, ${TURBO[f].n}`, a: "tbgo:" + f, ok: doneToday("tb" + f), s });
   }
@@ -287,7 +296,16 @@ const mixCard = (long, [n, d, c, x], i) => {
     x
       ? `, plus ${x
           .split(" ")
-          .map((k) => ({ num: "tes chiffres", sie: "tes dates", ep: "une épreuve", bible: "la Bible" })[k])
+          .map(
+            (k) =>
+              ({
+                num: "tes chiffres",
+                sie: "tes dates",
+                ep: "une épreuve",
+                bible: "la Bible",
+                exa: "un examen blanc",
+              })[k],
+          )
           .join(", ")}`
       : ""
   }${r > MIX_HEAVY ? ". Très lourd" : ""}</small></span></button>`;
@@ -345,7 +363,7 @@ function mixV(m) {
     })
     .join(
       "",
-    )}${(m.x || []).map((k) => `<li style="--k:${SEC.atelier}"><span><b>${MIX_EXTRAS[k].t}</b><small>chaque jour, sauf dimanche</small></span><button class="b" data-a="mxextra:${k}">Retirer</button></li>`).join("")}</ul><div><a class="b p" href="#programme/ajouter">Ajouter un cours</a></div></section>
+    )}${(m.x || []).map((k) => `<li style="--k:${SEC.atelier}"><span><b>${MIX_EXTRAS[k].t}</b><small>${MIX_EXTRAS[k].on ? "une fois par semaine" : "chaque jour, sauf dimanche"}</small></span><button class="b" data-a="mxextra:${k}">Retirer</button></li>`).join("")}</ul><div><a class="b p" href="#programme/ajouter">Ajouter un cours</a></div></section>
   <section class="st"><h2>Courbe d'oubli</h2><div class="box">${curveSvg()}<p class="m">Dessin de principe. Tes révisions tombent après 1, 7, 30, 90, 180 et 365 jours.</p></div>${risk.length ? `<h3>Ce que tu risques d'oublier</h3><p class="m">Chance de t'en souvenir aujourd'hui, en pour cent. C'est une estimation d'après tes dates de révision.</p>${forgetRows(risk)}<div><a class="b" href="#programme/revoir">Voir toutes mes révisions</a></div>` : "<p>Elle commence avec ta première leçon apprise.</p>"}</section>
   <section class="st"><h2>Mes prochaines séances</h2><ol class="line3">${days.map(({ d, lessons, rev }) => `<li style="--c:${SEC.seance}"><b>${DAY_NAMES[fromDay(d).getDay()]} ${frDate(d)}</b><p>${mixDayText(m, d, lessons, rev).join(" ; ")}</p></li>`).join("")}</ol></section>
   <section class="st"><h2>Mon calendrier</h2><label class="free">Heure de la séance<input type="time" id="mxtime" value="${mixTime()}"></label>${INSTALLABLE ? '<p>Le fichier contient chaque séance : leçons, révisions de la courbe d\'oubli, et un rappel 10 minutes avant.</p><div><button class="b p" data-a="mxics">Télécharger pour mon calendrier</button></div><p class="m" id="mxmsg" role="status">Si tu changes de programme ou si tu reprends après une pause, télécharge-le de nouveau : les séances déjà ajoutées sont remplacées dans la plupart des agendas.</p>' : `<p>Le fichier se télécharge depuis l'<a href="${INSTALL_URL}#programme/mon" target="_blank" rel="noopener">appli installée</a>.</p>`}</section>
@@ -365,7 +383,7 @@ function mixAddV(m) {
   return `<div class="st" style="gap:36px">${back("programme/mon", m.n)}${pageHead("seance", "Ajouter un cours", "Le programme refait son calendrier tout seul.")}
   <section class="st"><h2>Cours entiers</h2><ul class="mycourses">${whole.map(row).join("")}</ul></section>
   <section class="st"><h2>Une partie seulement</h2>${["si", ...Object.keys(SHEET_BOOKS)].map((id) => `<details class="stage"><summary>${tokenName(id)}<small>${plural(parts(id).length, "partie")}</small></summary><ul class="mycourses">${parts(id).map(row).join("")}</ul></details>`).join("")}</section>
-  <section class="st"><h2>Chaque jour, en plus</h2><ul class="mycourses">${Object.entries(MIX_EXTRAS)
+  <section class="st"><h2>En plus des leçons</h2><ul class="mycourses">${Object.entries(MIX_EXTRAS)
     .map(
       ([k, x]) =>
         `<li style="--k:${SEC.atelier}"><span><b>${x.t}</b></span><button class="b" data-a="mxextra:${k}">${(m.x || []).includes(k) ? "Retirer" : "Ajouter"}</button></li>`,
@@ -385,7 +403,7 @@ const mixDayText = (m, d, lessons, rev) => [
   ...lessons.map((x) => x.t),
   ...(rev ? [`révisions : ${rev}`] : []),
   ...(weekday(d) !== 6
-    ? [...(m.x || []).map((k) => MIX_EXTRAS[k].t), "Turbo"]
+    ? [...extrasOn(m, d).map((x) => x.t), "Turbo"]
     : lessons.length || rev
       ? []
       : ["repos"]),
@@ -393,7 +411,7 @@ const mixDayText = (m, d, lessons, rev) => [
 const mixMinutes = (m, d, lessons, rev) =>
   Math.min(
     90,
-    (weekday(d) === 6 ? 5 : 10 + 5 * (m.x || []).length) +
+    (weekday(d) === 6 ? 5 : 10 + extrasOn(m, d).reduce((a, x) => a + (x.on ? 20 : 5), 0)) +
       12 * lessons.length +
       Math.ceil(1.5 * Math.min(rev, MIX_CATCH_UP)),
   );
