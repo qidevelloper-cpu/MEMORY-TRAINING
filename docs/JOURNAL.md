@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798368156-5d57`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798370426-7f28`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,11 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-27 : une carte Turbo par rubrique, sur l'accueil
+
+- Demande de Daniel, approuvée sur trois photos : dans « Jouer librement », chaque rubrique a sa carte Turbo (`turboCard`), sous son titre et avant ses épreuves.
+- Un appui lance la partie tout de suite, avec les derniers réglages. À la fin, retour à l'accueil (`TB.from`). Les autres épreuves ne bougent pas.
 
 ## 2026-12-27 : Turbo, chiffres 0 à 999, siècles, trente programmes
 

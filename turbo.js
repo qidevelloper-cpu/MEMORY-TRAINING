@@ -328,6 +328,14 @@ function turboBox(f) {
     )}</div><p>Durée :</p>${durSeg()}<button class="b p big1" data-a="tbgo:${f}">Lancer le Turbo</button>${best ? `<p class="m">Record : ${fmt(best)} bonnes réponses.</p>` : ""}</div></section>`;
 }
 
+/* Carte de l'accueil : un appui lance le Turbo de la rubrique, avec les derniers réglages. */
+function turboCard(f) {
+  const t = TURBO[f],
+    name = f === "me" ? "Mémoire" : t.n,
+    parts = turboParts(f).map((k) => t.parts[k]);
+  return `<button class="tbcard" style="--k:${f === "me" ? SEC.seance : famColor(f)}" data-a="tbhome:${f}"><span class="z" aria-hidden="true">⚡</span><span><b>Turbo ${name}</b><small>${parts.join(", ")}. ${minutes(turboDur())}</small></span><span class="go" aria-hidden="true">▶</span></button>`;
+}
+
 /* ---------- partie ---------- */
 let TB = null, // { f, deck, back: cartes ratées à revoir, q, given, n, ok, total, streak, end, until, shown, by, miss }
   tbTimer = null;
@@ -361,10 +369,12 @@ function turboNext() {
     per: Math.max(4, per),
   });
 }
-function startTurbo(f) {
+/* from : adresse où revenir à la fin, si ce n'est pas la page de la rubrique. */
+function startTurbo(f, from = "") {
   const fams = f === TURBO_ALL ? turboMixed() : [f];
   TB = {
     f,
+    from,
     fams,
     deck: {},
     back: [],
@@ -535,7 +545,11 @@ Object.assign(act, {
     render();
   },
   tbgo(f) {
-    startTurbo(f);
+    // Rejouer garde l'endroit d'où l'on vient.
+    startTurbo(f, TB?.from);
+  },
+  tbhome(f) {
+    startTurbo(f, "seance");
   },
   tbpick(x) {
     const [i, k] = x.split("-").map(Number);
@@ -548,7 +562,7 @@ Object.assign(act, {
     scrollTo(0, 0);
   },
   tbquit() {
-    const home = TURBO_HOMES[TB.f] || "cours/turbo";
+    const home = TB.from || TURBO_HOMES[TB.f] || "cours/turbo";
     if (!TB.end && TB.total) logEntry({ d: "tb" + TB.f, s: TB.ok, n: TB.total, t: 0, l: 0, c: TB.n });
     TB = null;
     clearInterval(tbTimer);

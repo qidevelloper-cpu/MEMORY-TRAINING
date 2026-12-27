@@ -81,7 +81,7 @@ function quickRoute(v, s) {
 const playedToday = (d) => S.log.some((e) => !e.x && e.d === d && e.j === day());
 /* Les cartes d'une famille, dans le même habit que les six épreuves de mémoire. */
 const quickRooms = (f) =>
-  `<h3 class="band" style="--k:${famColor(f === "sd" ? "si" : f)}">${QUICK[f].n}</h3><div class="rooms">${Object.entries(
+  `<h3 class="band" style="--k:${famColor(f === "sd" ? "si" : f)}">${QUICK[f].n}</h3><div class="rooms">${turboCard(f === "sd" ? "si" : f)}${Object.entries(
     QUICK[f].games,
   )
     .map(([ep, d]) => {

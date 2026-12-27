@@ -1960,6 +1960,33 @@ def turbo_partout(o):
 
 
 @test
+def turbo_sur_l_accueil(o):
+    """Chaque rubrique a sa carte Turbo sous son titre ; un appui lance ses seules questions, puis on revient à l'accueil."""
+    p = o.page(largeur=360)
+    cartes = p.evaluate("[...document.querySelectorAll('.tbcard')].map(c => [c.dataset.a.split(':')[1], c.closest('.rooms').previousElementSibling.innerText, c === c.parentElement.firstElementChild])")
+    assert cartes == [["me", "Mémoire", True], ["si", "Soins infirmiers", True], ["fr", "Français", True], ["fs", "Figures de style", True], ["pm", "Pays du monde", True], ["cg", "Culture générale", True], ["my", "Mythologie", True]], cartes
+    assert p.locator(".room").count() == 36, "les autres épreuves restent"
+    o.largeur_ok(p)
+    o.photo(p, "accueil_turbo", True)
+    for f, *_ in cartes:
+        p.click(f'[data-a="tbhome:{f}"]')
+        p.wait_for_selector(".turboplay")
+        assert p.evaluate("range(8).every(() => { turboNext(); return TB.q.card.f === TB.f; })") and p.evaluate("TB.f") == f
+        p.evaluate("TB.given[0] = 'x'; TB.until = 0; TB.t0 = 0")
+        p.wait_for_selector("text=Turbo terminé")
+        p.click(f'[data-a="tbgo:{f}"]')
+        p.wait_for_selector(".turboplay")
+        p.wait_for_timeout(100)
+        p.click("[data-a=tbquit]")
+        p.wait_for_selector(".tbcard")
+        assert p.evaluate("location.hash") == "#seance"
+    # Les réglages de la rubrique se voient sur la carte.
+    p.evaluate("act.tbpart('pm-area'); act.tbdur(60)")
+    texte = p.locator('[data-a="tbhome:pm"]').inner_text()
+    assert "Superficie" not in texte and "1 min" in texte
+
+
+@test
 def trente_programmes(o):
     """Dix programmes par durée, sur de vrais cours ; ajout, retrait, reprise avec la courbe d'oubli, calendrier unique."""
     import icalendar

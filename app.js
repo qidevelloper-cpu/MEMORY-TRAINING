@@ -700,7 +700,7 @@ function hero() {
  <div class="weekcard"><div class="week">${weekRow()}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div></section></div>`;
 }
 function roomsV() {
-  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3 class="band" style="--k:${SEC.seance}">Mémoire</h3><div class="rooms">${K.map(
+  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3 class="band" style="--k:${SEC.seance}">Mémoire</h3><div class="rooms">${turboCard("me")}${K.map(
     (k) => {
       const on = doneNow(k);
       return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
