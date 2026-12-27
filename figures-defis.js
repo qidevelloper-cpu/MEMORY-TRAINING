@@ -269,6 +269,6 @@ Object.assign(act, {
   },
   fjsame() {
     const { f, ep, tl, from, items, n } = FJ;
-    startFigGame(ep, { f, tl, from, items: shuf(items), n });
+    startFigGame(ep, { f, tl, from, items: fjGame().inOrder ? items : shuf(items), n });
   },
 });

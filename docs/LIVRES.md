@@ -9,6 +9,7 @@ Résumé avec nos mots. Les livres eux-mêmes restent hors du dépôt. La struct
 | D. O'Brien, 52 étapes (*Week by Week*) | Texte au mot près : une ligne par lieu, image sur le premier mot ; progression par paliers | Apprentissage des versets et des textes |
 | D. O'Brien, *How to Develop a Perfect Memory* | Bases des trajets, listes, cartes, dates | Mots, Cartes, Dates |
 | Delourmel, *La Clé de votre mémoire* | Table phonétique française 00–99, apprise par petits groupes et vérifiée le lendemain ; sommeil et sport | Table 00–99, Programme |
+| Braunstein et Pépin, *La Culture générale pour les Nuls* (2009) | Personnes, œuvres, événements, lieux et notions, du big bang à la société d'aujourd'hui ; faits mis à jour | Culture générale (`docs/couverture-culture.tsv`) |
 | Manuel USM | Compte à rebours de concentration, images exagérées et émotionnelles, premières révisions proches | Concentration, conseils |
 | Système Trachtenberg | Toute la méthode : multiplications sans tables, méthode directe, unités et dizaines, additions, contrôles par 9 et 11, divisions, carrés, racines. C'est du calcul, pas de la mémoire | Cours « Méthode Trachtenberg », 30 leçons |
 

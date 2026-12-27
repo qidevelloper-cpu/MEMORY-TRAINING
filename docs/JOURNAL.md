@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798211799-9c3d`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798335594-becb`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,22 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-27 : culture générale
+
+Demande de Daniel : maîtriser toutes les notions de « La Culture générale pour les Nuls » (Braunstein et Pépin, 2e édition, 2009), avec des défis de mémoire, sur trois ans, et le prouver.
+- 2 184 fiches, 13 domaines, 158 leçons et une leçon de méthode, écrites avec nos mots. Les 27 chapitres sont couverts.
+- Trouver le nom, trouver la date, réviser, chercher une fiche. Une fiche est « sûre » après trois réussites de suite ; la dernière fois, un nom court s'écrit.
+- Cinq défis d'une minute, aussi sur l'accueil : Qui est-ce ?, Œuvres et lieux, Dates, Notions, Frise.
+- Tour d'un domaine : toutes ses fiches, une fois, avec arrêt et reprise. Examen de cent questions. Sept preuves.
+- Trois programmes : trois ans (conseillé), deux ans, un an. Calendrier : une séance par leçon, et un rendez-vous répété pour les autres jours.
+- Couverture : `docs/couverture-culture.tsv`. Sur 1 305 noms de l'index, 1 082 sont dans l'appli ; 223 noms secondaires sont écartés, la liste est dans le fichier.
+- Dates : 553 vérifiées identiques à celles du livre. 81 écarts examinés : approximations antiques, dates de règne au lieu de la vie, ou coquilles du livre (Kipling, Oscar Wilde, Vivaldi…).
+- Mise à jour depuis 2009 (choix de Daniel) : âge de l'Univers, Pluton, Union européenne, euro, prix Nobel récents, motion de censure… Signalé sur la fiche quand le livre disait autre chose.
+- Ajouts hors du livre : rois et chefs d'État, figures de l'histoire africaine, lettres d'Afrique.
+- Limites : les longues listes de prix Nobel sont réduites aux grands noms ; les dates absentes du livre viennent de connaissances générales, relues mais pas comparées une à une à une source ; les événements, aux noms trop longs, se demandent toujours au choix.
+- `COURSES` a une cinquième famille (`g: "cg"`). `inOrder` dans un défi garde l'ordre des éléments.
+- Reste : Daniel fait le test et choisit son programme.
 
 ## 2026-12-25 : pays du monde
 

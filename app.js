@@ -685,7 +685,9 @@ function roomsV() {
       const on = doneNow(k);
       return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
     },
-  ).join("")}</div>${quickRooms("sd")}${quickRooms("fr")}${quickRooms("fs")}${quickRooms("pm")}</section>`;
+  ).join(
+    "",
+  )}</div>${quickRooms("sd")}${quickRooms("fr")}${quickRooms("fs")}${quickRooms("pm")}${quickRooms("cg")}</section>`;
 }
 const SMILE =
   '<svg class="badge" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M14 14v4M26 14v4M12 23c4 7 12 7 16 0" fill="none" stroke="#161513" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -792,6 +794,7 @@ function route() {
   frenchRoute(v, s);
   figuresRoute(v, s);
   worldRoute(v, s);
+  cultureRoute(v, s);
   quickRoute(v, s);
   if (v !== "cours" || !findLesson(s)) LE = null;
   else if (LE?.key !== s) LE = { key: s, ph: "read" };
@@ -806,7 +809,7 @@ function render() {
   clearInterval(chTimer);
   document.body.classList.remove("play");
   $("#hd").hidden =
-    !!(LS && view() === "bible") || !!SI || !!SD?.ph || !!FQ || !!FE || !!FG || !!FQS || !!FJ || !!WQ;
+    !!(LS && view() === "bible") || !!SI || !!SD?.ph || !!FQ || !!FE || !!FG || !!FQS || !!FJ || !!WQ || !!KQ;
   const v = view(),
     h = v === "seance" && !setup && !quick;
   document.body.style.setProperty("--sec", SEC[secOf(v)]);

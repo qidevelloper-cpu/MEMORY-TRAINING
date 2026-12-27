@@ -54,6 +54,20 @@ QUICK.pm = {
   start: (ep, n, tl) => startFigGame(ep, { f: "pm", n, tl, from: "seance" }),
   more: ["#cours/pm", "Choisir la zone"],
 };
+QUICK.cg = {
+  n: "Culture générale",
+  games: CULTURE_GAMES,
+  tints: Object.fromEntries(CG_KEYS.map((k) => [k, CULTURE_GAMES[k].c])),
+  levels: (ep) => CULTURE_GAMES[ep].L,
+  level: (ep) => figGameLevel(ep, "cg"),
+  unit: "éléments",
+  best: (ep) => {
+    const b = figGameBest(ep, "cg");
+    return b ? `Ton record : ${b.s} sur ${b.n} en ${sec(b.t)}.` : "";
+  },
+  start: (ep, n, tl) => startFigGame(ep, { f: "cg", n, tl, from: "seance" }),
+  more: ["#cours/cg", "Choisir le domaine"],
+};
 let quick = null; // réglage ouvert : { f: famille, ep, n }
 const quickTime = (f) => S.pref.v.qk?.[f] || 60;
 const quickSize = (f, ep) => QUICK[f].levels(ep)[Math.min(9, QUICK[f].level(ep))];
@@ -114,6 +128,11 @@ const QUICK_ART = {
   pmdc: '<path d="M20 16v52" stroke="#161513" stroke-width="5"/><path d="M22 18h36v24H22z" fill="#2f5fe0" stroke="#161513" stroke-width="3"/><path d="M62 30h14M70 23l8 7-8 7" fill="none" stroke="#161513" stroke-width="4"/><path d="M84 68V38l12-10 12 10v30z" fill="#ffd23f" stroke="#161513" stroke-width="3"/>',
   pmsu: '<path d="M26 26l22-10 24 8 22-6-4 40-24 12-20-8-22 6z" fill="#7fd6a8" stroke="#161513" stroke-width="3"/><path d="M36 60l44-32M36 60l10-1M36 60l3-9M80 28l-10 1M80 28l-3 9" stroke="#161513" stroke-width="4"/>',
   pmpo: '<g stroke="#161513" stroke-width="3"><circle cx="32" cy="34" r="9" fill="#ffd23f"/><path d="M16 70c0-24 32-24 32 0z" fill="#ffd23f"/><circle cx="88" cy="34" r="9" fill="#fff"/><path d="M72 70c0-24 32-24 32 0z" fill="#fff"/><circle cx="60" cy="28" r="11" fill="#c22a3c"/><path d="M40 72c0-30 40-30 40 0z" fill="#c22a3c"/></g>',
+  cgqu: '<circle cx="60" cy="34" r="14" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M34 74c0-34 52-34 52 0z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><text x="60" y="42" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="20" fill="#c22a3c">?</text>',
+  cgoe: '<rect x="16" y="18" width="44" height="42" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M22 54l12-18 8 10 6-6 8 14z" fill="#2f5fe0"/><path d="M68 32l18-14 18 14z" fill="#c22a3c" stroke="#161513" stroke-width="3"/><path d="M72 34v32M86 34v32M100 34v32" stroke="#161513" stroke-width="5"/><path d="M66 70h40" stroke="#161513" stroke-width="5"/>',
+  cgda: '<rect x="30" y="20" width="60" height="50" rx="5" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M31 21h58v14H31z" fill="#c22a3c"/><path d="M44 14v12M76 14v12" stroke="#161513" stroke-width="4"/><text x="60" y="60" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="20" fill="#161513">1515</text>',
+  cgno: '<path d="M60 14c-26 0-26 32-10 38v8h20v-8c16-6 16-38-10-38z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M50 66h20M53 72h14" stroke="#161513" stroke-width="4"/><path d="M20 30h10M90 30h10M28 12l7 7M92 12l-7 7" stroke="#c22a3c" stroke-width="4"/>',
+  cgfr: '<path d="M10 46h96M98 38l8 8-8 8" fill="none" stroke="#161513" stroke-width="4"/><g stroke="#161513" stroke-width="3"><circle cx="26" cy="46" r="8" fill="#fff"/><circle cx="54" cy="46" r="8" fill="#ffd23f"/><circle cx="82" cy="46" r="8" fill="#c22a3c"/></g><path d="M26 36V22M54 56v14M82 36V22" stroke="#161513" stroke-width="3"/>',
 };
 Object.assign(act, {
   qkset(id) {

@@ -118,6 +118,15 @@ const COURSES = [
     from: "Banque mondiale, CIA World Factbook, ONU",
     l: WORLD_LESSONS,
   },
+  // g: "cg" : culture générale, dans sa propre page (culture.js).
+  {
+    id: "cg",
+    g: "cg",
+    t: "Culture générale",
+    about: "Personnes, œuvres, événements, lieux et notions, en treize domaines.",
+    from: "D'après La Culture générale pour les Nuls, 2e édition, de F. Braunstein et J.-F. Pépin",
+    l: CULTURE_LESSONS,
+  },
 ];
 const MEMORY_COURSES = COURSES.filter((c) => !c.g),
   FRENCH_COURSES = COURSES.filter((c) => c.g === "fr");
@@ -217,13 +226,14 @@ function coursesV() {
   if (isFrench()) return frenchV();
   if (isFigures()) return figuresV();
   if (isWorld()) return worldV();
+  if (isCulture()) return cultureV();
   const open = COURSES.find((c) => c.id === sub());
   if (open) return courseV(open);
   const next = suggestedLesson(),
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
   return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
   ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
-  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}${worldTile()}</div></section>
+  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}${worldTile()}${cultureTile()}</div></section>
   <section class="st"><h2>Les ${MEMORY_COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${MEMORY_COURSES.map(
     (c, i) => {
       const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;
