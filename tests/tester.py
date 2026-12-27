@@ -1041,7 +1041,7 @@ def francais_epreuves(o):
     """Accueil : soins et français ont les mêmes conditions que les six épreuves."""
     p = o.page(largeur=360)
     p.wait_for_selector(".rooms")
-    assert p.locator(".room").count() == 31
+    assert p.locator(".room").count() == 36
     # Les quatre programmes de français se choisissent dès l'accueil.
     assert p.locator('[data-a^="frplan:"]').count() == 4
     o.photo(p, "accueil_programmes", True)
@@ -1059,7 +1059,7 @@ def francais_epreuves(o):
             assert p.evaluate("SD.tl") == 60
             p.evaluate("() => { SD.t0 -= 3000; defiTick(); }")
             p.click("[data-a=sdquit]")
-        elif f in ("fs", "pm", "cg"):  # joués en entier dans figures_defis et pays_defis
+        elif f in ("fs", "pm", "cg", "my"):  # joués en entier dans figures_defis et pays_defis
             assert p.evaluate("FJ.tl") == 60
             p.click("[data-a=fsquit]")
         else:
@@ -1543,105 +1543,109 @@ def pays_defis(o):
         if (l.length !== n || new Set(l.map(x => x.id)).size !== n) out.push([ep, n]); } return out; }""") == []
 
 
+# Fiches bien formées, choix sans doublon, chaque fiche demandée dans sa leçon.
+FICHES_JUSTES = """(id) => { const b = SHEET_BOOKS[id], out = [], noms = new Set(), indices = new Set(), lecons = new Set();
+        for (const d of b.domains) for (const l of d.l) { if (lecons.has(l.id)) out.push(['leçon', l.id]); lecons.add(l.id); if (l.list.length < 4 || l.list.length > 40) out.push(['taille', l.id, l.list.length]); }
+        for (const f of b.sheets) {
+            if (!f.n || !f.clue || (f.k === 'C' && f.bad.length !== 3) || (f.k === 'R' && f.les.story.steps.length < 5) || /[|>]/.test(f.n + f.clue + f.date + f.more)) out.push(['forme', f.id]);
+            if (noms.has(norm(f.n + (NO_NAME.includes(f.k) ? f.clue : '')))) out.push(['double', f.n]); noms.add(norm(f.n + (NO_NAME.includes(f.k) ? f.clue : '')));
+            if (indices.has(norm(f.clue))) out.push(['indice double', f.clue]); indices.add(norm(f.clue));
+            if (!NO_NAME.includes(f.k) && f.names.some(n => norm(n).length > 3 && (' ' + f.clue.toLowerCase() + ' ').includes(' ' + n.toLowerCase() + ' '))) out.push(['réponse visible', f.n]);
+            if (!NO_NAME.includes(f.k) && !sheetSame(f.n, f)) out.push(['nom refusé', f.n]);
+            const q = askSheet(f, 'n', false); if (q.choices.length !== 4 || new Set(q.choices.map(norm)).size !== 4) out.push(['choix', f.n, q.choices]);
+            if (secondOf(b).has(f)) { const e = askSheet(f, 'd', false); if (e.choices.length !== 4 || new Set(e.choices).size !== 4) out.push(['seconde question', f.n, e.choices]); } }
+        for (const x of b.entries) { if (!x.l.read || x.l.items.length < 5) out.push(['leçon vide', x.key]);
+            if (x.l.list && x.l.list.some(f => !x.l.items.some(q => q.good === f.n))) out.push(['jamais demandée', x.key]); }
+        return out; }"""
+
+
 @test
 def culture_generale(o):
     """Fiches bien formées et toutes demandées, réponses écrites, suivi, tour repris, examen, preuves, programmes."""
     p = o.page(largeur=360, hash="#cours/cg")
     p.wait_for_selector("details.stage")
-    assert p.evaluate("[CULTURE.length, SHEETS.length >= 2000, cultureLessons.length === CULTURE.flatMap(d => d.l).length + 1]") == [13, True, True]
-    casse = p.evaluate("""() => { const out = [], noms = new Set(), indices = new Set(), lecons = new Set();
-        for (const d of CULTURE) for (const l of d.l) { if (lecons.has(l.id)) out.push(['leçon', l.id]); lecons.add(l.id); if (l.list.length < 5 || l.list.length > 36) out.push(['taille', l.id, l.list.length]); }
-        for (const f of SHEETS) {
-            if (!f.n || !f.clue || (f.k === 'C' && f.bad.length !== 3) || /[|>]/.test(f.n + f.clue + f.date + f.more)) out.push(['forme', f.id]);
-            if (noms.has(norm(f.n + (f.k === 'C' ? f.clue : '')))) out.push(['double', f.n]); noms.add(norm(f.n + (f.k === 'C' ? f.clue : '')));
-            if (indices.has(norm(f.clue))) out.push(['indice double', f.clue]); indices.add(norm(f.clue));
-            if (f.k !== 'C' && f.names.some(n => norm(n).length > 3 && (' ' + f.clue.toLowerCase() + ' ').includes(' ' + n.toLowerCase() + ' '))) out.push(['réponse visible', f.n]);
-            if (f.k !== 'C' && !cultureSame(f.n, f)) out.push(['nom refusé', f.n]);
-            const q = askSheet(f, 'n', false); if (q.choices.length !== 4 || new Set(q.choices.map(norm)).size !== 4) out.push(['choix', f.n, q.choices]);
-            if (hasDate(f)) { const e = askSheet(f, 'd', false); if (e.choices.length !== 4 || new Set(e.choices).size !== 4) out.push(['dates', f.n, e.choices]); } }
-        for (const x of cultureLessons) { if (!x.l.read || x.l.items.length < 5) out.push(['leçon vide', x.key]);
-            if (x.l.list && x.l.list.some(f => !x.l.items.some(q => q.good === f.n))) out.push(['jamais demandée', x.key]); }
-        return out; }""")
+    assert p.evaluate("[CULTURE.domains.length, CULTURE.sheets.length >= 2000, CULTURE.entries.length === CULTURE.domains.flatMap(d => d.l).length + 1]") == [13, True, True]
+    casse = p.evaluate(FICHES_JUSTES, "cg")
     assert casse == [], (len(casse), casse[:12])
     # L'index du livre : chaque nom couvert renvoie à une vraie fiche, les noms écartés restent peu nombreux.
     index = [x.split("\t") for x in (RACINE / "docs/couverture-culture.tsv").read_text("utf-8").splitlines()[3:]]
-    noms = set(p.evaluate("SHEETS.map(f => f.k === 'C' ? f.clue : f.n)"))
+    noms = set(p.evaluate("CULTURE.sheets.map(f => f.k === 'C' ? f.clue : f.n)"))
     assert len(index) > 1300 and sum(x[1].startswith("écarté") for x in index) < 240
     assert not [x for x in index if not x[1].startswith("écarté") and x[2] not in noms][:5]
     for texte, an in [("il y a 13,8 milliards d'années", -13.8e9), ("753 av. J.-C.", -753), ("v. 480-v. 425 av. J.-C.", -480), ("26 août 1789", 1789), ("Vᵉ siècle av. J.-C.", -450), ("XIVᵉ siècle", 1350), ("23-79", 23), ("vers 30", 30), ("25 décembre", None), ("15 mars 44 av. J.-C.", -44), ("63 av. J.-C.-14", -63)]:
-        assert p.evaluate("(s) => cultureYear(s)", texte) == an, (texte, p.evaluate("(s) => cultureYear(s)", texte))
+        assert p.evaluate("(s) => sheetYear(s)", texte) == an, (texte, p.evaluate("(s) => sheetYear(s)", texte))
     # Réponse écrite : le nom de famille suffit, une faute passe, un autre nom jamais.
     essais = [("klimt", "Gustav Klimt", True), ("Kant", "Emmanuel Kant", True), ("nietzshe", "Friedrich Nietzsche", True), ("Manet", "Claude Monet", False), ("cruise", "Tom Cruise", True), ("", "Socrate", False), ("Platon", "Socrate", False), ("la tour eiffel", "Socrate", False)]
     for texte, nom, juste in essais:
-        assert p.evaluate("([t, n]) => cultureSame(t, SHEETS.find(f => f.n === n))", [texte, nom]) == juste, (texte, nom)
-    p.evaluate("""() => { window.repc = (juste) => { const q = KQ.qs[KQ.n], n = KQ.n; answerCulture(juste ? q.good : q.choices ? q.choices.find(c => c !== q.good) : 'zzz'); if (KQ.n === n) act.cgnext(); };
+        assert p.evaluate("([t, n]) => sheetSame(t, CULTURE.sheets.find(f => f.n === n))", [texte, nom]) == juste, (texte, nom)
+    p.evaluate("""() => { window.repc = (juste) => { const q = KQ.qs[KQ.n], n = KQ.n; answerSheet(juste ? q.good : q.choices ? q.choices.find(c => c !== q.good) : 'zzz'); if (KQ.n === n) act.shnext(); };
         window.toutc = (faux = 0) => { while (KQ.n < KQ.qs.length) repc(KQ.n >= faux); }; }""")
     # Entraînement dans un domaine, au toucher puis en écrivant.
-    p.select_option("#cgzone", "musique")
-    p.click('[data-a="cgtrain:n"]')
-    assert p.evaluate("[KQ.qs.length, KQ.qs.every(q => SHEET[q.f].dom.id === 'musique' && q.choices)]") == [15, True]
+    p.select_option("#shzone", "musique")
+    p.click('[data-a="shtrain:cg-n"]')
+    assert p.evaluate("[KQ.qs.length, KQ.qs.every(q => CULTURE.byId[q.f].dom.id === 'musique' && q.choices)]") == [15, True]
     p.wait_for_timeout(300)
     p.locator(".opts button").nth(p.evaluate("KQ.qs[0].choices.indexOf(KQ.qs[0].good)")).click()
     assert "Juste." in p.locator(".lesson").inner_text()
     o.largeur_ok(p)
-    p.click("[data-a=cgnext]")
+    p.click("[data-a=shnext]")
     p.evaluate("toutc(3)")
     assert p.evaluate("S.log.at(-1).d") == "cgq" and p.locator(".miss li").count() == 2
     o.photo(p, "culture_fin", True)
     # Un nom court n'est sûr qu'une fois écrit.
-    assert p.evaluate("""() => { const f = SHEETS.find(x => x.n === 'Emmanuel Kant'), un = (t) => { openCulture('entr', [askSheet(f, 'n', t)]); toutc(); return sheetStreak(f, 'n'); }; return [un(false), un(false), un(false), un(true), sheetSure('n')]; }""") == [1, 2, 2, 3, 1]
-    p.evaluate("openCulture('entr', [askSheet(SHEETS.find(x => x.n === 'Emmanuel Kant'), 'n', true)])")
+    assert p.evaluate("""() => { const f = CULTURE.sheets.find(x => x.n === 'Emmanuel Kant'), un = (t) => { openSheets(CULTURE, 'entr', [askSheet(f, 'n', t)]); toutc(); return sheetStreak(f, 'n'); }; return [un(false), un(false), un(false), un(true), sheetSure('n', CULTURE.sheets)]; }""") == [1, 2, 2, 3, 1]
+    p.evaluate("openSheets(CULTURE, 'entr', [askSheet(CULTURE.sheets.find(x => x.n === 'Emmanuel Kant'), 'n', true)])")
     o.photo(p, "culture_ecrire", True)
-    p.fill("#cgw", "kant")
+    p.fill("#shw", "kant")
     p.keyboard.press("Enter")
     assert "Juste." in p.locator(".lesson").inner_text()
-    p.evaluate("act.cgquit(); act.cgtrain('d'); toutc()")
+    p.evaluate("act.shquit(); act.shtrain('cg-d'); toutc()")
     assert p.evaluate("Object.values(S.pref.v.cgd).join('').match(/1/g).length") == 15
     # Test et examen : tous les domaines, aucune fiche deux fois.
-    p.evaluate("act.cgquit(); act.cgtest()")
-    assert p.evaluate("[KQ.qs.length, new Set(KQ.qs.map(q => SHEET[q.f].dom.id)).size, KQ.qs.every(q => q.choices)]") == [40, 13, True]
+    p.evaluate("act.shquit(); act.shtest('cg')")
+    assert p.evaluate("[KQ.qs.length, new Set(KQ.qs.map(q => CULTURE.byId[q.f].dom.id)).size, KQ.qs.every(q => q.choices)]") == [40, 13, True]
     p.evaluate("toutc(4)")
     assert p.evaluate("[S.log.at(-1).d, S.log.at(-1).s, S.log.at(-1).n]") == ["cge", 36, 40]
     o.largeur_ok(p)
-    p.evaluate("act.cgexam()")
-    assert p.evaluate("[KQ.qs.length, new Set(KQ.qs.map(q => q.f)).size, new Set(KQ.qs.map(q => SHEET[q.f].dom.id)).size, KQ.qs.filter(q => q.typed).length > 40]") == [100, 100, 13, True]
+    p.evaluate("act.shexam('cg')")
+    assert p.evaluate("[KQ.qs.length, new Set(KQ.qs.map(q => q.f)).size, new Set(KQ.qs.map(q => CULTURE.byId[q.f].dom.id)).size, KQ.qs.filter(q => q.typed).length > 40]") == [100, 100, 13, True]
     p.evaluate("toutc(10)")
-    assert "Examen réussi" in p.locator(".lesson").inner_text() and p.evaluate("examStreak()") == 1
+    assert "Examen réussi" in p.locator(".lesson").inner_text() and p.evaluate("examStreak(CULTURE)") == 1
     # Tour d'un domaine : chaque fiche une fois, arrêt, retour, puis fin.
-    p.evaluate("act.cgquit(); act.cgtour('musique')")
-    total = p.evaluate("domainSheets('musique').length")
-    assert p.evaluate("[cultureTour().l.length, new Set(cultureTour().l).size]") == [total, total]
+    p.evaluate("act.shquit(); act.shtour('cg-musique')")
+    total = p.evaluate("domainSheets(CULTURE, 'musique').length")
+    assert p.evaluate("[tourOf(CULTURE).l.length, new Set(tourOf(CULTURE).l).size]") == [total, total]
     p.evaluate("() => { for (let i = 0; i < 20; i++) repc(i > 3); }")
-    p.click("[data-a=cgquit]")
+    p.click("[data-a=shquit]")
     assert f"20 sur {total}" in p.locator("main").inner_text()
     p.reload()
-    p.wait_for_selector("[data-a=cgtourgo]")
-    p.click("[data-a=cgtourgo]")
-    assert p.evaluate("[KQ.qs.length, cultureTour().ok]") == [total - 20, 16]
-    p.evaluate("() => { while (KQ.n < KQ.qs.length) { answerCulture(KQ.qs[KQ.n].good); act.cgnext(); } }")
-    assert "Domaine réussi" in p.locator(".lesson").inner_text() and p.evaluate("[wonDomains().length, cultureTour()]") == [1, None]
-    p.click("[data-a=cgmiss]")
+    p.wait_for_selector('[data-a="shtourgo:cg"]')
+    p.click('[data-a="shtourgo:cg"]')
+    assert p.evaluate("[KQ.qs.length, tourOf(CULTURE).ok]") == [total - 20, 16]
+    p.evaluate("() => { while (KQ.n < KQ.qs.length) { answerSheet(KQ.qs[KQ.n].good); act.shnext(); } }")
+    assert "Domaine réussi" in p.locator(".lesson").inner_text() and p.evaluate("[wonDomains(CULTURE).length, tourOf(CULTURE)]") == [1, None]
+    p.click("[data-a=shmiss]")
     assert p.evaluate("KQ.qs.length") == 4
     # Recherche.
     p.goto(o.url + "#cours/cg-dico")
-    p.fill("#cgfind", "mozart")
+    p.fill("#shfind", "mozart")
     assert p.locator(".fiche").count() >= 1 and "Mozart" in p.locator(".fiche").first.inner_text()
-    p.fill("#cgfind", "zzzz")
-    assert "Rien trouvé" in p.locator("#cgfound").inner_text()
-    p.fill("#cgfind", "a")
+    p.fill("#shfind", "zzzz")
+    assert "Rien trouvé" in p.locator("#shfound").inner_text()
+    p.fill("#shfind", "a")
     assert p.locator(".fiche").count() == 40
     # Révision d'une leçon.
-    p.evaluate("() => { setUnit('cours', 'cg.univers', [1, today(), today() - 7, 20]); act.cgreview(); while (KQ.n < KQ.qs.length) { answerCulture(KQ.qs[KQ.n].good); act.cgnext(); } }")
+    p.evaluate("() => { setUnit('cours', 'cg.univers', [1, today(), today() - 7, 20]); act.shreview('cg'); while (KQ.n < KQ.qs.length) { answerSheet(KQ.qs[KQ.n].good); act.shnext(); } }")
     assert p.evaluate("lessonUnit('cg.univers')[0] === 2 && lessonUnit('cg.univers')[1] > today()")
     # Programmes et calendrier : toutes les leçons sont placées, tous les jours sont couverts une fois.
     for k, fin in (("1", 156), ("2", 104), ("3", 52)):
         p.goto(o.url + "#cours/cg-prog")
-        p.evaluate("(k) => act.cgplan(k)", k)
-        p.wait_for_selector("[data-a=cgrestart]")
+        p.evaluate("(k) => act.shplan('cg-' + k)", k)
+        p.wait_for_selector("[data-a='shrestart:cg']")
         o.largeur_ok(p)
-        jours = p.evaluate("(() => { const p = culturePlan(), l = frSchedule(p, p.start, CULTURE_ORDER); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length === cultureLessons.length]; })()")
+        jours = p.evaluate("(() => { const p = sheetPlan(CULTURE), l = frSchedule(p, p.start, entryOrder(CULTURE)); return [l.length, l.filter(x => x.lessons.length).pop().d - p.start + 1, l.flatMap(x => x.lessons).length === CULTURE.entries.length]; })()")
         assert jours[0] == fin * 7 and jours[1] < fin * 7 * 0.7 and jours[2], (k, jours)
-        assert p.evaluate("""(() => { const p = culturePlan(), e = cultureEvents(p), vus = new Set(); let double = 0;
+        assert p.evaluate("""(() => { const p = sheetPlan(CULTURE), e = sheetEvents(CULTURE, p), vus = new Set(); let double = 0;
             for (const x of e) for (let d = x.day; d <= (x.last ?? x.day); d += 7) { if (vus.has(d)) double++; vus.add(d); }
             return [double, e.filter(x => x.wd !== undefined).length, planIcs(e, '19:00').split('RRULE').length - 1]; })()""") == [0, 7, 7]
     casse = p.evaluate("""() => { const out = [], v = Date.now; for (let i = 0; i < 40; i++) { Date.now = () => v() + i * 864e5;
@@ -1649,11 +1653,11 @@ def culture_generale(o):
     assert casse == [], casse[:3]
     # Les sept preuves réunies.
     p.goto(o.url + "#cours/cg-objectif")
-    p.evaluate("""() => { const u = {}; cultureLessons.forEach(x => u[x.key] = [3, today() + 90, today(), 30]); saveDoc('cours', { u });
-        const plein = Object.fromEntries(CULTURE.flatMap(d => d.l).map(l => [l.id, '3'.repeat(l.list.length)])); save('pref', { ...S.pref.v, cgm: plein, cgd: plein });
-        for (const d of CULTURE) logEntry({ d: 'cgt', s: 95, n: 100, t: 0, l: 0, z: d.id });
+    p.evaluate("""() => { const u = {}; CULTURE.entries.forEach(x => u[x.key] = [3, today() + 90, today(), 30]); saveDoc('cours', { u });
+        const plein = Object.fromEntries(CULTURE.domains.flatMap(d => d.l).map(l => [l.id, '3'.repeat(l.list.length)])); save('pref', { ...S.pref.v, cgm: plein, cgd: plein });
+        for (const d of CULTURE.domains) logEntry({ d: 'cgt', s: 95, n: 100, t: 0, l: 0, z: d.id });
         for (let i = 0; i < 3; i++) logEntry({ d: 'cgx', s: 92, n: 100, t: 0, l: 0 });
-        for (const k of CG_KEYS) logEntry({ d: 'cg' + k, s: 18, n: 18, t: 50, l: 60 }); render(); }""")
+        for (const k of Object.keys(CULTURE.games)) logEntry({ d: 'cg' + k, s: 18, n: 18, t: 50, l: 60 }); render(); }""")
     assert "Les sept sont réunies" in p.locator("main").inner_text(), p.locator("main").inner_text()[:600]
 
 
@@ -1661,7 +1665,7 @@ def culture_generale(o):
 def culture_defis(o):
     """Cinq défis sur la culture générale ; la frise est toujours dans l'ordre du temps."""
     p = o.page(largeur=360)
-    for ep in p.evaluate("CG_KEYS"):
+    for ep in p.evaluate("Object.keys(CULTURE.games)"):
         p.goto(o.url + "#seance/cg-" + ep)
         p.click("[data-a=qkgo]")
         assert p.evaluate("FJ.f === 'cg' && FJ.tl === 60 && FJ.items.length === 4")
@@ -1677,8 +1681,87 @@ def culture_defis(o):
         p.click("[data-a=fsquit]")
         p.wait_for_function("location.hash === '#seance'")
         assert p.evaluate("(e) => figGameLevel(e, 'cg')", ep) == 1
-    assert p.evaluate("""() => { const out = []; for (const z of ['tout', 'dix']) { save('pref', { ...S.pref.v, cgz: z }); for (const ep of CG_KEYS) for (const n of FIG_STEPS) { const l = drawCultureItems(ep, n), an = l.map(x => SHEET[x.id].year);
+    assert p.evaluate("""() => { const out = []; for (const z of ['tout', 'dix']) { save('pref', { ...S.pref.v, cgz: z }); for (const ep of Object.keys(CULTURE.games)) for (const n of FIG_STEPS) { const l = drawSheetItems(CULTURE, ep, n), an = l.map(x => CULTURE.byId[x.id].year);
         if (l.length !== n || new Set(l.map(x => x.id)).size !== n || (ep === 'fr' && an.some((y, i) => i && y <= an[i - 1]))) out.push([z, ep, n]); } } return out; }""") == []
+
+
+@test
+def mythologie(o):
+    """Fiches et récits bien formés, étapes demandées dans l'ordre, définitions, suivi à part de la culture, couverture du livre."""
+    p = o.page(largeur=360, hash="#cours/my")
+    p.wait_for_selector("details.stage")
+    casse = p.evaluate(FICHES_JUSTES, "my")
+    assert casse == [], (len(casse), casse[:15])
+    assert p.evaluate("[MYTHS.domains.length, MYTHS.sheets.length >= 1200, MYTHS.entries.filter(x => x.l.story).length >= 33]") == [17, True, True]
+    # Chaque récit : l'épisode suivant est la bonne réponse, jamais l'épisode déjà montré.
+    assert p.evaluate("""() => MYTHS.sheets.filter(f => f.k === 'R').filter(f => { const s = f.les.story.steps, i = s.indexOf(f.clue), q = askSheet(f, 'n', false);
+        return s[i + 1] !== f.n || q.choices.includes(f.clue) || new Set(s).size !== s.length || canType(f); }).length""") == 0
+    # Une leçon récit se lit en entier et se réussit.
+    p.goto(o.url + "#cours/my.r-odyssee")
+    assert p.locator(".story li").count() == 12
+    o.photo(p, "mytho_recit", True)
+    p.evaluate("() => { act.crex(); while (LE.ph === 'ex') { answer([LE.q.ans[0]]); act.crnext(); } }")
+    assert p.evaluate("!!lessonUnit('my.r-odyssee')")
+    # Index et noms propres du livre : tous dans une fiche, sauf les écartés, comptés.
+    index = [x.split("\t") for x in (RACINE / "docs/couverture-mythologie.tsv").read_text("utf-8").splitlines()[3:]]
+    noms = set(p.evaluate("[...MYTHS.sheets.map(f => f.k === 'R' ? 'Récit : ' + f.les.story.t : f.k === 'C' ? f.clue : f.n), ...Object.values(MYTHS.games).flatMap(g => g.pairs ? pairItems(g.pairs).flatMap(x => [x.slot, x.tag]) : [])]"))
+    assert not [x for x in index if x[0] == "index" and x[2].startswith("écarté")]
+    assert not [x for x in index if not x[2].startswith("écarté") and x[3] not in noms][:5]
+    for texte, nom, juste in [("ephaistos", "Héphaïstos", True), ("Hera", "Héra", True), ("Héraclès", "Héra", False), ("mjollnir", "Mjöllnir", True), ("Fenrir", "Freyr", False), ("Phinée", "Phinée le devin", True), ("le minotaure", "Minotaure", True)]:
+        assert p.evaluate("([t, n]) => sheetSame(t, MYTHS.sheets.find(f => f.n === n))", [texte, nom]) == juste, (texte, nom)
+    p.evaluate("""() => { window.toutm = (faux = 0) => { while (KQ.n < KQ.qs.length) { const q = KQ.qs[KQ.n], n = KQ.n; answerSheet(n >= faux ? q.good : q.choices ? q.choices.find(c => c !== q.good) : 'zzz'); if (KQ.n === n) act.shnext(); } }; }""")
+    # Deux livres, deux suivis.
+    p.goto(o.url + "#cours/my")
+    p.select_option("#shzone", "nord")
+    for x in ("my-n", "my-d"):
+        p.evaluate("(x) => act.shtrain(x)", x)
+        assert p.evaluate("[KQ.qs.length, KQ.qs.every(q => MYTHS.byId[q.f].dom.id === 'nord')]") == [15, True]
+        o.largeur_ok(p)
+        p.evaluate("toutm(2)")
+        o.largeur_ok(p)
+        p.click("[data-a=shquit]")
+        assert p.evaluate("location.hash") == "#cours/my"
+    assert p.evaluate("[!!S.pref.v.mym, !!S.pref.v.myd, S.pref.v.cgm, S.pref.v.cgz, S.log.at(-1).d]") == [True, True, None, None, "myq"]
+    p.evaluate("act.shexam('my')")
+    assert p.evaluate("[KQ.qs.length, new Set(KQ.qs.map(q => q.f)).size, new Set(KQ.qs.map(q => MYTHS.byId[q.f].dom.id)).size]") == [100, 100, 17]
+    p.evaluate("toutm(10)")
+    assert "Examen réussi" in p.locator(".lesson").inner_text() and p.evaluate("[examStreak(MYTHS), examStreak(CULTURE)]") == [1, 0]
+    # Programmes : les deux livres le même jour, sans mélange.
+    for k, fin in (("1", 156), ("2", 104), ("3", 52)):
+        p.evaluate("(k) => act.shplan('my-' + k)", k)
+        p.wait_for_selector("[data-a='shrestart:my']")
+        o.largeur_ok(p)
+        assert p.evaluate("""(() => { const p = sheetPlan(MYTHS), l = frSchedule(p, p.start, entryOrder(MYTHS)), vus = new Set(); let double = 0;
+            for (const x of sheetEvents(MYTHS, p)) for (let d = x.day; d <= (x.last ?? x.day); d += 7) { if (vus.has(d)) double++; vus.add(d); }
+            return [l.length, l.flatMap(x => x.lessons).length === MYTHS.entries.length, l.filter(x => x.lessons.length).pop().d - p.start < p.weeks * 7 * 0.7, double]; })()""") == [fin * 7, True, True, 0]
+    p.evaluate("act.shplan('cg-1')")
+    p.goto(o.url + "#seance")
+    assert "Culture générale" in p.locator("main").inner_text() and p.evaluate("new Set(todayTasks().map(x => x.s)).size") == 2
+    o.photo(p, "mytho_accueil", True)
+
+
+@test
+def mythologie_defis(o):
+    """Cinq défis de mythologie, dont les paires grecques et romaines et les attributs."""
+    p = o.page(largeur=360)
+    for ep in p.evaluate("Object.keys(MYTHS.games)"):
+        p.goto(o.url + "#seance/my-" + ep)
+        p.click("[data-a=qkgo]")
+        assert p.evaluate("FJ.f === 'my' && FJ.tl === 60 && FJ.items.length === 4")
+        p.evaluate("() => { figPhase('mem'); figPhase('rec'); }")
+        o.largeur_ok(p)
+        o.photo(p, "mytho_" + ep, True)
+        for i in range(4):
+            k = p.evaluate("(i) => FJ.bank.findIndex((t, k) => t === FJ.items[i].tag && !FJ.put.includes(k))", i)
+            p.click(f'[data-a="fjtag:{k}"]')
+        p.wait_for_timeout(750)
+        p.click("[data-a=fjcheck]")
+        assert "Sans faute" in p.locator(".lesson").inner_text()
+        p.click("[data-a=fsquit]")
+        p.wait_for_function("location.hash === '#seance'")
+    assert p.evaluate("""() => { const out = []; for (const ep of Object.keys(MYTHS.games)) for (const n of FIG_STEPS) { const l = drawSheetItems(MYTHS, ep, n);
+        if (l.length !== n || new Set(l.map(x => x.id)).size !== n) out.push([ep, n]); }
+        for (const g of [GREEK_ROMAN, EMBLEMS]) { const l = pairItems(g); if (new Set(l.map(x => x.tag)).size !== l.length || l.some(x => !x.tag)) out.push('paires'); } return out; }""") == []
 
 
 @test
@@ -1713,7 +1796,7 @@ def cahier_de_charge(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/cg", "#cours/cg-dico", "#cours/cg-objectif", "#cours/cg-prog", "#cours/cg.univers", "#cours/cg.methode", "#seance/cg-fr", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/my", "#cours/my-objectif", "#cours/my-prog", "#cours/my.dieux-nord", "#cours/my.r-persee", "#seance/my-gr", "#cours/cg", "#cours/cg-dico", "#cours/cg-objectif", "#cours/cg-prog", "#cours/cg.univers", "#cours/cg.methode", "#seance/cg-fr", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

@@ -687,7 +687,7 @@ function roomsV() {
     },
   ).join(
     "",
-  )}</div>${quickRooms("sd")}${quickRooms("fr")}${quickRooms("fs")}${quickRooms("pm")}${quickRooms("cg")}</section>`;
+  )}</div>${quickRooms("sd")}${quickRooms("fr")}${quickRooms("fs")}${quickRooms("pm")}${Object.keys(SHEET_BOOKS).map(quickRooms).join("")}</section>`;
 }
 const SMILE =
   '<svg class="badge" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M14 14v4M26 14v4M12 23c4 7 12 7 16 0" fill="none" stroke="#161513" stroke-width="3" stroke-linecap="round"/></svg>';
@@ -794,7 +794,7 @@ function route() {
   frenchRoute(v, s);
   figuresRoute(v, s);
   worldRoute(v, s);
-  cultureRoute(v, s);
+  sheetsRoute(v, s);
   quickRoute(v, s);
   if (v !== "cours" || !findLesson(s)) LE = null;
   else if (LE?.key !== s) LE = { key: s, ph: "read" };

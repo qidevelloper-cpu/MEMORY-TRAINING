@@ -54,20 +54,21 @@ QUICK.pm = {
   start: (ep, n, tl) => startFigGame(ep, { f: "pm", n, tl, from: "seance" }),
   more: ["#cours/pm", "Choisir la zone"],
 };
-QUICK.cg = {
-  n: "Culture générale",
-  games: CULTURE_GAMES,
-  tints: Object.fromEntries(CG_KEYS.map((k) => [k, CULTURE_GAMES[k].c])),
-  levels: (ep) => CULTURE_GAMES[ep].L,
-  level: (ep) => figGameLevel(ep, "cg"),
-  unit: "éléments",
-  best: (ep) => {
-    const b = figGameBest(ep, "cg");
-    return b ? `Ton record : ${b.s} sur ${b.n} en ${sec(b.t)}.` : "";
-  },
-  start: (ep, n, tl) => startFigGame(ep, { f: "cg", n, tl, from: "seance" }),
-  more: ["#cours/cg", "Choisir le domaine"],
-};
+for (const b of Object.values(SHEET_BOOKS))
+  QUICK[b.id] = {
+    n: b.t,
+    games: b.games,
+    tints: Object.fromEntries(Object.entries(b.games).map(([k, d]) => [k, d.c])),
+    levels: (ep) => b.games[ep].L,
+    level: (ep) => figGameLevel(ep, b.id),
+    unit: "éléments",
+    best: (ep) => {
+      const top = figGameBest(ep, b.id);
+      return top ? `Ton record : ${top.s} sur ${top.n} en ${sec(top.t)}.` : "";
+    },
+    start: (ep, n, tl) => startFigGame(ep, { f: b.id, n, tl, from: "seance" }),
+    more: ["#cours/" + b.id, "Choisir le domaine"],
+  };
 let quick = null; // réglage ouvert : { f: famille, ep, n }
 const quickTime = (f) => S.pref.v.qk?.[f] || 60;
 const quickSize = (f, ep) => QUICK[f].levels(ep)[Math.min(9, QUICK[f].level(ep))];
@@ -133,6 +134,11 @@ const QUICK_ART = {
   cgda: '<rect x="30" y="20" width="60" height="50" rx="5" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M31 21h58v14H31z" fill="#c22a3c"/><path d="M44 14v12M76 14v12" stroke="#161513" stroke-width="4"/><text x="60" y="60" text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="20" fill="#161513">1515</text>',
   cgno: '<path d="M60 14c-26 0-26 32-10 38v8h20v-8c16-6 16-38-10-38z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M50 66h20M53 72h14" stroke="#161513" stroke-width="4"/><path d="M20 30h10M90 30h10M28 12l7 7M92 12l-7 7" stroke="#c22a3c" stroke-width="4"/>',
   cgfr: '<path d="M10 46h96M98 38l8 8-8 8" fill="none" stroke="#161513" stroke-width="4"/><g stroke="#161513" stroke-width="3"><circle cx="26" cy="46" r="8" fill="#fff"/><circle cx="54" cy="46" r="8" fill="#ffd23f"/><circle cx="82" cy="46" r="8" fill="#c22a3c"/></g><path d="M26 36V22M54 56v14M82 36V22" stroke="#161513" stroke-width="3"/>',
+  myqu: '<circle cx="60" cy="36" r="15" fill="#fff" stroke="#161513" stroke-width="3"/><path d="M34 76c0-32 52-32 52 0z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M42 26c4-10 32-10 36 0" fill="none" stroke="#1fa463" stroke-width="6"/><path d="M54 40c4 4 8 4 12 0" fill="none" stroke="#161513" stroke-width="3"/>',
+  mygr: '<g stroke="#161513" stroke-width="3"><path d="M16 26l20-12 20 12z" fill="#2f5fe0"/><path d="M20 28v34M36 28v34M52 28v34M14 66h44" stroke-width="5"/><path d="M66 66V36c0-20 38-20 38 0v30z" fill="#ffd23f"/><path d="M76 66V46c0-9 18-9 18 0v20z" fill="#161513"/></g>',
+  myem: '<path d="M62 10L34 46h20l-8 30 38-42H62l10-24z" fill="#ffd23f" stroke="#161513" stroke-width="3"/><path d="M14 24h12M12 40h12M96 40h12M94 56h12" stroke="#c22a3c" stroke-width="4"/>',
+  myli: '<path d="M14 72l28-44 14 20 10-14 40 38z" fill="#7fd6a8" stroke="#161513" stroke-width="3"/><path d="M42 28l-9 14 9-3 7 4z" fill="#fff"/><path d="M78 40V24M70 26h16M78 24v-8" stroke="#161513" stroke-width="3"/><circle cx="96" cy="22" r="8" fill="#ffd23f" stroke="#161513" stroke-width="3"/>',
+  mysu: '<g stroke="#161513" stroke-width="3"><circle cx="28" cy="34" r="10" fill="#fff"/><circle cx="60" cy="34" r="10" fill="#ffd23f"/><circle cx="92" cy="34" r="10" fill="#c22a3c"/></g><g text-anchor="middle" font-family="Poppins,sans-serif" font-weight="800" font-size="18" fill="#161513"><text x="28" y="68">1</text><text x="60" y="68">2</text><text x="92" y="68">3</text></g>',
 };
 Object.assign(act, {
   qkset(id) {

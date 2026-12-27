@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798335594-becb`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798359040-c2c2`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,21 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-27 : mythologie, et un moteur commun
+
+Demande de Daniel : maîtriser toutes les notions de « La Mythologie pour les Nuls » (Blackwell et Van Heems), avec des défis de mémoire, sur trois ans, et le prouver. Un cours à part (son choix).
+- 1 510 fiches, 17 domaines, 106 leçons et une leçon de méthode, écrites avec nos mots. 42 leçons sont des récits : on lit les épisodes, puis on demande « Que se passe-t-il juste après ? ».
+- Trouver le nom, trouver la définition, réviser, chercher. Même règle que la culture : « sûre » après trois réussites de suite.
+- Cinq défis d'une minute, aussi sur l'accueil : Dieux et héros, Grecs et Romains, Attributs, Lieux et objets, Suite de dieux.
+- Tour d'un domaine, examen de cent questions, sept preuves. Trois programmes : trois ans (conseillé, une leçon chaque mardi), deux ans, un an. Calendrier.
+- Couverture : `docs/couverture-mythologie.tsv`. Les 258 lignes de l'index sont toutes couvertes. Noms propres du texte : 1 428 retrouvés, 158 écartés avec leur liste (personnes, villes et pays modernes, noms secondaires). Environ 890 chaînes vues une seule fois et non reprises ne sont pas listées : débuts de phrase, lieux, longues listes de nymphes et de Troyens.
+- Erreurs du livre corrigées et signalées sur la fiche : Kalki (et non Kali), Zoroastre est un prophète, Tiamat est l'eau salée et Apsû l'eau douce, Fantasia en 1940, le sanctuaire d'Ise tous les vingt ans.
+- Ajout hors du livre : mythes d'Afrique (38 fiches).
+- Un mythe a souvent plusieurs versions : l'appli suit celle du livre. Religions : décrites, sans avis.
+- Refactoring : `culture-cours.js`, `culture-defis.js`, `culture-programme.js` deviennent `fiches-*.js`, communs aux deux livres. Le suivi de la culture générale garde exactement la même forme.
+- Limites : faits relus avec le livre et des connaissances générales, pas comparés un par un à une deuxième source.
+- Reste : Daniel fait le test et choisit son programme.
 
 ## 2026-12-27 : culture générale
 
