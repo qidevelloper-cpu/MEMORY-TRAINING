@@ -635,15 +635,35 @@ const SEC = {
   atelier: "var(--menthe)",
   progres: "var(--rose)",
 };
+/* Dans « Cours », chaque rubrique a sa propre couleur : son cadre, son titre, ses boutons. */
+const FAM_COLORS = {
+  si: "var(--rose)",
+  fr: "var(--bleu)",
+  fs: "var(--sun)",
+  pm: "var(--menthe)",
+  cg: "var(--act)",
+  my: "var(--violet)",
+  me: "var(--creme)",
+};
+const famColor = (f) => FAM_COLORS[f] || SEC.cours;
+/* Rubrique d'une adresse : « fo.accents » → fr, « tr.x7 » → me, « pm-atlas » → pm. */
+function famOfSub(s) {
+  const id = s.split(/[.-]/)[0];
+  if (/^(fo|fg|fc|fv)$/.test(id)) return "fr";
+  return FAM_COLORS[id] ? id : MEMORY_COURSES.some((c) => c.id === id) ? "me" : "";
+}
+const colorOf = (k) =>
+  k === "cours" && view() === "cours" && famOfSub(sub()) ? famColor(famOfSub(sub())) : SEC[k];
 const secOf = (v) => ({ duel: "championnat", programme: "seance" })[v] || v;
 const icon = (k) => document.querySelector(`nav a[href="#${k}"] svg, a.round[href="#${k}"] svg`).outerHTML;
 /* Bandeau en haut de chaque page : on sait tout de suite où l'on est. */
 const pageHead = (k, title, sub = "", more = "") =>
-  `<header class="head" style="--c:${SEC[k]}"><span class="ic">${icon(k)}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}${more}</header>`;
+  `<header class="head" style="--c:${colorOf(k)}"><span class="ic">${icon(k)}</span><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ""}${more}</header>`;
 const back = (hash, label) => `<div><a class="b back" href="#${hash}">← ${label}</a></div>`;
 /* Grande ligne à toucher : repère à gauche, titre, une phrase, avancement. */
-const tile = ({ go, glyph, t, d = "", bar = null }) =>
-  `<${go.startsWith("#") ? `a href="${go}"` : `button data-a="${go}"`} class="tile"><span class="gl">${glyph}</span><span class="tx"><b>${t}</b>${d ? `<span>${d}</span>` : ""}${bar === null ? "" : `<span class="tr full"><i style="width:${bar * 100}%"></i></span>`}</span></${go.startsWith("#") ? "a" : "button"}>`;
+/* c : couleur d'une rubrique. La ligne devient un grand cadre coloré. */
+const tile = ({ go, glyph, t, d = "", bar = null, c = "" }) =>
+  `<${go.startsWith("#") ? `a href="${go}"` : `button data-a="${go}"`} class="tile${c ? ` rub" style="--k:${c}` : ""}"><span class="gl">${glyph}</span><span class="tx"><b>${t}</b>${d ? `<span>${d}</span>` : ""}${bar === null ? "" : `<span class="tr full"><i style="width:${bar * 100}%"></i></span>`}</span></${go.startsWith("#") ? "a" : "button"}>`;
 function weekRow() {
   const s = days(),
     d = new Date(),
@@ -680,7 +700,7 @@ function hero() {
  <div class="weekcard"><div class="week">${weekRow()}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div></section></div>`;
 }
 function roomsV() {
-  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3>Mémoire</h3><div class="rooms">${K.map(
+  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3 class="band" style="--k:${SEC.seance}">Mémoire</h3><div class="rooms">${K.map(
     (k) => {
       const on = doneNow(k);
       return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
@@ -795,6 +815,9 @@ function route() {
   figuresRoute(v, s);
   worldRoute(v, s);
   sheetsRoute(v, s);
+  turboRoute(v, s);
+  numRoute(v, s);
+  centuriesRoute(v, s);
   quickRoute(v, s);
   if (v !== "cours" || !findLesson(s)) LE = null;
   else if (LE?.key !== s) LE = { key: s, ph: "read" };
@@ -809,10 +832,20 @@ function render() {
   clearInterval(chTimer);
   document.body.classList.remove("play");
   $("#hd").hidden =
-    !!(LS && view() === "bible") || !!SI || !!SD?.ph || !!FQ || !!FE || !!FG || !!FQS || !!FJ || !!WQ || !!KQ;
+    !!(LS && view() === "bible") ||
+    !!SI ||
+    !!SD?.ph ||
+    !!FQ ||
+    !!FE ||
+    !!FG ||
+    !!FQS ||
+    !!FJ ||
+    !!WQ ||
+    !!KQ ||
+    !!(TB && !TB.end);
   const v = view(),
     h = v === "seance" && !setup && !quick;
-  document.body.style.setProperty("--sec", SEC[secOf(v)]);
+  document.body.style.setProperty("--sec", colorOf(secOf(v)));
   document
     .querySelectorAll("nav a, a.round")
     .forEach((a) =>
@@ -827,7 +860,7 @@ function render() {
       : quick
         ? quickSetV()
         : {
-            programme: planV,
+            programme: mixesV,
             cours: coursesV,
             bible: longV,
             championnat: champV,

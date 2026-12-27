@@ -235,6 +235,7 @@ function coursesV() {
   if (isFrench()) return frenchV();
   if (isFigures()) return figuresV();
   if (isWorld()) return worldV();
+  if (sub() === "turbo") return turboV();
   if (bookOf(sub())) return sheetsV(bookOf(sub()));
   const open = COURSES.find((c) => c.id === sub());
   if (open) return courseV(open);
@@ -242,12 +243,14 @@ function coursesV() {
     done = allLessons.filter((x) => lessonUnit(x.key)).length;
   return `<div class="st" style="gap:44px">${pageHead("cours", "Cours", `${done} leçon${done > 1 ? "s" : ""} acquise${done > 1 ? "s" : ""} sur ${allLessons.length}`)}
   ${next ? `<section class="st"><h2>${lessonUnit(next.key) ? "À revoir" : "Ma prochaine leçon"}</h2><div><button class="b p big1" data-a="cropen:${next.key}">${lessonUnit(next.key) ? "Revoir" : "Commencer"} : ${next.l.t}</button></div></section>` : ""}
-  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}${worldTile()}${Object.values(SHEET_BOOKS).map(sheetTile).join("")}</div></section>
+  <section class="st"><h2>Tout mélanger</h2><div>${tile({ go: "#cours/turbo", c: "var(--noir)", glyph: "⚡", t: "Turbo", d: "Toutes les rubriques, contre la montre." })}</div></section>
+  <section class="st"><h2>Mes études</h2><div class="menu">${tile({ go: "#cours/si", c: famColor("si"), glyph: "+", t: "Soins infirmiers", d: `${sheetsKnown().length} sur ${allSheets.length} fiches`, bar: sheetsKnown().length / allSheets.length })}${frenchTile()}${figuresTile()}${worldTile()}${Object.values(SHEET_BOOKS).map(sheetTile).join("")}</div></section>
   <section class="st"><h2>Les ${MEMORY_COURSES.length} cours de mémoire</h2><p>Lis la leçon, suis l'exemple, puis réussis huit réponses sur dix.</p><div class="menu">${MEMORY_COURSES.map(
     (c, i) => {
       const known = c.l.filter((l) => lessonUnit(c.id + "." + l.id)).length;
       return tile({
         go: "#cours/" + c.id,
+        c: famColor("me"),
         glyph: i + 1,
         t: c.t,
         d: `${known} sur ${c.l.length} leçons`,

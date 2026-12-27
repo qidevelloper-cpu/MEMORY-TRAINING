@@ -107,14 +107,36 @@ function palacesV() {
 function atV() {
   if (cc) return focusV();
   if (sub() === "palais") return palacesV();
+  if (sub() === "personnages") return heroesV();
+  if (sub() === "scenes") return scenesV();
+  if (sub() === "chiffres") return numTrainV();
+  if (sub() === "siecles") return centuriesV();
   if (sub() === "table" || fl) return tablePageV();
   const total = S.pal.v.reduce((a, p) => a + lo(p).length, 0);
-  return `<div class="st" style="gap:44px">${pageHead("atelier", "Atelier", "Tes quatre outils de champion.")}<div class="menu">${[
+  return `<div class="st" style="gap:44px">${pageHead("atelier", "Atelier", "Tes outils de champion.")}<div class="menu">${[
     {
       go: "#atelier/palais",
       glyph: icon("seance"),
       t: "Mes palais",
       d: total ? `${S.pal.v.length} palais, ${total} lieux` : "Des trajets où ranger tes images",
+    },
+    {
+      go: "#atelier/personnages",
+      glyph: "100",
+      t: "Mes personnages",
+      d: "109 personnages pour aller de 0 à 999",
+    },
+    {
+      go: "#atelier/chiffres",
+      glyph: "▶",
+      t: "Entraîner mes chiffres",
+      d: "Centaines, 0 à 99, scènes, longues suites",
+    },
+    {
+      go: "#atelier/siecles",
+      glyph: "19ᵉ",
+      t: "Mon code des siècles",
+      d: "Tes images, ta technique et de vraies dates",
     },
     {
       go: "#atelier/table",

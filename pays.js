@@ -268,6 +268,7 @@ function worldV() {
 const worldTile = () =>
   tile({
     go: "#cours/pm",
+    c: famColor("pm"),
     glyph: "◍",
     t: "Pays du monde",
     d: `${sureCount("cap")} sur ${STATES.length} capitales sûres`,
@@ -295,7 +296,7 @@ function worldHomeV() {
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Pays du monde", `${plural(sureCount("cap"), "capitale sûre", "capitales sûres")} sur ${STATES.length}`)}
   ${
     p
-      ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${worldPlanState(p)}</p><div class="tasks" style="--c:${SEC.cours}">${taskButtons(worldTasks(p))}</div><div><a class="b" href="#cours/pm-prog">Mon programme et mon calendrier</a></div></section>`
+      ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${worldPlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(worldTasks(p))}</div><div><a class="b" href="#cours/pm-prog">Mon programme et mon calendrier</a></div></section>`
       : `<section class="st"><h2>Mon programme</h2><p>Six semaines, dix semaines ou quatre mois : tu choisis.</p><div class="r"><a class="b p big1" href="#cours/pm-prog">Choisir mon programme</a>${next ? `<a class="b" href="#cours/${next.key}">Leçon suivante</a>` : ""}</div></section>`
   }
   <section class="st"><h2>M'entraîner</h2><p>Choisis d'abord la zone.</p>${zoneSeg()}<div class="menu">${WORLD_KINDS.map(
@@ -303,13 +304,14 @@ function worldHomeV() {
       tile({
         go: "pmtrain:" + k,
         glyph: { cap: "★", flag: "⚑", area: "km²", pop: "#" }[k],
-        t: KIND_NAMES[k],
+        t: KIND_NAMES[k] + " seulement",
         d: `${sureCount(k, zone)} sûres sur ${zone.length}`.replace("sûres", k === "flag" ? "sûrs" : "sûres"),
         bar: sureCount(k, zone) / zone.length,
       }),
   ).join(
     "",
   )}${tile({ go: "pmcompare", glyph: "&lt;&gt;", t: "Comparer deux pays", d: "Le plus grand ? Le plus peuplé ?" })}${due ? tile({ go: "pmreview", glyph: "↻", t: "Réviser", d: `${plural(due, "leçon")} à revoir.` }) : ""}${tile({ go: "#cours/pm-atlas", glyph: "A–Z", t: "Atlas", d: `${COUNTRIES.length} fiches, avec recherche et classement.` })}</div></section>
+  ${turboBox("pm")}
   <section class="st"><h2>Tour du monde</h2><p>${t ? `Tour commencé (${t.z}) : ${t.n} sur ${t.l.length}.` : `Écris les ${zone.length} capitales${z === WORLD ? "" : ` (${z})`}, sans choix. Aucun pays n'est oublié. Tu peux t'arrêter et reprendre.`}</p><div class="r">${t ? '<button class="b p" data-a="pmtourgo">Reprendre mon tour</button><button class="b" data-a="pmtourstop">Abandonner ce tour</button>' : '<button class="b p" data-a="pmtour">Commencer le tour</button>'}</div></section>
   <section class="st"><h2>Défis d'une minute</h2><p>Mémorise, puis remets chaque étiquette à sa place.</p><div class="menu">${WG_KEYS.map(
     (k) => {

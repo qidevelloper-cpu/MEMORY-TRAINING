@@ -263,6 +263,7 @@ const sheetTile = (b) => {
   const sure = sheetSure("n", b.sheets);
   return tile({
     go: "#cours/" + b.id,
+    c: famColor(b.id),
     glyph: b.glyph,
     t: b.t,
     d: `${sure} sur ${b.sheets.length} fiches sûres`,
@@ -285,7 +286,7 @@ function domainV(b, d) {
 function sheetTodayV(b, p) {
   const next = entryOrder(b).find((x) => !lessonUnit(x.key));
   return p
-    ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${sheetPlanState(b, p)}</p><div class="tasks" style="--c:${SEC.cours}">${taskButtons(sheetTasks(b, p))}</div><div><a class="b" href="#cours/${b.id}-prog">Mon programme et mon calendrier</a></div></section>`
+    ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${sheetPlanState(b, p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(sheetTasks(b, p))}</div><div><a class="b" href="#cours/${b.id}-prog">Mon programme et mon calendrier</a></div></section>`
     : `<section class="st"><h2>Mon programme</h2><p>Trois ans, deux ans ou un an : tu choisis.</p><div class="r"><a class="b p big1" href="#cours/${b.id}-prog">Choisir mon programme</a>${next ? `<a class="b" href="#cours/${next.key}">Leçon suivante</a>` : ""}</div></section>`;
 }
 function sheetTrainV(b) {
@@ -325,6 +326,7 @@ function sheetHomeV(b) {
     won = goals.filter((x) => x.now >= x.to).length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", b.t, `${plural(sheetSure("n", b.sheets), "fiche sûre", "fiches sûres")} sur ${b.sheets.length}`)}
   ${sheetTodayV(b, sheetPlan(b))}${sheetTrainV(b)}
+  ${turboBox(b.id)}
   ${t ? `<section class="st"><h2>Tour commencé</h2><p>${domainName(b, t.z)} : ${t.n} sur ${t.l.length}.</p><div class="r"><button class="b p" data-a="shtourgo:${b.id}">Reprendre mon tour</button><button class="b" data-a="shtourstop:${b.id}">Abandonner ce tour</button></div></section>` : ""}
   ${sheetGamesV(b)}
   <section class="st"><h2>Mon niveau</h2><p>${test ? `Dernier test : <b>${test.s} sur ${test.n}</b>, le ${frDate(Math.floor(test.h / 864e5))}.` : `${SHEET_TEST} questions sur les ${b.domains.length} domaines. Fais-le avant de commencer.`}</p><div class="r"><button class="b ${test ? "" : "p"}" data-a="shtest:${b.id}">${test ? "Refaire le test" : "Tester mon niveau"}</button><button class="b" data-a="shexam:${b.id}">Examen de ${SHEET_EXAM} questions</button><a class="b" href="#cours/${b.id}-objectif">Mes preuves : ${won} sur ${goals.length}</a></div></section>

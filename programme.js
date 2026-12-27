@@ -257,8 +257,9 @@ const taskButtons = (tasks) =>
 function taskGroups(tasks) {
   return [...new Set(tasks.map((x) => x.s))]
     .map((s) => {
-      const tab = ["soins", "fr", "fs", "pm"].includes(s) || SHEET_BOOKS[s] ? "cours" : s; // ces études sont dans la rubrique Cours
-      return `<div class="grp" style="--c:${SEC[tab]}"><h3>${icon(tab)}${GROUPS[s]}</h3><div class="tasks">${taskButtons(tasks.filter((x) => x.s === s))}</div></div>`;
+      const study = ["soins", "fr", "fs", "pm"].includes(s) || SHEET_BOOKS[s], // ces études sont dans la rubrique Cours
+        tab = study ? "cours" : s === "mix" ? "seance" : s;
+      return `<div class="grp" style="--c:${study ? famColor(s === "soins" ? "si" : s) : SEC[tab]}"><h3>${icon(tab)}${GROUPS[s]}</h3><div class="tasks">${taskButtons(tasks.filter((x) => x.s === s))}</div></div>`;
     })
     .join("");
 }
@@ -286,9 +287,10 @@ function programmeV() {
     fp = frPlan(),
     xp = figPlan(),
     wp = worldPlan(),
-    books = plannedBooks();
-  if (!p && !np && !fp && !xp && !wp && !books.length)
-    return `<section class="st"><h2>Choisis ton programme</h2><p>Chaque tâche se coche toute seule, et tout peut aller dans ton calendrier. Tu peux en suivre plusieurs à la fois.</p>${[
+    books = plannedBooks(),
+    m = mixPlan();
+  if (!m && !p && !np && !fp && !xp && !wp && !books.length)
+    return `<section class="st"><h2>Choisis ton programme</h2><p>Trente programmes mélangent toute l'appli : dix de 3 mois, dix de 6 mois, dix d'un an.</p><div><a class="b p big1" href="#programme">Voir les trente programmes</a></div><p>Ou un programme par rubrique. Tu peux en suivre plusieurs à la fois.</p>${[
       ...Object.values(SHEET_BOOKS).map((b) => [
         b.t,
         `${fmt(b.sheets.length)} fiches, ${b.programme}`,
@@ -313,29 +315,27 @@ function programmeV() {
           `<details class="stage pick"><summary>${t}<small>${d}</small></summary>${cards}</details>`,
       )
       .join("")}</section>`;
-  const nurse = `${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}${xp ? `<p>Figures de style : <b>${xp.n}</b>.</p>` : ""}${wp ? `<p>Pays du monde : <b>${wp.n}</b>.</p>` : ""}${books.map((b) => `<p>${b.t} : <b>${sheetPlan(b).n}</b>.</p>`).join("")}`,
+  const nurse = `${m ? `<p>Programme : <b>${m.n}</b>, ${MIX_NAMES[m.long]}.</p>` : ""}${np ? `<p>Soins infirmiers : <b>${np.n}</b>.</p>` : ""}${fp ? `<p>Français : <b>${fp.n}</b>.</p>` : ""}${xp ? `<p>Figures de style : <b>${xp.n}</b>.</p>` : ""}${wp ? `<p>Pays du monde : <b>${wp.n}</b>.</p>` : ""}${books.map((b) => `<p>${b.t} : <b>${sheetPlan(b).n}</b>.</p>`).join("")}`,
     memory =
       !p || nursePref().pause
         ? ""
         : p.over
           ? "<p><b>Programme terminé, bravo.</b> Choisis la suite dans « Mon programme ».</p>"
           : `<p>${p.theme[1].length ? "Thème : " : ""}<b>${p.theme[0]}</b>. ${p.p.n}, semaine ${p.week} sur ${p.total}.</p>`;
-  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#cours/fs-prog">${xp ? "Programme de figures" : "Ajouter les figures de style"}</a><a class="b" href="#cours/pm-prog">${wp ? "Programme des pays" : "Ajouter les pays du monde"}</a>${Object.values(
+  return `<section class="st"><h2>À faire aujourd'hui</h2>${nurse}${memory}${taskGroups(todayTasks())}<div><a class="b p" href="#programme${m ? "/mon" : ""}">${m ? "Mon programme et mon calendrier" : "Voir les trente programmes"}</a></div><details class="stage"><summary>Mes autres programmes<small>Un par rubrique</small></summary><div class="r">${np ? '<a class="b" href="#cours/si-prog">Programme infirmier</a>' : ""}${fp ? '<a class="b" href="#cours/fr-prog">Programme de français</a>' : '<a class="b" href="#cours/fr-prog">Ajouter le français</a>'}<a class="b" href="#cours/fs-prog">${xp ? "Programme de figures" : "Ajouter les figures de style"}</a><a class="b" href="#cours/pm-prog">${wp ? "Programme des pays" : "Ajouter les pays du monde"}</a>${Object.values(
     SHEET_BOOKS,
   )
     .map(
       (b) =>
         `<a class="b" href="#cours/${b.id}-prog">${sheetPlan(b) ? "Programme de" : "Ajouter"} ${b.short}</a>`,
     )
-    .join(
-      "",
-    )}<a class="b" href="#programme">${np || fp || xp || wp || books.length ? "Programme mémoire" : "Mon programme et mon calendrier"}</a></div></section>`;
+    .join("")}<a class="b" href="#programme/memoire">Programme de compétition</a></div></details></section>`;
 }
 /* ---------- page « Mon programme » ---------- */
 function planV() {
   const p = programme();
   if (!p)
-    return `<div class="st">${back("seance", "Accueil")}${pageHead("seance", "Mon programme", "Choisis une durée. Tu pourras en changer sans perdre tes résultats.")}${planCards()}</div>`;
+    return `<div class="st">${back("programme", "Programmes")}${pageHead("seance", "Programme de compétition", "Choisis une durée. Tu pourras en changer sans perdre tes résultats.")}${planCards()}</div>`;
   let from = 1;
   const steps = p.p.phases
     .map((x, i) => {
@@ -346,7 +346,7 @@ function planV() {
       return html;
     })
     .join("");
-  return `<div class="st" style="gap:44px">${back("seance", "Accueil")}${pageHead("seance", "Mon programme", `${p.p.n}. ${p.over ? "Il est terminé." : `Semaine ${p.week} sur ${p.total}.`}`)}
+  return `<div class="st" style="gap:44px">${back("programme", "Programmes")}${pageHead("seance", "Programme de compétition", `${p.p.n}. ${p.over ? "Il est terminé." : `Semaine ${p.week} sur ${p.total}.`}`)}
   <section class="st"><h2>Les étapes</h2><p>${p.p.aim}</p><ol class="line3">${steps}</ol><p class="m">Un repère, pas une promesse : tout dépend de ta régularité.</p></section>
   ${calendarV()}
   <section class="st"><h2>Ma semaine</h2><ul class="weekplan">${[1, 2, 3, 4, 5, 6, 0].map((d) => `<li><b>${DAY_NAMES[d]}</b><span>${d ? THEMES[d][0] : "Jour léger : révisions et une leçon"}</span></li>`).join("")}</ul></section>
@@ -359,7 +359,7 @@ function calendarV() {
   ${
     INSTALLABLE
       ? '<p>Le fichier contient toutes les séances jusqu\'à la fin, avec le thème de chaque jour et un rappel 10 minutes avant. Télécharge-le, touche-le dans tes téléchargements, puis accepte d\'ajouter les événements.</p><div><button class="b p" data-a="pics">Télécharger pour mon calendrier</button></div><p class="m" id="icsmsg" role="status">Règle bien l\'heure avant : ensuite, les séances se modifient dans le calendrier.</p>'
-      : `<p>Le fichier complet se télécharge depuis l'<a href="${INSTALL_URL}#programme" target="_blank" rel="noopener">appli installée</a>. Ici, ajoute les étapes une par une.</p>`
+      : `<p>Le fichier complet se télécharge depuis l'<a href="${INSTALL_URL}#programme/memoire" target="_blank" rel="noopener">appli installée</a>. Ici, ajoute les étapes une par une.</p>`
   }
   <details><summary>Ajouter étape par étape avec Google Agenda</summary><p>Un bouton par étape. Vérifie que la répétition est bien indiquée, puis enregistre.</p><div class="r" id="glinks">${googleLinks()}</div></details></section>`;
 }
@@ -430,8 +430,8 @@ function planIcs(events = planEvents(), time = planTime()) {
       "BEGIN:VEVENT",
       `UID:${e.id}@palais-de-memoire`,
       `DTSTAMP:${now}`,
-      `DTSTART:${stamp(e.day, time, late)}`,
-      `DTEND:${stamp(e.day, time, late + e.min)}`,
+      `DTSTART:${stamp(e.day, e.at || time, late)}`,
+      `DTEND:${stamp(e.day, e.at || time, late + e.min)}`,
     );
     if (e.wd !== undefined)
       rows.push(`RRULE:FREQ=WEEKLY;BYDAY=${RR_DAYS[e.wd]};UNTIL=${stamp(e.last, "23:59")}`);
@@ -506,7 +506,7 @@ Object.assign(act, {
   },
   pplan(k) {
     save("pref", { ...S.pref.v, plan: +k, start: S.pref.v.start || today() });
-    location.hash = "programme";
+    location.hash = "programme/memoire";
     render();
     scrollTo(0, 0);
   },

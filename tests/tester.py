@@ -556,7 +556,7 @@ def calendrier_de_chaque_programme(o):
     c = o.nav.new_context(viewport={"width": 390, "height": 844}, timezone_id="Africa/Abidjan", accept_downloads=True)
     p = c.new_page()
     p.on("pageerror", lambda e: o.erreurs.append(str(e)))
-    p.goto(o.url + "?sw#programme")
+    p.goto(o.url + "?sw#programme/memoire")
     for mois, semaines in ((3, 13), (6, 26), (12, 52)):
         p.evaluate(f"act.pplan({mois})")
         p.fill("#ptime", "19:15")
@@ -578,7 +578,7 @@ def calendrier_de_chaque_programme(o):
     # Ajouté en cours de route : aucune séance passée.
     premier = p.evaluate("(() => { save('pref', { ...S.pref.v, start: today() - 100 }); return Math.min(...planEvents().map(e => e.day)) - today(); })()")
     assert premier == 0
-    q = o.page(hash="#programme")
+    q = o.page(hash="#programme/memoire")
     q.click('[data-a="pplan:3"]')
     q.wait_for_selector("#ptime")
     assert q.locator("[data-a=pics]").count() == 0
@@ -1765,6 +1765,287 @@ def mythologie_defis(o):
 
 
 @test
+def chiffres_de_0_a_999(o):
+    """109 personnages donnent toutes les scènes, en deux façons, modifiables ; la table d'avant est gardée."""
+    p = o.page(largeur=360, hash="#atelier/personnages")
+    p.fill("#np1", "Un boulanger")
+    p.fill("#na1", "pétrit du pain")
+    p.fill("#numlist", "100 un roi ; lève son épée\n2 Didier | danser\n3 ma tante : un ballon\n-- \n<b>x</b>")
+    p.click("[data-a=numpaste]")
+    assert "3 lignes ajoutées" in p.locator("#nummsg").inner_text() and "<b>x</b>" in p.locator("#nummsg").inner_text()
+    o.largeur_ok(p)
+    texte = lambda n: p.evaluate("(n) => numScenes(n).map(x => x.way + ':' + x.text)", n)
+    assert texte(101) == ["a:Un roi pétrit du pain avec un boulanger.", "b:Un roi lève son épée sur un boulanger."]
+    assert texte(102) == ["a:Un roi est en train de danser avec Didier.", "b:Un roi lève son épée sur Didier."]
+    assert texte(103)[0] == "a:Un roi fait un ballon avec ma tante."
+    assert texte(100) == [":Un roi lève son épée."] and texte(104) == []
+    # Modifier, supprimer une façon, la remettre ; changer un personnage ne touche pas au texte écrit à la main.
+    p.goto(o.url + "#atelier/scenes")
+    p.click('[data-a="numedit:101-a"]')
+    p.fill("#numtext", "Le roi mange une <b>baguette</b>")
+    p.click("[data-a=numsave]")
+    p.click('[data-a="numoff:101-b"]')
+    assert texte(101) == ["a:Le roi mange une <b>baguette</b>"] and p.locator(".scene b b").count() == 0
+    p.evaluate("saveNum(1, { p: 'Un facteur' })")
+    assert texte(101) == ["a:Le roi mange une <b>baguette</b>"]
+    p.evaluate("render()")
+    p.click('[data-a="numon:101"]')
+    p.click('[data-a="numauto:101-a"]')
+    assert texte(101) == ["a:Un roi pétrit du pain avec un facteur.", "b:Un roi lève son épée sur un facteur."]
+    assert "ton personnage 4" in p.locator("main").inner_text()
+    o.photo(p, "scenes", True)
+    # Les 109 personnages couvrent les 1 000 nombres.
+    p.evaluate("() => { const v = {}; [...range(100), ...HUNDREDS].forEach(n => v[numSlot(n)] = { p: 'Paul ' + n, a: 'danse ' + n }); save('tab', { ...S.tab.v, ...v }); }")
+    assert p.evaluate("range(1000).every(n => numReady(n) && numScenes(n).length === (n > 100 && n % 100 ? 2 : 1))")
+    # Chaque choix d'entraînement, dans les trois sens.
+    p.goto(o.url + "#atelier/chiffres")
+    for choix, borne in (("cent", "HUNDREDS.includes(NT.n)"), ("base", "NT.n < 100"), ("serie", "NT.n > 200 && NT.n < 300"), ("tout", "NT.n < 1000")):
+        p.click(f'[data-a="numscope:{choix}"]')
+        if choix == "serie":
+            p.click('[data-a="numserie:200"]')
+        p.click('[data-a="numway:mix"]')
+        o.largeur_ok(p)
+        p.click("[data-a=numgo]")
+        for i in range(20):
+            assert p.evaluate(borne)
+            p.click("[data-a=numopen]")
+            if i == 1:
+                o.photo(p, "chiffres_" + choix)
+            p.click(f'[data-a="numok:{int(i > 1)}"]')
+        assert p.evaluate("[S.log.at(-1).d, S.log.at(-1).s, S.log.at(-1).n]") == ["num", 18, 20]
+    assert p.evaluate("numPool('lent').length") > 0
+    p.click("[data-a=numgo]")
+    p.click("[data-a=numstop]")
+    # Longue suite : justes et faux comptés à leur place.
+    p.click('[data-a="numlen:15"]')
+    p.click("[data-a=numlong]")
+    o.largeur_ok(p)
+    suite = p.evaluate("NT.it")
+    p.click("[data-a=numhide]")
+    p.fill("#numsaid", suite[:12] + "".join(str((int(c) + 1) % 10) for c in suite[12:]))
+    p.click("[data-a=numcheck]")
+    assert p.locator(".big").inner_text().replace("\n", "") == "12 / 15" and p.locator(".long3 .bad").count() == 1
+    # La table 00-99 montre les mêmes personnages.
+    p.goto(o.url + "#atelier/table")
+    p.click("[data-a=tt]")
+    assert p.input_value("#tp1") == "Paul 1"
+
+
+@test
+def siecles_et_dates(o):
+    p = o.page(largeur=360, hash="#atelier/siecles")
+    assert [p.input_value(f"#ce{c}") for c in (19, 20, 21)] == ["la tour Eiffel", "un gros train", "une grande tablette"]
+    p.fill("#ce15", "une caravelle")
+    p.evaluate("save('tab', { ...S.tab.v, 92: { p: 'Un boulanger', a: 'pétrit du pain' } })")
+    assert p.evaluate("[1492, 1900, 1999, 2000, 800, 1, 99, -52, -1200].map(centuryOf)") == [15, 20, 20, 21, 9, 1, 1, -1, -13]
+    scene = "dateScene({ y: 1492, t: 'Colomb' })"
+    assert p.evaluate(scene) == "Un boulanger pétrit du pain devant une caravelle"
+    p.fill("#datown", "{siècle} écrase {personnage} : {événement} {truc}")
+    p.click('[data-a="datmodel:moi"]')
+    assert p.evaluate(scene) == "Une caravelle écrase un boulanger : Colomb {truc}"
+    p.click('[data-a="datmodel:d"]')
+    assert "ta scène 492" in p.evaluate(scene)
+    p.click("[data-a=cenold]")
+    assert p.locator("[data-cen]").count() == 31
+    p.evaluate("document.activeElement.blur()")
+    # Ma liste : plusieurs écritures, lignes vides ignorées.
+    p.fill("#datlist", "1960 indépendance de la Côte d'Ivoire\n-52 Alésia\n52 av. J.-C. : Gergovie\n\nsans date")
+    assert p.evaluate("DATE_SOURCES.moi.all().map(x => [x.y, x.t])") == [[1960, "indépendance de la Côte d'Ivoire"], [-52, "Alésia"], [-52, "Gergovie"]]
+    assert p.evaluate("bookDates('cg').length") > 200
+    assert p.evaluate("bookDates('cg').every(x => x.y > -4000 && x.y < 2030 && CULTURE.byId[x.id].k !== 'P')")
+    p.evaluate("render()")
+    o.largeur_ok(p)
+    o.photo(p, "siecles", True)
+    p.click('[data-a="datcen:19"]')
+    assert p.evaluate("datePool().every(x => centuryOf(x.y) === 19)")
+    p.click('[data-a="datgo:code"]')
+    for _ in range(10):
+        p.click("[data-a=datnext]")
+    p.click("[data-a=datsame]")
+    for i in range(10):
+        p.fill("#datsaid", str(p.evaluate("DT.qs[DT.n].y") + (1 if i == 0 else 0)))
+        p.click("form button")
+        p.click("[data-a=datnext]")
+    assert p.locator(".big").inner_text().replace("\n", "") == "9 / 10" and p.evaluate("Object.keys(S.pref.v.datw).length") == 1
+    p.click("[data-a=datstop]")
+    p.click('[data-a="datcen:0"]')
+    p.click('[data-a="datgo:siecle"]')
+    for _ in range(10):
+        p.click(f'[data-a="datpick:{p.evaluate("DT.qs[DT.n].c")}"]')
+        p.click("[data-a=datnext]")
+    assert p.evaluate("[S.log.at(-1).d, S.log.at(-1).s]") == ["dat", 10]
+    p.click("[data-a=datstop]")
+    p.click('[data-a="datgo:ordre"]')
+    for k in range(p.evaluate("DT.qs.length")):
+        for i in p.evaluate("(() => { const q = DT.qs[DT.n]; return range(q.list.length).map(k => q.rank.indexOf(k)); })()"):
+            p.click(f'[data-a="datput:{i}"]')
+        o.largeur_ok(p)
+        p.click("[data-a=datnext]")
+    assert p.evaluate("S.log.at(-1).s === S.log.at(-1).n")
+    p.click("[data-a=datstop]")
+    p.evaluate("setDatePref({ src: ['moi'], list: '' }); render()")
+    p.click('[data-a="datgo:annee"]')
+    assert "Il faut plus de dates" in p.locator("#datcount").inner_text()
+
+
+@test
+def turbo_partout(o):
+    """Plusieurs questions à la fois dans chaque rubrique, sans retirer les entraînements séparés."""
+    p = o.page(largeur=360)
+    # Toutes les cartes : deux réponses différentes, dont la bonne.
+    casse = p.evaluate(
+        """() => Object.keys(TURBO).flatMap(f => TURBO[f].deck().slice(0, 400).flatMap(x => TURBO[f].make(x, turboParts(f)).rows.filter(Boolean)
+        .filter(r => !r.same && (r.choices.length !== 2 || r.choices[0] === r.choices[1] || !r.choices.includes(r.good) || /undefined|null/.test(r.choices.join() + (r.ask || ''))))
+        .map(r => [f, r.k, r.choices])))"""
+    )
+    assert casse == [], casse[:4]
+    # Capitale, superficie… : tous les modes séparés sont encore là.
+    p.goto(o.url + "#cours/pm")
+    for mode in ("cap", "flag", "area", "pop"):
+        assert "seulement" in p.locator(f'[data-a="pmtrain:{mode}"]').inner_text()
+    for f, un_seul in (("cg", "shtrain:cg-d"), ("my", "shtrain:my-n"), ("fs", "fstrap"), ("fr", "frhunt"), ("si", "siexam:tout"), ("pm", "pmcompare")):
+        p.goto(o.url + "#cours/" + f)
+        p.wait_for_selector(f'[data-a="tbgo:{f}"]')
+        assert p.locator(f'[data-a="{un_seul}"]').count() == 1, un_seul
+        o.largeur_ok(p)
+        p.click(f'[data-a="tbgo:{f}"]')
+        for i in range(6):
+            o.largeur_ok(p)
+            if i == 0:
+                o.photo(p, "turbo_" + f)
+            juste = i != 2
+            for r in range(p.evaluate("TB.q.rows.length")):
+                k = p.evaluate("([r, juste]) => TB.q.rows[r].choices.findIndex(c => (c === TB.q.rows[r].good) === juste)", [r, juste])
+                p.click(f'[data-a="tbpick:{r}-{k}"]')
+            n = p.evaluate("TB.n")
+            if not juste:
+                p.click("[data-a=tbnext]")
+            p.wait_for_function("(n) => TB.n > n", arg=n)
+        assert p.evaluate("TB.miss.length") >= 2 and p.evaluate("TB.ok < TB.total")
+        p.evaluate("TB.until = 0; TB.t0 = 0")
+        p.wait_for_selector("text=Turbo terminé")
+        o.largeur_ok(p)
+        assert p.evaluate("S.log.at(-1).d") == "tb" + f
+        p.click("[data-a=tbquit]")
+        assert p.evaluate("location.hash") == "#cours/" + f
+    # Trop tard : la carte se ferme seule, le pays raté revient trois cartes plus loin.
+    p.evaluate("act.tbgo('pm')")
+    pays = p.evaluate("TB.q.card.x.c")
+    p.evaluate("TB.t0 = 0")
+    p.wait_for_function("TB.shown")
+    assert p.locator("text=Trop tard").count() == 4
+    vus = p.evaluate("() => range(3).map(() => { turboNext(); return TB.q.card.x.c; })")
+    assert vus[2] == pays, (pays, vus)
+    p.evaluate("act.tbquit()")
+    # Une capitale sûre s'écrit ; les questions décochées ne sont plus posées.
+    p.evaluate("save('pref', { ...S.pref.v, pmm: Object.fromEntries(STATES.map(x => [x.c, '3000'])) })")
+    p.goto(o.url + "#cours/pm")
+    p.click('[data-a="tbpart:pm-area"]')
+    p.click('[data-a="tbpart:pm-pop"]')
+    p.click('[data-a="tbgo:pm"]')
+    assert p.evaluate("TB.q.rows.map(r => r.k).join()") == "flag,cap"
+    p.wait_for_timeout(200)  # l'adresse vient de changer : la page se redessine une fois
+    p.fill("#tbsaid", p.evaluate("TB.q.rows[1].good.toLowerCase()"))
+    p.click("form button")
+    assert p.locator(".good:has-text('Juste')").count() == 1
+    # Quitter la page arrête la partie ; grand mélange.
+    p.goto(o.url + "#cours/turbo")
+    p.evaluate("location.hash = 'cours'")
+    p.wait_for_function("TB === null")
+    p.goto(o.url + "#cours/turbo")
+    p.click('[data-a="tbfam:cg"]')
+    p.click('[data-a="tbgo:tout"]')
+    familles = set(p.evaluate("range(60).map(() => { turboNext(); return TB.q.card.f; })"))
+    assert len(familles) >= 5 and "cg" not in familles, familles
+
+
+@test
+def trente_programmes(o):
+    """Dix programmes par durée, sur de vrais cours ; ajout, retrait, reprise avec la courbe d'oubli, calendrier unique."""
+    import icalendar
+    import recurring_ical_events
+    import datetime as dt
+
+    p = o.page(largeur=360, hash="#programme")
+    casse = p.evaluate(
+        """() => Object.entries(MIXES).flatMap(([k, l]) => l.length !== 10 ? [k] : l.filter(([n, d, c, x]) => c.split(' ').some(t => !tokenLessons(t).length) || (x && x.split(' ').some(e => !MIX_EXTRAS[e]))).map(x => x[0]))"""
+    )
+    assert casse == [], casse
+    assert p.evaluate("mixLessons(MIXES[12][9][2].split(' ')).length === allLessons.length + allSheets.length"), "le programme complet contient toute l'appli"
+    # Tout cours de l'appli peut s'ajouter, sans liste à tenir à la main.
+    assert p.evaluate("COURSES.every(c => mixCatalog().some(x => x.token === c.id))")
+    for duree in (3, 6, 12):
+        p.click(f'[data-a="mxlong:{duree}"]')
+        assert p.locator(".mixcard").count() == 10
+        o.largeur_ok(p)
+        o.photo(p, f"programmes_{duree}", True)
+    # Chaque programme tient sa durée : toutes les leçons prévues avant la fin.
+    tenus = p.evaluate(
+        """() => Object.keys(MIXES).flatMap(k => range(10).map(i => { act.mxsee(k + '-' + (i + 1)); const m = mixPlan(), jours = mixDays(m);
+        const l = jours.flatMap(x => x.lessons); return [m.p, l.length === mixAll(m).length && new Set(l.map(x => x.key)).size === l.length, jours.filter(x => x.lessons.length).pop().d <= m.last, mixTasks(m).length > 0]; })).filter(x => !x[1] || !x[2] || !x[3])"""
+    )
+    assert tenus == [], tenus
+    # Tâches : chacune ouvre quelque chose.
+    p.evaluate("act.mxsee('3-1')")
+    assert p.evaluate("mixTasks(mixPlan()).every(t => act[t.a.split(':')[0]] && GROUPS[t.s])")
+    p.wait_for_selector("text=Mes prochaines séances")
+    # Ajouter puis retirer un cours : le rythme change, la fin reste.
+    avant = p.evaluate("[mixPlan().r, mixPlan().last]")
+    p.click('a[href="#programme/ajouter"]')
+    p.click('[data-a="mxadd:cg"]')
+    p.wait_for_selector('[data-a="mxdrop:cg"]')
+    apres = p.evaluate("[mixPlan().r, mixPlan().last]")
+    assert apres[0] > avant[0] and apres[1] == avant[1]
+    assert "Charge lourde" in p.locator("main").inner_text()
+    o.largeur_ok(p)
+    p.click('[data-a="mxdrop:cg"]')
+    assert p.evaluate("[mixPlan().r, mixPlan().last]") == avant
+    # Une partie est remplacée par le cours entier.
+    p.evaluate("act.mxadd('my.heros'); act.mxadd('my')")
+    assert p.evaluate("mixPref().c") == ["ch", "my"]
+    # Reprise : 12 jours d'arrêt, 25 leçons en retard.
+    p.evaluate(
+        """() => { act.mxsee('3-2'); act.mxsee('3-8'); save('pref', { ...S.pref.v, mx: { ...mixPref(), s: today() - 40 } }); S.log = []; const d = new Date(Date.now() - 13 * 864e5); logEntry({ d: 'cou', s: 1, n: 1, t: 0, l: 0, j: day(d), h: +d });
+        mixAll(mixPlan()).slice(0, 25).forEach((x, i) => setUnit('cours', x.key, [i % 3, today() - 12, today() - 13 - [1, 7, 30][i % 3], 0])); render(); }"""
+    )
+    fin = p.evaluate("mixPlan().last")
+    assert "arrêté 12 jours" in p.locator("main").inner_text()
+    ordre = p.evaluate("byForgetting(mixDue(mixPlan())).map(x => recall(x.unit()))")
+    assert ordre == sorted(ordre) and 0 < ordre[0] < 0.5 < ordre[-1] < 0.95
+    o.photo(p, "reprise", True)
+    p.click("[data-a=mxresume]")
+    assert p.evaluate("mixPlan().last") == fin + 12
+    assert p.evaluate("[catchUpEnd(mixPlan()) - today(), mixDays(mixPlan()).slice(0, 3).map(x => [x.lessons.length, x.rev])]") == [3, [[0, 10], [0, 10], [0, 5]]]
+    assert p.evaluate("mixTasks(mixPlan())[0].t").startswith("Réviser 25 leçons")
+    p.goto(o.url + "#programme/revoir")
+    assert p.locator(".less li").count() == 25
+    # Calendrier unique : une séance par jour, chaque programme à son heure, lu par un vrai lecteur.
+    q = o.page(hash="?")
+    q.goto(o.url + "?sw#programme")
+    q.evaluate("() => { act.mxsee('12-4'); act.frplan(1); saveMix({ at: '06:15' }); goTo('programme'); render(); }")
+    with q.expect_download() as d:
+        q.click("[data-a=mxallics]")
+    brut = Path(d.value.path()).read_bytes()
+    assert max(map(len, brut.split(b"\r\n"))) <= 75
+    cal = icalendar.Calendar.from_ical(brut)
+    uids = [str(e["UID"]) for e in cal.walk("VEVENT")]
+    assert len(uids) == len(set(uids))
+    debut = dt.date.fromisoformat(q.evaluate("day()"))
+    tout = recurring_ical_events.of(cal).between(debut, debut + dt.timedelta(days=364))
+    mix = [e["DTSTART"].dt for e in tout if str(e["UID"]).startswith("palais-mix")]
+    assert all((x.hour, x.minute) == (6, 15) for x in mix) and len({x.date() for x in mix}) == len(mix) > 300
+    assert any(not str(e["UID"]).startswith("palais-mix") and e["DTSTART"].dt.hour == 20 for e in tout)
+    q.evaluate("goTo('programme/mon')")
+    q.wait_for_selector("[data-a=mxstop]")
+    q.click("[data-a=mxstop]")
+    q.click("[data-a=mxstop]")
+    assert q.evaluate("mixPlan()") is None
+    # Une leçon commune à deux programmes n'apparaît qu'une fois.
+    q.evaluate("act.mxsee('6-2')")
+    assert q.evaluate("(() => { const a = todayTasks().map(x => x.a); return a.length === new Set(a).size; })()")
+
+
+@test
 def cahier_de_charge(o):
     """L'outil crée, ajoute et coche sans rien perdre ; le cahier du dépôt se lit."""
     import subprocess
@@ -1796,7 +2077,7 @@ def cahier_de_charge(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/my", "#cours/my-objectif", "#cours/my-prog", "#cours/my.dieux-nord", "#cours/my.r-persee", "#seance/my-gr", "#cours/cg", "#cours/cg-dico", "#cours/cg-objectif", "#cours/cg-prog", "#cours/cg.univers", "#cours/cg.methode", "#seance/cg-fr", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#seance/im", "#programme", "#programme/memoire", "#cours/turbo", "#atelier/personnages", "#atelier/scenes", "#atelier/chiffres", "#atelier/siecles", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/my", "#cours/my-objectif", "#cours/my-prog", "#cours/my.dieux-nord", "#cours/my.r-persee", "#seance/my-gr", "#cours/cg", "#cours/cg-dico", "#cours/cg-objectif", "#cours/cg-prog", "#cours/cg.univers", "#cours/cg.methode", "#seance/cg-fr", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(

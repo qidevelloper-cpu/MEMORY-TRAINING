@@ -274,6 +274,7 @@ function figuresV() {
 const figuresTile = () =>
   tile({
     go: "#cours/fs",
+    c: famColor("fs"),
     glyph: "«»",
     t: "Figures de style",
     d: `${figSure().length} sur ${FIGURES.length} figures sûres`,
@@ -296,9 +297,10 @@ function figHomeV() {
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Figures de style", `${plural(figSure().length, "figure sûre", "figures sûres")} sur ${FIGURES.length}`)}
   ${
     p
-      ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${figPlanState(p)}</p><div class="tasks" style="--c:${SEC.cours}">${taskButtons(figTasks(p))}</div><div><a class="b" href="#cours/fs-prog">Mon programme et mon calendrier</a></div></section>`
+      ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${figPlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(figTasks(p))}</div><div><a class="b" href="#cours/fs-prog">Mon programme et mon calendrier</a></div></section>`
       : `<section class="st"><h2>Mon programme</h2><p>Trente jours ou trois mois : tu choisis.</p><div class="r"><a class="b p big1" href="#cours/fs-prog">Choisir mon programme</a>${next ? `<a class="b" href="#cours/${next.key}">Leçon suivante</a>` : ""}</div></section>`
   }
+  ${turboBox("fs")}
   <section class="st"><h2>Défis d'une minute</h2><p>Mémorise des figures et leurs exemples, puis remets tout à sa place.</p><div class="menu">${FJ_KEYS.map(
     (k) => {
       const lv = figGameLevel(k),

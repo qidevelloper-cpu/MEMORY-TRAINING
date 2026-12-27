@@ -39,6 +39,7 @@ function nurseHomeV() {
   const known = sheetsKnown().length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Soins infirmiers", `${plural(known, "fiche apprise", "fiches apprises")} sur ${allSheets.length}`)}
   ${nurseTodayV()}
+  ${turboBox("si")}
   <section class="st"><h2>Compétition</h2><p>Mémorise un paquet de notions contre la montre, puis restitue tout. Points, niveaux et records.</p><div><a class="b p big1" href="#cours/si-defi">Entrer en compétition</a></div></section>
   <section class="st"><h2>Mes six cours</h2><div class="menu">${SOINS.map((c, i) => {
     const n = c.f.filter((f) => sheetUnit(`${c.id}.${f.id}`)).length;
@@ -58,7 +59,7 @@ function nurseTodayV() {
   const p = nursePlan();
   if (!p)
     return `<section class="st"><h2>Mon programme</h2><p>Dix programmes au choix : express, par région du corps, longue durée…</p><div><a class="b p big1" href="#cours/si-prog">Choisir mon programme</a></div></section>`;
-  return `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${nursePlanState(p)}</p><div class="tasks" style="--c:${SEC.cours}">${taskButtons(nurseTasks(p))}</div><div><a class="b" href="#cours/si-prog">Mon programme et mon calendrier</a></div></section>`;
+  return `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${nursePlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(nurseTasks(p))}</div><div><a class="b" href="#cours/si-prog">Mon programme et mon calendrier</a></div></section>`;
 }
 function sheetState(key) {
   const u = sheetUnit(key);

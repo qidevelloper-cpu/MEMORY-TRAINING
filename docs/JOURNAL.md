@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798359040-c2c2`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798368019-6812`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,19 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-27 : Turbo, chiffres 0 à 999, siècles, trente programmes
+
+Demandes de Daniel, dessinées en photos avant le code.
+- Grands titres : chaque rubrique a son cadre et sa couleur, dans Cours, sur ses pages et sur l'accueil.
+- Turbo : plusieurs questions à la fois sur une même carte (pays : drapeau, capitale, superficie, population), contre la montre, dans les sept rubriques, et un grand mélange. Les entraînements séparés restent, renommés « Capitales seulement », « Dates seulement »…
+- Son système de chiffres : 9 personnages pour les centaines et 100 pour 0 à 99. L'appli fabrique les scènes 101 à 999 en deux façons : A, la centaine fait l'action du petit nombre avec lui ; B, elle fait sa propre action sur lui. Il garde les deux, supprime ou réécrit. Entraînement par centaines, 0 à 99, série, tout, lents ; longues suites.
+- Code des siècles : image par siècle (19ᵉ tour Eiffel, 20ᵉ gros train, 21ᵉ grande tablette, ses exemples), quatre modèles de phrase et le sien. Entraînement avec les dates de la culture, de la mythologie et de sa liste. Pour coder, 1900 va avec le 20ᵉ ; c'est dit à l'écran.
+- Trente programmes mélangés (3 mois, 6 mois, 1 an). Ajouter ou retirer un cours recalcule le rythme et garde la date de fin. Reprise après une pause : révisions d'abord, les plus oubliées en premier, dix par jour, fin reculée d'autant.
+- Courbe d'oubli : estimation, 90 % au jour prévu de la révision. Ce n'est pas une mesure ; c'est dit à l'écran.
+- Calendrier unique de tous les programmes suivis. Un agenda ne se met pas à jour tout seul : il faut retélécharger.
+- Refus de prendre les dates de vie et de règne comme dates à coder : deux années, donc ambigu. Il reste 217 dates de culture et 15 de mythologie.
+- Reste : Daniel entre ses 109 personnages, ses siècles, choisit un programme.
 
 ## 2026-12-27 : mythologie, et un moteur commun
 

@@ -192,15 +192,18 @@ function todayTasks() {
     fp = frPlan(),
     xp = figPlan(),
     wp = worldPlan(),
-    memory = p && !p.over && !nursePref().pause ? dayTasks(p) : [];
+    mix = mixPlan(),
+    memory = p && !p.over && !nursePref().pause ? dayTasks(p) : [],
+    seen = new Set();
   return [
+    ...(mix ? mixTasks(mix) : []),
     ...(np ? nurseTasks(np) : []),
     ...(fp ? frTasks(fp) : []),
     ...(xp ? figTasks(xp) : []),
     ...(wp ? worldTasks(wp) : []),
     ...plannedBooks().flatMap((b) => sheetTasks(b, sheetPlan(b))),
     ...(np?.slim ? slimTasks(memory) : memory),
-  ];
+  ].filter((x) => !seen.has(x.a) && seen.add(x.a)); // une leçon commune à deux programmes ne se fait qu'une fois
 }
 
 /* ---------- page « Mon programme infirmier » ---------- */
@@ -224,7 +227,7 @@ function nursePlansV() {
     days = nurseSchedule(p, learnedToday().length ? today() + 1 : today(), left).slice(0, 7);
   return `<div class="st" style="gap:44px">${head(`${p.n}, ${p.min} minutes par jour.`)}
   <section class="st"><h2>Où j'en suis</h2><p>${nursePlanState(p)}</p><p class="m">Si tu manques un jour, le programme glisse. Rien n'est perdu.</p></section>
-  ${days.length ? `<section class="st"><h2>Mes prochaines séances</h2><ol class="line3">${days.map(({ d, sheets }) => `<li style="--c:${SEC.cours}"><b>${DAY_NAMES[fromDay(d).getDay()]} ${frDate(d)}</b><p>${sheets.length ? sheets.map((x) => x.f.t).join(" ; ") : "Jour léger : révisions seulement"}</p></li>`).join("")}</ol></section>` : ""}
+  ${days.length ? `<section class="st"><h2>Mes prochaines séances</h2><ol class="line3">${days.map(({ d, sheets }) => `<li style="--c:${colorOf("cours")}"><b>${DAY_NAMES[fromDay(d).getDay()]} ${frDate(d)}</b><p>${sheets.length ? sheets.map((x) => x.f.t).join(" ; ") : "Jour léger : révisions seulement"}</p></li>`).join("")}</ol></section>` : ""}
   ${nurseCalendarV()}${nursePauseV(p)}
   <section class="st"><h2>Changer de programme</h2><p>Tes fiches apprises restent.</p>${nurseCards()}<div class="r"><button class="b" data-a="sirestart">Repartir d'aujourd'hui</button><button class="b" data-a="sistop">Arrêter ce programme</button></div></section></div>`;
 }

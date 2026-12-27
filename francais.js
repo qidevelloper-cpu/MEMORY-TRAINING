@@ -37,6 +37,7 @@ function frenchV() {
 const frenchTile = () =>
   tile({
     go: "#cours/fr",
+    c: famColor("fr"),
     glyph: "é",
     t: "Français",
     d: `${frKnown().length} sur ${frenchLessons.length} leçons`,
@@ -51,7 +52,7 @@ function frHomeV() {
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Français", `${plural(frKnown().length, "leçon acquise", "leçons acquises")} sur ${frenchLessons.length}`)}
   ${
     p
-      ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${frPlanState(p)}</p><div class="tasks" style="--c:${SEC.cours}">${taskButtons(frTasks(p))}</div><div><a class="b" href="#cours/fr-prog">Mon programme et mon calendrier</a></div></section>`
+      ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${frPlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(frTasks(p))}</div><div><a class="b" href="#cours/fr-prog">Mon programme et mon calendrier</a></div></section>`
       : '<section class="st"><h2>Mon programme</h2><p>Un an, six mois, cent jours ou intensif : tu choisis.</p><div><a class="b p big1" href="#cours/fr-prog">Choisir mon programme</a></div></section>'
   }
   <section class="st"><h2>Mon niveau</h2><p>${test ? `Dernier test : <b>${outOf20(test.s, test.n)} sur 20</b>, le ${frDate(Math.floor(test.h / 864e5))}. Refais-le chaque mois.` : `${TEST_LENGTH} questions sur tout le programme. Fais-le maintenant, puis chaque mois.`}</p><div><button class="b ${test ? "" : "p"}" data-a="frtest">${test ? "Refaire le test" : "Tester mon niveau"}</button></div></section>
@@ -66,6 +67,7 @@ function frHomeV() {
       bar: n / c.l.length,
     });
   }).join("")}</div></section>
+  ${turboBox("fr")}
   <section class="st"><h2>Épreuves rapides</h2><p>Une minute pour mémoriser, puis tu écris de mémoire.</p><div class="menu">${FR_KEYS.map(
     (k) => {
       const lv = frLevel(k),

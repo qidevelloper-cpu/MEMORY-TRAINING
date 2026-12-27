@@ -111,7 +111,7 @@ function sheetPlansV(b) {
     .slice(0, 7)
     .map(
       ({ d, lessons }) =>
-        `<li style="--c:${SEC.cours}"><b>${DAY_NAMES[fromDay(d).getDay()]} ${frDate(d)}</b><p>${[...lessons.map((x) => x.l.t), sheetDayExtra(b, d)].join(" ; ")}</p></li>`,
+        `<li style="--c:${colorOf("cours")}"><b>${DAY_NAMES[fromDay(d).getDay()]} ${frDate(d)}</b><p>${[...lessons.map((x) => x.l.t), sheetDayExtra(b, d)].join(" ; ")}</p></li>`,
     )
     .join("")}</ol></section>
   ${coming.length ? `<section class="st"><h2>Toutes les leçons à venir</h2><details class="stage"><summary>${plural(entriesLeft(b).length, "leçon")}<small>du ${frDate(coming[0].d)} au ${frDate(coming.at(-1).d)}</small></summary><ol class="less">${coming.flatMap(({ d, lessons }) => lessons.map((x) => frLessonRow(x, fromDay(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "2-digit" })))).join("")}</ol></details></section>` : ""}
