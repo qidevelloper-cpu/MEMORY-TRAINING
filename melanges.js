@@ -337,7 +337,7 @@ function curveSvg() {
   return `<svg class="curve" viewBox="0 0 330 190" role="img" aria-label="Sans révision, le souvenir s'efface. Avec des révisions à 1, 7, 30 et 90 jours, il tient."><path d="M30 10V160H322" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M30 22Q45 95 62 105V22Q95 82 118 88V22Q165 68 198 74V22Q260 50 318 54" fill="none" stroke="#ff6f30" stroke-width="4"/><path d="M30 22Q60 135 318 150" fill="none" stroke="currentColor" opacity=".55" stroke-width="2.5" stroke-dasharray="6 6"/><g font-size="14" font-weight="700" fill="currentColor"><text x="50" y="180">1 j</text><text x="106" y="180">7 j</text><text x="184" y="180">30 j</text><text x="280" y="180">90 j</text><text x="190" y="118">sans révision</text><text x="206" y="16">avec révisions</text></g></svg>`;
 }
 const forgetRows = (list) =>
-  `<ol class="less">${list.map((x) => `<li><button data-a="${x.a}"><i class="num">${Math.round(recall(x.unit()) * 100)}</i><span>${x.t}</span><small>${x.unit()[1] <= today() ? "À revoir" : frDate(x.unit()[1])}</small></button></li>`).join("")}</ol>`;
+  `<ol class="less">${list.map((x) => `<li><button data-a="${lessonToCard(x.a)}"><i class="num">${Math.round(recall(x.unit()) * 100)}</i><span>${x.t}</span><small>${x.unit()[1] <= today() ? "À revoir" : frDate(x.unit()[1])}</small></button></li>`).join("")}</ol>`;
 function resumeV(m) {
   const gap = mixGap(m),
     due = mixDue(m).length;

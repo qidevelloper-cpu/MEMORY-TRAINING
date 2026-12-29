@@ -2707,3 +2707,144 @@ input[type="range"] {
   color: var(--noir);
   font-size: 19px;
 }
+
+/* ---------- mémoriser une fiche ---------- */
+.memo {
+  display: grid;
+  gap: 12px;
+  background: var(--k);
+  color: var(--noir);
+  border: 3px solid var(--ed);
+  border-radius: 26px;
+  box-shadow: 5px 6px 0 var(--ed);
+  padding: 20px;
+}
+.memo .m {
+  color: var(--noir);
+}
+.memo > .b {
+  width: 100%;
+  background: #fff;
+  color: var(--noir);
+  border-color: var(--noir);
+  font-size: 18px;
+  white-space: normal;
+}
+.memo > .b.dark {
+  background: var(--noir);
+  color: #fff;
+  font-size: 20px;
+  min-height: 60px;
+  box-shadow: none;
+}
+.memo .seg button {
+  background: #fff;
+  color: var(--noir);
+  border-color: var(--noir);
+}
+.memo .seg button[aria-pressed="true"] {
+  background: var(--noir);
+  color: #fff;
+}
+.own {
+  display: flex;
+  gap: 14px;
+}
+.own label {
+  font-size: 16px;
+  font-weight: 700;
+}
+.own input {
+  display: block;
+  width: 96px;
+}
+.tbcard.memocard {
+  background: var(--k);
+  color: var(--noir);
+  box-shadow: 4px 5px 0 var(--ed);
+}
+.memocard b {
+  color: var(--noir);
+}
+.memocard .z {
+  border-color: var(--noir);
+}
+.memocard .go {
+  background: var(--noir);
+  color: #fff;
+}
+.facts2 {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 760px) {
+  .facts2 {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.fact {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  border: 2.5px solid var(--ed);
+  border-radius: 20px;
+  background: var(--card);
+  padding: 14px;
+  font-size: 17px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.fact > b,
+.fact .land2 b {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.land2 {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+.fact .land2 b.nb {
+  font-size: 38px;
+}
+.ask {
+  display: grid;
+  gap: 8px;
+}
+.ask h3 {
+  font-size: 17px;
+}
+.ask .o {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ask .o.long {
+  grid-template-columns: 1fr;
+}
+.ask .o button {
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2px solid var(--ed);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.ask .o button[aria-pressed="true"] {
+  background: var(--sec);
+  color: var(--noir);
+}
+.ask input {
+  width: 100%;
+}
+ol.story {
+  display: grid;
+  gap: 12px;
+  padding-left: 1.6em;
+  font-size: 18px;
+  line-height: 1.4;
+}

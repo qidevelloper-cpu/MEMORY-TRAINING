@@ -50,6 +50,7 @@ function frHomeV() {
     test = frTests().at(-1),
     missed = frMissed().length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Français", `${plural(frKnown().length, "leçon acquise", "leçons acquises")} sur ${frenchLessons.length}`)}
+  ${memoBox("fr")}
   ${
     p
       ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${frPlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(frTasks(p))}</div><div><a class="b" href="#cours/fr-prog">Mon programme et mon calendrier</a></div></section>`

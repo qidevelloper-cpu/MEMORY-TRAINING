@@ -27,7 +27,7 @@ function graded(unit, grade) {
 
 /* ---------- ce qui est appris ---------- */
 // Documents : "b43" = un livre de la Bible ; "t…" = un texte personnel ; "cours" = les leçons ; "soins" = les fiches infirmières.
-const LESSON_DOCS = ["cours", "soins"]; // révisés dans leur propre rubrique
+const LESSON_DOCS = ["cours", "soins", "fiches"]; // révisés dans leur propre rubrique
 const unitsOf = (id) => S.docs[id]?.v.u || {};
 const saveDoc = (id, v) => {
   S.docs = { ...S.docs, [id]: { t: later(S.docs[id]), v } };

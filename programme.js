@@ -250,7 +250,7 @@ const taskButtons = (tasks) =>
   tasks
     .map(
       (x) =>
-        `<button data-a="${x.a}" class="${x.ok ? "ok" : ""}"><i aria-hidden="true">${x.ok ? "✓" : ""}</i><span>${x.t}</span><small>${x.ok ? "Fait" : ""}</small></button>`,
+        `<button data-a="${lessonToCard(x.a)}" class="${x.ok ? "ok" : ""}"><i aria-hidden="true">${x.ok ? "✓" : ""}</i><span>${x.t}</span><small>${x.ok ? "Fait" : ""}</small></button>`,
     )
     .join("");
 /* Les tâches rangées par rubrique : même couleur et même icône que dans la barre du bas. */
@@ -494,7 +494,7 @@ function readBackup(text) {
   merge("log", { k: "log", l: x.log });
   for (const k of KEYS) if (x[k]?.t && x[k].v) merge(k, { k, t: x[k].t, j: JSON.stringify(x[k].v) });
   for (const [id, d] of Object.entries(x.docs || {}))
-    if (/^(b\d{1,2}|t[a-z0-9]+|cours|soins)$/.test(id) && d?.v)
+    if (/^(b\d{1,2}|t[a-z0-9]+|cours|soins|fiches)$/.test(id) && d?.v)
       merge(id, { k: "doc", t: d.t, j: JSON.stringify(d.v) });
   remote = {}; // tout sera renvoyé vers ce compte
   save();

@@ -325,6 +325,7 @@ function sheetHomeV(b) {
     goals = sheetGoals(b),
     won = goals.filter((x) => x.now >= x.to).length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", b.t, `${plural(sheetSure("n", b.sheets), "fiche sûre", "fiches sûres")} sur ${b.sheets.length}`)}
+  ${memoBox(b.id)}
   ${sheetTodayV(b, sheetPlan(b))}${sheetTrainV(b)}
   ${turboBox(b.id)}
   ${t ? `<section class="st"><h2>Tour commencé</h2><p>${domainName(b, t.z)} : ${t.n} sur ${t.l.length}.</p><div class="r"><button class="b p" data-a="shtourgo:${b.id}">Reprendre mon tour</button><button class="b" data-a="shtourstop:${b.id}">Abandonner ce tour</button></div></section>` : ""}

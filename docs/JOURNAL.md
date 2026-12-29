@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798370426-7f28`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798536725-1de2`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,17 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-29 : « Mémoriser une fiche » contre la montre, partout
+
+Demande de Daniel, approuvée sur huit photos : l'exercice principal de chaque rubrique est une fiche à mémoriser dans le temps qu'il choisit.
+- `memoriser.js` : un seul moteur, sept rubriques. Fiche et temps, mémorisation, la fiche disparaît, restitution complète, correction à la fin, record, prochaine révision (1, 7, 30, 90, 180, 365 jours). Réussite à 80 %.
+- Temps : 30 s, 1, 2, 3, 5 min, ou « Mon temps ». Réponse : automatique (choisir, puis écrire après une réussite), choisir, écrire.
+- Bloc en haut de chaque rubrique, carte sur l'accueil au-dessus du Turbo. Rien n'est enlevé.
+- Fiches faites à partir des leçons existantes, coupées en parts. Quatre choix par question au lieu des deux des photos : deviner est plus difficile.
+- Une leçon est acquise quand toutes ses parties sont réussies ; ses révisions suivent. L'ancienne progression reste. Les programmes ouvrent la fiche ; les leçons de calcul et de méthode, sans fiche, gardent leur page.
+- Français : la règle se lit d'abord, sans chrono. Soins : dans une énumération écrite, l'ordre ne compte pas.
+- Limite, dite à Daniel : réussir vite ne prouve pas qu'on retient longtemps ; ce sont les révisions qui comptent.
 
 ## 2026-12-27 : une carte Turbo par rubrique, sur l'accueil
 

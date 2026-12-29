@@ -294,6 +294,7 @@ function worldHomeV() {
     next = worldLessons.find((x) => !lessonUnit(x.key)),
     won = worldGoals().filter((x) => x.now >= x.to).length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Pays du monde", `${plural(sureCount("cap"), "capitale sûre", "capitales sûres")} sur ${STATES.length}`)}
+  ${memoBox("pm")}
   ${
     p
       ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${worldPlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(worldTasks(p))}</div><div><a class="b" href="#cours/pm-prog">Mon programme et mon calendrier</a></div></section>`

@@ -648,6 +648,8 @@ const FAM_COLORS = {
 const famColor = (f) => FAM_COLORS[f] || SEC.cours;
 /* Rubrique d'une adresse : « fo.accents » → fr, « tr.x7 » → me, « pm-atlas » → pm. */
 function famOfSub(s) {
+  if (s === "mf-jeu") return MF?.c.f || "";
+  if (s.startsWith("mf-")) return CARD_FAMS[s.slice(3)] ? s.slice(3) : findCard(s.slice(3))?.f || "";
   const id = s.split(/[.-]/)[0];
   if (/^(fo|fg|fc|fv)$/.test(id)) return "fr";
   return FAM_COLORS[id] ? id : MEMORY_COURSES.some((c) => c.id === id) ? "me" : "";
@@ -700,7 +702,7 @@ function hero() {
  <div class="weekcard"><div class="week">${weekRow()}</div><p>${n ? `Série en cours : <b>${n} jour${n > 1 ? "s" : ""}</b>` : "Ta série commence avec ta première épreuve."}</p></div></section></div>`;
 }
 function roomsV() {
-  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3 class="band" style="--k:${SEC.seance}">Mémoire</h3><div class="rooms">${turboCard("me")}${K.map(
+  return `<section class="st"><h2>Jouer librement</h2><p>Une épreuve d'une minute, quand tu veux : 3 secondes, une minute pour mémoriser, puis tu restitues.</p><h3 class="band" style="--k:${SEC.seance}">Mémoire</h3><div class="rooms">${memoCard("me")}${turboCard("me")}${K.map(
     (k) => {
       const on = doneNow(k);
       return `<button class="room sticker" style="--c:${D[k].c}" data-a="set:${k}"><svg class="pic" viewBox="0 8 120 72" aria-hidden="true"><path d="M0 75h120v9H0z" fill="#16151322"/>${ROOM[k]}</svg>${on ? SMILE : ""}<span class="lab"><b>${k === "ni" ? "Monde" : D[k].n}</b><span>${on ? "Fait" : `Niveau ${Math.min(10, level(k) + 1)}`}</span></span></button>`;
@@ -816,6 +818,7 @@ function route() {
   worldRoute(v, s);
   sheetsRoute(v, s);
   turboRoute(v, s);
+  memoRoute(v, s);
   numRoute(v, s);
   centuriesRoute(v, s);
   quickRoute(v, s);
@@ -842,7 +845,8 @@ function render() {
     !!FJ ||
     !!WQ ||
     !!KQ ||
-    !!(TB && !TB.end);
+    !!(TB && !TB.end) ||
+    !!(MF && MF.ph !== "res");
   const v = view(),
     h = v === "seance" && !setup && !quick;
   document.body.style.setProperty("--sec", colorOf(secOf(v)));

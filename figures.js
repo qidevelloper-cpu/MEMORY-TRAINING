@@ -295,6 +295,7 @@ function figHomeV() {
     next = figureLessons.find((x) => !lessonUnit(x.key)),
     level = (x) => x.l.level || (["noms", "textes"].includes(x.l.id) ? 3 : 1);
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Figures de style", `${plural(figSure().length, "figure sûre", "figures sûres")} sur ${FIGURES.length}`)}
+  ${memoBox("fs")}
   ${
     p
       ? `<section class="st"><h2>À faire aujourd'hui</h2><p><b>${p.n}</b>. ${figPlanState(p)}</p><div class="tasks" style="--c:${colorOf("cours")}">${taskButtons(figTasks(p))}</div><div><a class="b" href="#cours/fs-prog">Mon programme et mon calendrier</a></div></section>`

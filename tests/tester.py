@@ -1963,7 +1963,7 @@ def turbo_partout(o):
 def turbo_sur_l_accueil(o):
     """Chaque rubrique a sa carte Turbo sous son titre ; un appui lance ses seules questions, puis on revient à l'accueil."""
     p = o.page(largeur=360)
-    cartes = p.evaluate("[...document.querySelectorAll('.tbcard')].map(c => [c.dataset.a.split(':')[1], c.closest('.rooms').previousElementSibling.innerText, c === c.parentElement.firstElementChild])")
+    cartes = p.evaluate("[...document.querySelectorAll('.tbcard:not(.memocard)')].map(c => [c.dataset.a.split(':')[1], c.closest('.rooms').previousElementSibling.innerText, c.previousElementSibling.classList.contains('memocard')])")
     assert cartes == [["me", "Mémoire", True], ["si", "Soins infirmiers", True], ["fr", "Français", True], ["fs", "Figures de style", True], ["pm", "Pays du monde", True], ["cg", "Culture générale", True], ["my", "Mythologie", True]], cartes
     assert p.locator(".room").count() == 36, "les autres épreuves restent"
     o.largeur_ok(p)
@@ -1984,6 +1984,191 @@ def turbo_sur_l_accueil(o):
     p.evaluate("act.tbpart('pm-area'); act.tbdur(60)")
     texte = p.locator('[data-a="tbhome:pm"]').inner_text()
     assert "Superficie" not in texte and "1 min" in texte
+
+
+@test
+def fiches_a_memoriser_completes(o):
+    """Chaque rubrique : toutes les leçons à retenir ont leurs fiches, de taille raisonnable, avec la bonne réponse et des choix différents."""
+    p = o.page()
+    nombres = p.evaluate("Object.fromEntries(Object.keys(CARD_FAMS).map(f => [f, cardsOf(f).length]))")
+    print("  ", nombres)
+    assert nombres["si"] == p.evaluate("allSheets.length")
+    assert p.evaluate("(() => { const l = Object.keys(CARD_FAMS).flatMap(cardsOf).map(c => c.id); return new Set(l).size === l.length; })()")
+    faux = p.evaluate("""() => {
+      const out = [];
+      for (const f of Object.keys(CARD_FAMS)) for (const c of cardsOf(f)) {
+        const items = c.make();
+        if (!c.t || !c.g || !items.length || items.length > 10) out.push([c.id, 'taille', items.length]);
+        for (const x of items) {
+          if (x.order) { if (new Set(x.order).size !== x.order.length || x.order.length !== c.size) out.push([c.id, 'ordre']); continue; }
+          if (!x.rows.length || !x.show) out.push([c.id, 'vide']);
+          for (const r of x.rows) {
+            const l = uniqueChoices(r);
+            if (!r.good || !l.includes(r.good) || new Set(l).size !== l.length || l.some(t => typeof t !== 'string')) out.push([c.id, r.l, r.good, l]);
+            if (l.length < 2 && !r.same) out.push([c.id, 'seul choix', r.good]);
+            if (r.same && !r.same(r.good)) out.push([c.id, 'refuse sa réponse', r.good]);
+            if (r.same) for (const w of l) if (w !== r.good && r.same(w)) out.push([c.id, 'mauvais choix juste', r.good, w]);
+            if (/undefined|null|NaN/.test(x.show + x.head + l.join())) out.push([c.id, 'texte', x.show]);
+          }
+        }
+      }
+      return out;
+    }""")
+    assert faux == [], (len(faux), faux[:12])
+    # Tout pays, toute figure, toute fiche de culture et de mythologie, toute leçon de français est dans une fiche.
+    assert p.evaluate("CULTURE.entries.concat(MYTHS.entries).filter(x => x.l.dom).every(x => lessonCards(x.key).length)")
+    assert p.evaluate("frenchLessons.every(x => lessonCards(x.key).length)")
+    assert p.evaluate("(() => { const t = cardsOf('pm').reduce((a, c) => a + c.size, 0); return t === COUNTRIES.length; })()")
+    assert p.evaluate("new Set(FIG_LESSONS.flatMap(x => x.figs.map(f => f.id))).size === cardsOf('fs').reduce((a, c) => a + c.size, 0)")
+
+
+@test
+def memoriser_une_fiche(o):
+    """Choisir la fiche et le temps, mémoriser, restituer sans correction, puis score, record et prochaine révision."""
+    p = o.page(largeur=360, hash="#cours/pm")
+    haut = p.evaluate("[...document.querySelectorAll('#app h2, main h2')].map(h => h.innerText)[0]")
+    assert haut == "Mémoriser une fiche", haut
+    assert p.locator(".turbo").count() == 1, "le Turbo reste"
+    o.largeur_ok(p)
+    o.photo(p, "memo_rubrique", True)
+    p.click('.memo [data-a="mftime:60"]')
+    p.click('.memo [data-a^="mfgo:"]')
+    p.wait_for_selector(".facts2", timeout=6000)
+    ident = p.evaluate("MF.c.id")
+    assert p.locator(".fact").count() == p.evaluate("MF.items.length")
+    o.largeur_ok(p)
+    o.photo(p, "memo_fiche", True)
+    p.wait_for_timeout(1100)
+    p.click(".sdtop [data-a=mfdone]")
+    assert p.locator(".facts2").count() == 0, "la fiche disparaît"
+    # Tout juste, en touchant les choix comme un joueur ; aucune correction avant la fin.
+    for i, bon in p.evaluate("cardRows().map(x => [x.id, x.r.good])"):
+        k = p.evaluate("([i, b]) => cardRows().find(x => x.id === i).r.choices.indexOf(b)", [i, bon])
+        p.click(f'[data-a="mfpick:{i}.{k}"]')
+    assert p.locator(".yes, .bad").count() == 0
+    o.largeur_ok(p)
+    o.photo(p, "memo_rappel", True)
+    p.click(".sdtop [data-a=mfcheck]")
+    p.wait_for_selector("text=Fiche réussie")
+    u = p.evaluate("(i) => cardUnit(i)", ident)
+    assert u[1] - u[2] == 1 and u[3] == 100 and 1 <= u[4] <= 60, u
+    o.photo(p, "memo_resultat", True)
+    # Le lendemain, la fiche revient en premier et se fait à l'écrit ; le record tombe si on va plus vite.
+    p.evaluate("(i) => { const d = cardUnit(i); d[1] -= 1; d[2] -= 1; d[4] = 50; save(); }", ident)
+    assert p.evaluate("nextCard('pm').id") == ident
+    p.evaluate("(i) => act.mfgo(i)", ident)
+    p.wait_for_selector(".facts2", timeout=6000)
+    p.click(".sdtop [data-a=mfdone]")
+    p.wait_for_timeout(200)
+    assert p.locator("[data-mf]").count() >= 7
+    o.photo(p, "memo_ecrire", True)
+    for i, bon, ecrit in p.evaluate("cardRows().map(x => [x.id, x.r.good, x.r.typed])"):
+        if ecrit:
+            p.fill(f'[data-mf="{i}"]', bon.lower())
+        else:
+            p.click(f'[data-a="mfpick:{i}.' + str(p.evaluate("([i, b]) => cardRows().find(x => x.id === i).r.choices.indexOf(b)", [i, bon])) + '"]')
+    p.click(".sdtop [data-a=mfcheck]")
+    p.wait_for_selector("text=Nouveau record")
+    assert p.evaluate("(i) => cardUnit(i)[1] - today()", ident) == 7
+    # Ratée : pas de prochaine étape, réponses montrées, et rien n'est acquis.
+    p.evaluate("act.mfgo('cg.' + cardsOf('cg')[0].id.slice(3))")
+    p.wait_for_selector(".facts2", timeout=6000)
+    p.evaluate("MF.t0 = 0")
+    p.wait_for_selector("text=Restitue la fiche")
+    p.evaluate("MF.t0 = 0")
+    p.wait_for_selector("text=Presque")
+    assert p.locator(".miss li").count() == p.evaluate("MF.res.n") and p.evaluate("cardUnit(MF.c.id) === undefined")
+    o.photo(p, "memo_ratee", True)
+    p.click("[data-a=mfquit]")
+    assert p.evaluate("location.hash") == "#cours/cg"
+    assert p.evaluate("nextCard('cg').id === cardsOf('cg')[0].id"), "la fiche ratée revient"
+
+
+@test
+def memoriser_temps_lecon_recit(o):
+    """Temps libre, seuil de 80 %, leçon acquise quand toutes ses parties le sont, récit dans l'ordre, tâches des programmes."""
+    p = o.page(largeur=360, hash="#cours/mf-fr")
+    o.largeur_ok(p)
+    o.photo(p, "memo_liste", True)
+    p.evaluate("act.mfopen(cardsOf('fr')[0].id)")
+    p.wait_for_timeout(200)
+    assert "La règle" in p.inner_text("main") and p.locator("#mfmin").count() == 0
+    p.click("[data-a=mfown]")
+    p.fill("#mfmin", "1")
+    p.fill("#mfsec", "45")
+    assert p.evaluate("cardPref().tl") == 105
+    p.evaluate("render()")
+    assert p.input_value("#mfsec") == "45"
+    o.largeur_ok(p)
+    o.photo(p, "memo_page", True)
+    # 80 % réussit, moins ne réussit pas ; la leçon attend toutes ses parties.
+    etat = p.evaluate("""() => {
+      const key = cardsOf('pm').map(c => c.key).find(k => lessonCards(k).length === 2), [a, b] = lessonCards(key), out = [];
+      gradeCard(a, 0.79, 30); out.push(!!cardUnit(a.id));
+      gradeCard(a, 0.8, 30); out.push(!!cardUnit(a.id), !!lessonUnit(key));
+      gradeCard(b, 1, 30); out.push(!!lessonUnit(key));
+      const u = lessonUnit(key); u[1] -= 5; u[2] -= 5; for (const c of [a, b]) { cardUnit(c.id)[2] -= 5; cardUnit(c.id)[1] += 9; }
+      act.mfles(key); out.push(sub() === 'mf-' + a.id);
+      gradeCard(a, 1, 20); out.push(lessonUnit(key)[1] > today()); act.mfles(key); out.push(sub() === 'mf-' + b.id);
+      gradeCard(b, 1, 20); out.push(lessonUnit(key)[1] > today());
+      return out;
+    }""")
+    assert etat == [False, True, False, True, True, False, True, True], etat
+    # Ancienne progression gardée : une leçon déjà acquise le reste, et la fiche conseillée est une nouvelle.
+    assert p.evaluate("(() => { const c = nextCard('my'); setUnit('cours', c.key, [2, today() + 30, today() - 1, 0]); return nextCard('my').key !== c.key && lessonUnit(c.key)[0] === 2; })()")
+    recit = p.evaluate("cardsOf('my').find(c => c.story).id")
+    p.evaluate("(i) => act.mfgo(i)", recit)
+    p.wait_for_selector("ol.story", timeout=6000)
+    o.photo(p, "memo_recit", True)
+    p.click(".sdtop [data-a=mfdone]")
+    n = p.evaluate("MF.items[0].order.length")
+    for i in range(n):
+        p.click(f'[data-a="mfput:{i}"]')
+    o.photo(p, "memo_recit_ordre", True)
+    p.click(".sdtop [data-a=mfcheck]")
+    p.wait_for_selector("text=Fiche réussie")
+    # Les programmes donnent une fiche à mémoriser ; une leçon de méthode garde sa page.
+    assert p.evaluate("lessonToCard('cropen:pm.afo1')") == "mfles:pm.afo1"
+    assert p.evaluate("lessonToCard('cropen:tr.x11')") == "cropen:tr.x11"
+    assert p.evaluate("lessonToCard('siopen:' + allSheets[0].key).startsWith('mfles:')")
+    # Soins, à l'écrit : une énumération se donne dans n'importe quel ordre, sans compter deux fois le même mot.
+    ordre = p.evaluate("""() => {
+      const c = cardsOf('si')[0], items = c.make().filter(x => /classe les os/.test(x.head)), note = l => {
+        MF = { c, items: [{ ...items[0], rows: items[0].rows.map(r => ({ ...r, typed: true })) }], given: {}, put: [] };
+        l.forEach((t, k) => MF.given['0.' + k] = t); settleLists();
+        return [cardRows().filter(cardRight).length, cardRows().filter(x => !cardRight(x)).map(x => x.r.good)]; };
+      const out = [note(['plats', 'longs', 'courts']), note(['courts', '', 'plats']), note(['longs', 'longs', 'longs'])]; MF = null; return out; }""")
+    assert ordre == [[3, []], [2, ["longs"]], [1, ["courts", "plats"]]], ordre
+    # Emporter sa progression garde les fiches.
+    assert p.evaluate("(() => { const s = JSON.stringify(S); delete S.docs.fiches; readBackup(s); return Object.keys(unitsOf('fiches')).length > 2; })()")
+    assert p.evaluate("Object.keys(CARD_FAMS).every(f => PRACTICE['mf' + f])")
+
+
+@test
+def fiches_sur_l_accueil(o):
+    """Une carte par rubrique, au-dessus du Turbo ; elle ouvre la fiche, et on revient à l'accueil."""
+    for theme in ("light", "dark"):
+        p = o.page(theme=theme, largeur=360)
+        cartes = p.evaluate("[...document.querySelectorAll('.memocard')].map(c => [findCard(c.dataset.a.slice(7)).f, c === c.parentElement.firstElementChild])")
+        assert cartes == [[f, True] for f in ("me", "si", "fr", "fs", "pm", "cg", "my")], cartes
+        o.largeur_ok(p)
+        o.photo(p, f"memo_accueil_{theme}", True)
+        for f, _ in cartes:
+            p.evaluate("(f) => document.querySelector(`.memocard[data-a='mfhome:${nextCard(f).id}']`).click()", f)
+            p.wait_for_timeout(120)
+            assert p.evaluate("colorOf('cours') === famColor(famOfSub(sub()))")
+            o.largeur_ok(p)
+            p.click('[data-a^="mfgo:"]')
+            p.wait_for_selector(".sdtop", timeout=6000)
+            o.largeur_ok(p)
+            o.photo(p, f"memo_{f}_{theme}", True)
+            p.click(".sdtop [data-a=mfdone]")
+            o.largeur_ok(p)
+            o.photo(p, f"memo_{f}_rappel_{theme}", True)
+            p.click(".sdtop [data-a=mfcheck]")
+            p.click("[data-a=mfquit]")
+            p.wait_for_timeout(120)
+            assert p.evaluate("location.hash") == "#seance"
 
 
 @test
@@ -2108,7 +2293,7 @@ def cahier_de_charge(o):
 def telephone_clair_et_sombre(o):
     for theme in ("light", "dark"):
         for largeur, hauteur in ((390, 844), (360, 640)):
-            for h in ("", "#seance/im", "#programme", "#programme/memoire", "#cours/turbo", "#atelier/personnages", "#atelier/scenes", "#atelier/chiffres", "#atelier/siecles", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/my", "#cours/my-objectif", "#cours/my-prog", "#cours/my.dieux-nord", "#cours/my.r-persee", "#seance/my-gr", "#cours/cg", "#cours/cg-dico", "#cours/cg-objectif", "#cours/cg-prog", "#cours/cg.univers", "#cours/cg.methode", "#seance/cg-fr", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
+            for h in ("", "#cours/mf-cg", "#cours/mf-pm.afo1.0", "#cours/mf-fo.accents.0", "#seance/im", "#programme", "#programme/memoire", "#cours/turbo", "#atelier/personnages", "#atelier/scenes", "#atelier/chiffres", "#atelier/siecles", "#cours", "#cours/tr", "#cours/tr.x7", "#cours/my", "#cours/my-objectif", "#cours/my-prog", "#cours/my.dieux-nord", "#cours/my.r-persee", "#seance/my-gr", "#cours/cg", "#cours/cg-dico", "#cours/cg-objectif", "#cours/cg-prog", "#cours/cg.univers", "#cours/cg.methode", "#seance/cg-fr", "#cours/pm", "#cours/pm-atlas", "#cours/pm-objectif", "#cours/pm-prog", "#cours/pm.afo1", "#cours/pm.jumeaux", "#cours/pm.pieges", "#seance/pm-dr", "#cours/fs", "#cours/fs-dico", "#cours/fs-objectif", "#cours/fs-prog", "#cours/fs.repeter", "#seance/fs-pa", "#cours/si", "#cours/si-mu", "#cours/si-ne.tronc", "#cours/si-prog", "#cours/si-defi", "#cours/si-diapos-os", "#bible", "#championnat/nb", "#atelier/palais", "#atelier/table", "#championnat", "#duel", "#progres", "#atelier"):
                 p = o.page(theme, largeur, hauteur, h)
                 o.largeur_ok(p)
                 petits = p.evaluate(
