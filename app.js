@@ -648,8 +648,9 @@ const FAM_COLORS = {
 const famColor = (f) => FAM_COLORS[f] || SEC.cours;
 /* Rubrique d'une adresse : « fo.accents » → fr, « tr.x7 » → me, « pm-atlas » → pm. */
 function famOfSub(s) {
-  if (s === "mf-jeu") return MF?.c.f || "";
-  if (s.startsWith("mf-")) return CARD_FAMS[s.slice(3)] ? s.slice(3) : findCard(s.slice(3))?.f || "";
+  if (s === "mf-jeu") return cardParent(MF?.c.f || "");
+  if (s.startsWith("mf-"))
+    return cardParent(CARD_FAMS[s.slice(3)] ? s.slice(3) : findCard(s.slice(3))?.f || "");
   const id = s.split(/[.-]/)[0];
   if (/^(fo|fg|fc|fv)$/.test(id)) return "fr";
   return FAM_COLORS[id] ? id : MEMORY_COURSES.some((c) => c.id === id) ? "me" : "";

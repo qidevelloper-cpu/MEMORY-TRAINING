@@ -4,7 +4,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 
 ## État
 
-- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798536725-1de2`.
+- Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798542018-317c`.
 - À publier : rien.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
@@ -13,6 +13,19 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-29 : neuf matières tirées de Révision INFAS
+
+Demande de Daniel : reprendre les fiches de son autre appli au lieu de redonner les cours, et partir des fiches déjà là avant d'en créer. Dépôt privé lu seulement, rien n'y est changé.
+- `tools/infas.py` fabrique un paquet par matière : chirurgie, pédiatrie, pharmacologie, santé publique, médecine, pathologies tropicales et infectieuses, gynéco-obstétrique, santé infantile, dermatologie. 1 459 fiches : 3 204 questions à choix et 3 470 réponses à réciter.
+- Réponses longues : on récite, on découvre la réponse, on se note (« Je savais », « À revoir »). Elles sont rangées par thème : définition, causes, signes, examens, complications, traitement, soins infirmiers, prévention. Le thème est deviné d'après les mots de la question.
+- Questions à choix : vraies mauvaises réponses de la banque, jamais inventées. Les corrections de Daniel sont appliquées, les questions désactivées sont écartées.
+- Écartés : vrai ou faux, doublons, questions « sauf » ou « fausse », cas qui dépendent d'une autre question, textes trop longs, cartes « divergence », chiffres dont le signe « < » est perdu dans la source.
+- Pathologies tropicales : quinze chapitres s'appelaient « Page 6 / 75 » ; nommés d'après leurs fiches.
+- Santé infantile : les chapitres 31 à 51 n'ont pas de fiche dans la source ; la pédiatrie couvre la plupart de ces sujets.
+- Protection : le dépôt est public, donc chiffré dans `coffre/`, avec le code des diapos. Lisible seulement dans l'artifact privé (`fiches/`).
+- Les réponses n'ont pas été relues une à une avec les cours.
+- Reste : SONU, planification familiale, endocrinologie, ORL, ophtalmologie, VIH, formules ; puis os, muscles, nerfs et digestif, déjà en partie dans l'appli. Daniel peut aussi donner des PDF.
 
 ## 2026-12-29 : « Mémoriser une fiche » contre la montre, partout
 

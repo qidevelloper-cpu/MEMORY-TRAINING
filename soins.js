@@ -39,6 +39,7 @@ function nurseHomeV() {
   const known = sheetsKnown().length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Soins infirmiers", `${plural(known, "fiche apprise", "fiches apprises")} sur ${allSheets.length}`)}
   ${memoBox("si")}
+  ${decksHomeV()}
   ${nurseTodayV()}
   ${turboBox("si")}
   <section class="st"><h2>Compétition</h2><p>Mémorise un paquet de notions contre la montre, puis restitue tout. Points, niveaux et records.</p><div><a class="b p big1" href="#cours/si-defi">Entrer en compétition</a></div></section>

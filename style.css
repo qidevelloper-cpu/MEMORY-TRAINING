@@ -2848,3 +2848,9 @@ ol.story {
   font-size: 18px;
   line-height: 1.4;
 }
+.told {
+  border-left: 8px solid var(--sec);
+  padding: 4px 0 4px 12px;
+  font-size: 17px;
+  line-height: 1.45;
+}

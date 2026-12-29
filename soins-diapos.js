@@ -151,7 +151,7 @@ function slideBoxV() {
   return `${body}<div class="r slnav"><button class="b" data-a="slgo:-1" ${i ? "" : "disabled"}>← Avant</button><button class="b p" data-a="slgo:1" ${i === list.length - 1 ? "disabled" : ""}>Suivante →</button></div><p class="m">Diapo ${n} du cours, ${i + 1} sur ${list.length}. Touche la diapo pour ${SL.big ? "la réduire" : "l'agrandir"}.</p>`;
 }
 const codeV = (error) =>
-  `<div class="box st"><h3>Ouvre tes diapos</h3><p>Écris ton code une seule fois. Il est dans ton appli sur Claude : « Soins infirmiers », puis « Mes diapos ».</p><label class="free">Mon code<input type="text" id="slcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div><button class="b p" data-a="slcode">Ouvrir</button></div><p class="m" role="status">${error === "mauvais code" ? "Ce code n'ouvre pas les diapos. Vérifie-le." : codeMessage}</p></div>`;
+  `<div class="box st"><h3>Ouvre tes cours</h3><p>Écris ton code une seule fois. Il est dans ton appli sur Claude : « Soins infirmiers », puis « Mes diapos ».</p><label class="free">Mon code<input type="text" id="slcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div><button class="b p" data-a="slcode">Ouvrir</button></div><p class="m" role="status">${error === "mauvais code" ? "Ce code n'ouvre pas tes cours. Vérifie-le." : codeMessage}</p></div>`;
 /* Les diapos d'une fiche, dans la fiche. */
 function sheetSlides(x) {
   const list = [x.f.p, x.f.x].filter(Boolean).flatMap(([a, b]) => range(b - a + 1).map((i) => a + i));
@@ -173,7 +173,7 @@ function slidesHomeV() {
 /* Dans l'artifact : lien qui ouvre l'appli installée avec les diapos. */
 const phoneV = () =>
   phoneCode
-    ? `<div class="box st"><h3>Sur ton téléphone</h3><p>Touche ce lien une fois depuis ton téléphone. Les diapos s'ouvriront ensuite toutes seules.</p><div><a class="b p" href="${INSTALL_URL}#cours/si-code-${phoneCode}" target="_blank" rel="noopener">Ouvrir mes diapos</a></div><p class="m">Ou écris ce code : <b>${phoneCode.match(/.{1,4}/g).join(" ")}</b>. Garde-le pour toi.</p></div>`
+    ? `<div class="box st"><h3>Sur ton téléphone</h3><p>Touche ce lien une fois depuis ton téléphone. Les diapos et les fiches s'ouvriront ensuite toutes seules.</p><div><a class="b p" href="${INSTALL_URL}#cours/si-code-${phoneCode}" target="_blank" rel="noopener">Ouvrir mes diapos</a></div><p class="m">Ou écris ce code : <b>${phoneCode.match(/.{1,4}/g).join(" ")}</b>. Garde-le pour toi.</p></div>`
     : "";
 async function loadPhoneCode() {
   try {
@@ -211,7 +211,8 @@ Object.assign(act, {
   },
   slcode() {
     useCode($("#slcode").value);
-    showSlide(SL.i);
+    if ($("#slbox")) showSlide(SL.i);
+    else retryDeck();
   },
 });
 document.addEventListener("change", (e) => {

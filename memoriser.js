@@ -22,6 +22,9 @@ const CARD_FAMS = {
   my: { n: "Mythologie", u: "notions", d: "Un morceau de leçon, ou un récit à remettre dans l'ordre." },
   me: { n: "Mémoire", u: "idées", d: "Les idées clés d'une leçon, ou dix images de ta table." },
 };
+/* Une matière ajoutée (Chirurgie…) dépend d'une rubrique : { p: "si" }. Elle en prend la couleur et la page. */
+const cardParent = (f) => CARD_FAMS[f]?.p || f,
+  cardColor = (f) => famColor(cardParent(f));
 
 /* ---------- fabrication des fiches ---------- */
 /* Coupe une liste en parts presque égales, de « max » éléments au plus. */
@@ -415,16 +418,18 @@ let MF = null,
   mfTimer = null,
   mfFrom = "", // où revenir : l'accueil ou le programme, sinon la page de la rubrique
   mfOwn = false; // champ « Mon temps » ouvert
-const famHome = (f) => (f === "me" ? "cours" : "cours/" + f);
+const famHome = (f) => (f === "me" ? "cours" : "cours/" + cardParent(f));
 const uniqueChoices = (r) =>
   shuf([r.good, ...[...new Set(r.lures)].filter((x) => x && x !== r.good).slice(0, CARD_CHOICES - 1)]);
-function startCard(id) {
+/* Fiche rangée dans un paquet : on l'ouvre d'abord. Sans réseau ou sans code, la page de la fiche le dit. */
+async function startCard(id) {
   const c = findCard(id);
-  if (!c) return;
+  if (!c || (c.load && !(await c.load()))) return;
   const write = cardWrites(c),
     items = c.make().map((x) => ({
       ...x,
       rows: x.rows?.map((r) => {
+        if (r.self) return r;
         const choices = uniqueChoices(r);
         return { ...r, typed: !!r.same && (write || choices.length < 2), choices };
       }),
@@ -439,6 +444,7 @@ function startCard(id) {
     ph: "cd",
     t0: Date.now(),
     given: {},
+    shown: {}, // réponses à réciter déjà découvertes
     put: [],
     ask: shuf(range(items.length)),
   };
@@ -475,6 +481,7 @@ function cardTick() {
 }
 const cardRight = ({ r, id }) => {
   const said = MF.given[id];
+  if (r.self) return said === SELF_YES;
   return !!said && (r.typed ? r.same(said) : said === r.good);
 };
 /* Récit : une étape est juste si elle suit la bonne étape. Un seul oubli ne fait donc pas tout perdre. */
@@ -532,12 +539,12 @@ function memoBox(f) {
     c = nextCard(f),
     list = cardsOf(f),
     known = list.filter((x) => cardUnit(x.id)).length;
-  return `<section class="memo" style="--k:${famColor(f)}"><h2>Mémoriser une fiche</h2><p>${d.d}</p><p><b>${cardDue(c) ? "À revoir" : "Fiche conseillée"} : ${c.t}</b></p><p>Ton temps :</p>${timeV()}<button class="b dark" data-a="${f === "fr" && !cardUnit(c.id) ? "mfopen" : "mfgo"}:${c.id}">Mémoriser cette fiche</button><a class="b" href="#cours/mf-${f}">Choisir une autre fiche</a><p class="m">${plural(known, "fiche réussie", "fiches réussies")} sur ${fmt(list.length)}</p></section>`;
+  return `<section class="memo" style="--k:${cardColor(f)}"><h2>Mémoriser une fiche</h2><p>${d.d}</p><p><b>${cardDue(c) ? "À revoir" : "Fiche conseillée"} : ${c.t}</b></p><p>Ton temps :</p>${timeV()}<button class="b dark" data-a="${f === "fr" && !cardUnit(c.id) ? "mfopen" : "mfgo"}:${c.id}">Mémoriser cette fiche</button><a class="b" href="#cours/mf-${f}">Choisir une autre fiche</a><p class="m">${plural(known, "fiche réussie", "fiches réussies")} sur ${fmt(list.length)}</p></section>`;
 }
 /* Carte de l'accueil, au-dessus du Turbo. */
 function memoCard(f) {
   const c = nextCard(f);
-  return `<button class="tbcard memocard" style="--k:${famColor(f)}" data-a="mfhome:${c.id}"><span class="z" aria-hidden="true">⏱</span><span><b>Mémoriser une fiche</b><small>${cardDue(c) ? "À revoir : " : ""}${c.t}</small></span><span class="go" aria-hidden="true">▶</span></button>`;
+  return `<button class="tbcard memocard" style="--k:${cardColor(f)}" data-a="mfhome:${c.id}"><span class="z" aria-hidden="true">⏱</span><span><b>Mémoriser une fiche</b><small>${cardDue(c) ? "À revoir : " : ""}${c.t}</small></span><span class="go" aria-hidden="true">▶</span></button>`;
 }
 function cardState(c, tries) {
   const u = cardUnit(c.id),
@@ -552,7 +559,7 @@ function cardListV(f) {
     groups = [...new Set(list.map((c) => c.g))],
     row = (c) =>
       `<li><button data-a="mfopen:${c.id}" class="${cardUnit(c.id) ? "ok" : ""}"><i class="num">${cardUnit(c.id) ? "✓" : c.size}</i><span>${c.t}</span><small>${cardState(c, tries)}</small></button></li>`;
-  return `<div class="st" style="gap:36px">${back(famHome(f), f === "me" ? "Cours" : CARD_FAMS[f].n)}${pageHead("cours", "Mes fiches", `${CARD_FAMS[f].n} : ${plural(list.filter((c) => cardUnit(c.id)).length, "fiche réussie", "fiches réussies")} sur ${fmt(list.length)}.`)}
+  return `<div class="st" style="gap:36px">${back(famHome(f), f === "me" ? "Cours" : CARD_FAMS[cardParent(f)].n)}${pageHead("cours", "Mes fiches", `${CARD_FAMS[f].n} : ${plural(list.filter((c) => cardUnit(c.id)).length, "fiche réussie", "fiches réussies")} sur ${fmt(list.length)}.`)}
   <section class="st"><h2>Conseillée</h2><ol class="less">${row(next)}</ol></section>
   <section class="st"><h2>Toutes les fiches</h2>${groups
     .map((g) => {
@@ -561,19 +568,12 @@ function cardListV(f) {
     })
     .join("")}</section></div>`;
 }
-/* Page d'une fiche : son état, le temps, la façon de répondre, puis le départ. */
-function cardPageV(c) {
-  const u = cardUnit(c.id),
-    { how } = cardPref(),
-    lesson = c.f === "si" ? null : c.key && findLesson(c.key),
-    state = u
-      ? `Meilleur score ${u[3]} %, meilleur temps ${timeText(u[4])}. Révision ${dayLabel(u[1] - today())}.`
-      : `${c.story ? plural(c.size, "épisode") : `${c.size} ${CARD_FAMS[c.f].u}`} à retenir.`,
-    link = c.f === "si" ? "#cours/si-" + c.key : lesson ? "#cours/" + c.key : "";
-  return `<div class="st" style="gap:36px">${mfFrom ? back(mfFrom, mfFrom === "seance" ? "Accueil" : "Mon programme") : back("cours/mf-" + c.f, "Mes fiches")}${pageHead("cours", c.t, state)}
-  ${c.f === "fr" ? `<section class="st read"><h2>La règle, à ton rythme</h2>${lesson.l.read}</section>` : ""}
-  <section class="st"><h2>Mon temps</h2>${timeV()}</section>
-  <section class="st"><h2>Ma réponse</h2><div class="seg">${[
+/* Façon de répondre ; une fiche de matière n'en a qu'une. */
+function answerWayV(c) {
+  if (c.self) return "<p>Ces réponses sont longues : tu récites, tu vérifies, puis tu te notes.</p>";
+  if (c.load) return "<p>Tu choisis la bonne réponse parmi quatre.</p>";
+  const { how } = cardPref();
+  return `<div class="seg">${[
     ["auto", "Automatique"],
     ["choix", "Choisir"],
     ["ecrire", "Écrire"],
@@ -581,12 +581,36 @@ function cardPageV(c) {
     .map(([k, t]) => `<button data-a="mfhow:${k}" aria-pressed="${k === how}">${t}</button>`)
     .join(
       "",
-    )}</div><p class="m">${c.story ? "Pour un récit, tu remets les épisodes dans l'ordre." : "Automatique : tu choisis la première fois. Après une réussite, tu écris ce qui peut s'écrire."}</p>
+    )}</div><p class="m">${c.story ? "Pour un récit, tu remets les épisodes dans l'ordre." : "Automatique : tu choisis la première fois. Après une réussite, tu écris ce qui peut s'écrire."}</p>`;
+}
+/* Page d'une fiche : son état, le temps, la façon de répondre, puis le départ. */
+function cardPageV(c) {
+  const u = cardUnit(c.id),
+    lesson = c.f === "si" ? null : c.key && findLesson(c.key),
+    state = u
+      ? `Meilleur score ${u[3]} %, meilleur temps ${timeText(u[4])}. Révision ${dayLabel(u[1] - today())}.`
+      : `${c.story ? plural(c.size, "épisode") : `${c.size} ${CARD_FAMS[c.f].u}`} à retenir.`,
+    link = c.f === "si" ? "#cours/si-" + c.key : lesson ? "#cours/" + c.key : "";
+  return `<div class="st" style="gap:36px">${mfFrom ? back(mfFrom, mfFrom === "seance" ? "Accueil" : "Mon programme") : back("cours/mf-" + c.f, "Mes fiches")}${pageHead("cours", c.t, state)}
+  ${c.f === "fr" ? `<section class="st read"><h2>La règle, à ton rythme</h2>${lesson.l.read}</section>` : ""}
+  ${c.load ? deckNoteV(c) : ""}
+  <section class="st"><h2>Mon temps</h2>${timeV()}</section>
+  <section class="st"><h2>Ma réponse</h2>${answerWayV(c)}
   <div class="r"><button class="b p big1" data-a="mfgo:${c.id}">Mémoriser cette fiche</button>${link && c.f !== "fr" ? `<a class="b" href="${link}">Lire la leçon d'abord</a>` : ""}</div></section></div>`;
 }
 const cardTop = (action, label) =>
   `<div class="sdtop"><b id="mfclk">${clockText(MF.ph === "mem" ? MF.tl : cardRecallTime())}</b><span class="tr"><i id="mfbar" style="width:100%"></i></span><button class="b p" data-a="${action}">${label}</button></div>`;
+/* Réponse longue : on la récite, on la découvre, puis on se note soi-même. */
+const SELF_YES = "Je savais",
+  SELF_NO = "À revoir";
+const selfRowV = (r, id, said) =>
+  `<div class="ask" id="mfs${id.replace(".", "-")}"><p><b>${r.ask}</b></p>${
+    said || MF.shown[id]
+      ? `<div class="told">${esc(r.good)}</div><div class="o">${[SELF_YES, SELF_NO].map((t, k) => `<button data-a="mfself:${id}.${1 - k}" aria-pressed="${said === t}">${t}</button>`).join("")}</div>`
+      : `<p class="m">Dis ta réponse à voix haute, puis vérifie.</p><button class="b" data-a="mfsee:${id}">Voir la réponse</button>`
+  }</div>`;
 function cardRowV(r, id) {
+  if (r.self) return selfRowV(r, id, MF.given[id] || "");
   const said = MF.given[id] || "";
   return `<div class="ask"><h3>${r.l}</h3>${r.ask ? `<p>${r.ask}</p>` : ""}${
     r.typed
@@ -613,7 +637,7 @@ function cardPlayV() {
         : `<div class="facts2">${items.map((x) => `<div class="fact">${x.show}</div>`).join("")}</div>`
     }<p class="m">Quand le temps est fini, la fiche disparaît.</p><div class="r"><button class="b p big1" data-a="mfdone">J'ai fini, je restitue</button><button class="b" data-a="mfquit">Arrêter</button></div></div>`;
   if (ph === "rec")
-    return `<div class="st lesson">${cardTop("mfcheck", "Valider")}<h2>Restitue la fiche</h2><p class="m">La correction vient à la fin.</p>${
+    return `<div class="st lesson">${cardTop("mfcheck", "Valider")}<h2>Restitue la fiche</h2><p class="m">${c.self ? "Récite, vérifie, puis note-toi sans tricher." : "La correction vient à la fin."}</p>${
       c.story
         ? storyRecallV(items[0])
         : MF.ask
@@ -634,12 +658,12 @@ function cardEndV() {
     next = nextCard(c.f, c.id),
     missed = c.story ? [] : cardRows().filter((x) => !cardRight(x));
   return `<div class="st lesson" style="gap:32px"><section class="st"><h1>${won ? "Fiche réussie" : "Presque ! Encore une fois"}</h1><div class="big">${s}<span style="font-size:.45em"> / ${n}</span></div><p><b>${Math.floor((s / n) * 100)}&nbsp;%</b>, mémorisée en <b>${timeText(t)}</b> sur ${timeText(tl)}. Il faut ${CARD_WIN * 100}&nbsp;%.</p></section>
-  <section class="memo" style="--k:${famColor(c.f)}">${record ? `<p><b>Nouveau record.</b> L'ancien était de ${timeText(before.best)}.</p>` : won && !before.unit ? "<p><b>Première réussite sur cette fiche.</b></p>" : ""}${
+  <section class="memo" style="--k:${cardColor(c.f)}">${record ? `<p><b>Nouveau record.</b> L'ancien était de ${timeText(before.best)}.</p>` : won && !before.unit ? "<p><b>Première réussite sur cette fiche.</b></p>" : ""}${
     won
       ? `<p>Prochaine révision : <b>${dayLabel(u[1] - today())}</b>.</p>${!before.unit && cardPref().how === "auto" && !c.story && items.some((x) => x.rows.some((r) => r.same)) ? "<p>La prochaine fois, tu écris.</p>" : ""}`
       : `<p>Relis la fiche, puis recommence. ${before.unit ? `Prochaine révision : ${dayLabel(u[1] - today())}.` : ""}</p>`
   }<button class="b dark" data-a="${won ? "mfnext:" + next.id : "mfgo:" + c.id}">${won ? `Fiche suivante : ${next.t}` : "Refaire cette fiche"}</button>${won ? `<button class="b" data-a="mffast:${faster || CARD_TIMES[0]}">Refaire${faster ? ` plus vite : ${timeText(faster)}` : ""}</button>` : `<button class="b" data-a="mfnext:${next.id}">Une autre fiche</button>`}<button class="b" data-a="mfquit">Terminer</button></section>
-  ${missed.length ? `<section class="st"><h2>À revoir</h2><ol class="miss">${missed.map(({ r, id, x }) => `<li>${x.head}<p class="m">${r.l}</p>${r.ask ? `<p>${r.ask}</p>` : ""}<p><b>${esc(r.good)}</b></p><p class="m">${MF.given[id] ? `Ta réponse : ${esc(MF.given[id])}` : "Sans réponse"}</p>${r.why ? `<p class="m">${esc(r.why)}</p>` : ""}</li>`).join("")}</ol></section>` : ""}
+  ${missed.length ? `<section class="st"><h2>À revoir</h2><ol class="miss">${missed.map(({ r, id, x }) => `<li>${x.head}<p class="m">${r.l}</p>${r.ask ? `<p>${r.ask}</p>` : ""}<p><b>${esc(r.good)}</b></p><p class="m">${r.self ? "" : MF.given[id] ? `Ta réponse : ${esc(MF.given[id])}` : "Sans réponse"}</p>${r.why ? `<p class="m">${esc(r.why)}</p>` : ""}</li>`).join("")}</ol></section>` : ""}
   ${c.story && s < n ? `<section class="st"><h2>Le bon ordre</h2><ol class="story">${items[0].order.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></section>` : ""}</div>`;
 }
 function memoV() {
@@ -656,6 +680,10 @@ function lessonToCard(a) {
 }
 
 /* ---------- actions ---------- */
+function drawSelf(id) {
+  const [i, k] = id.split(".");
+  $(`#mfs${i}-${k}`).outerHTML = selfRowV(MF.items[i].rows[k], id, MF.given[id] || "");
+}
 function openCard(id) {
   goTo("cours/mf-" + id);
   render();
@@ -723,6 +751,15 @@ Object.assign(act, {
     const [i, k, at] = x.split(".").map(Number);
     MF.given[`${i}.${k}`] = MF.items[i].rows[k].choices[at];
     for (const o of b.parentElement.children) o.setAttribute("aria-pressed", o === b);
+  },
+  mfsee(id) {
+    MF.shown[id] = true;
+    drawSelf(id);
+  },
+  mfself(x) {
+    const [i, k, yes] = x.split(".").map(Number);
+    MF.given[`${i}.${k}`] = yes ? SELF_YES : SELF_NO;
+    drawSelf(`${i}.${k}`);
   },
   mfput(i) {
     const at = MF.put.indexOf(+i);

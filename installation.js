@@ -88,7 +88,8 @@ Object.assign(act, {
       ],
       // Les diapos aussi, si le code a été donné ; elles restent chiffrées dans le téléphone.
       packs = savedCode() ? SOINS.flatMap((c) => range(packCount(c)).map((i) => [c.id, i + 1])) : [],
-      total = files.length + packs.length;
+      decks = savedCode() ? INFAS_DECKS : [],
+      total = files.length + packs.length + decks.length;
     const say = (t) => {
       offline = t;
       if ($("#offmsg")) $("#offmsg").textContent = t;
@@ -103,6 +104,11 @@ Object.assign(act, {
       for (const [course, k] of packs) {
         say(`Téléchargement : ${done} sur ${total}`);
         await vaultFile(course, k);
+        done++;
+      }
+      for (const d of decks) {
+        say(`Téléchargement : ${done} sur ${total}`);
+        await vaultFile(d.id, d.v);
         done++;
       }
       say("Tout est sur ce téléphone.");

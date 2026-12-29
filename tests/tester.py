@@ -864,7 +864,7 @@ def soins_diapos_dans_les_fiches(o):
     p.on("pageerror", lambda e: o.erreurs.append(str(e)))
     # Chaque paquet attendu par l'appli existe dans le coffre, et aucun de plus.
     p.goto(o.url + "?sw#cours/si-os.long")
-    attendus = p.evaluate("SOINS.flatMap(c => range(packCount(c)).map(i => `${c.id}-${i + 1}.bin`)).sort()")
+    attendus = p.evaluate("SOINS.flatMap(c => range(packCount(c)).map(i => `${c.id}-${i + 1}.bin`)).concat(INFAS_DECKS.map(d => `${d.id}-${d.v}.bin`)).sort()")
     assert attendus == sorted(f.name for f in (RACINE / "coffre").iterdir())
     # Sans code : la fiche reste lisible et demande le code ; un mauvais code est refusé.
     p.wait_for_selector("#slcode")
@@ -873,7 +873,7 @@ def soins_diapos_dans_les_fiches(o):
     o.photo(p, "diapos_code", True)
     p.fill("#slcode", "AAAA BBBB")
     p.keyboard.press("Enter")
-    p.wait_for_function("document.querySelector('#slbox')?.textContent.includes('pas les diapos')", timeout=30000)
+    p.wait_for_function("document.querySelector('#slbox')?.textContent.includes('pas tes cours')", timeout=30000)
     # Paquets de test fermés par l'outil Python avec un code de test, rouverts par l'appli.
     image = base64.b64decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")
     fermer = outil.coffre("TESTCODE2345")
@@ -1996,7 +1996,7 @@ def fiches_a_memoriser_completes(o):
     assert p.evaluate("(() => { const l = Object.keys(CARD_FAMS).flatMap(cardsOf).map(c => c.id); return new Set(l).size === l.length; })()")
     faux = p.evaluate("""() => {
       const out = [];
-      for (const f of Object.keys(CARD_FAMS)) for (const c of cardsOf(f)) {
+      for (const f of Object.keys(CARD_FAMS).filter(f => !CARD_FAMS[f].p)) for (const c of cardsOf(f)) {
         const items = c.make();
         if (!c.t || !c.g || !items.length || items.length > 10) out.push([c.id, 'taille', items.length]);
         for (const x of items) {
@@ -2169,6 +2169,83 @@ def fiches_sur_l_accueil(o):
             p.click("[data-a=mfquit]")
             p.wait_for_timeout(120)
             assert p.evaluate("location.hash") == "#seance"
+
+
+# Paquets inventés, de la taille annoncée par l'appli : les vrais ne sont jamais lisibles dans le dépôt.
+FAUX_PAQUET = """(id) => INFAS_DECKS.find(d => d.id === id).ch.map(([t, q, r], c) => [t,
+  range(q).map(i => [`Question ${c}.${i} ?`, `Juste ${c}.${i}`, ['Faux A', 'Faux B', 'Faux C'], 'Parce que.']),
+  range(r.length).map(i => [`Cite ${c}.${i} <b>`, `Réponse longue ${c}.${i} & suite`, ''])])"""
+
+
+@test
+def matieres_infas(o):
+    """Matières tirées de Révision INFAS : fiches à choix et à réciter, paquet absent, code du téléphone."""
+    import base64
+    import importlib.util
+    import json
+
+    p = o.page(largeur=360, hash="#cours/si")
+    assert p.locator('a[href^="#cours/mf-i"]').count() == 9
+    o.largeur_ok(p)
+    p.route("**/fiches/*.json", lambda x: x.abort())
+    p.evaluate("act.mfgo('ich.0.q0')")
+    p.evaluate("location.hash = 'cours/mf-ich.0.q0'")
+    p.wait_for_selector("text=Les fiches ne se chargent pas")
+    assert p.evaluate("MF === null")
+    p.unroute("**/fiches/*.json")
+    paquets = {k: json.dumps(p.evaluate(FAUX_PAQUET, k)) for k in p.evaluate("INFAS_DECKS.map(d => d.id)")}
+    p.route("**/fiches/*.json", lambda x: x.fulfill(body=paquets[x.request.url.split("/")[-1][:3]], content_type="application/json"))
+    p.click(".box [data-a^=mfgo]")
+    p.wait_for_selector(".facts2", timeout=8000)
+    assert p.evaluate("colorOf('cours') === famColor('si')")
+    p.click(".sdtop [data-a=mfdone]")
+    for i, bon in p.evaluate("cardRows().map(x => [x.id, x.r.good])"):
+        p.click(f'[data-a="mfpick:{i}.' + str(p.evaluate("([i, b]) => cardRows().find(x => x.id === i).r.choices.indexOf(b)", [i, bon])) + '"]')
+    p.click(".sdtop [data-a=mfcheck]")
+    p.wait_for_selector("text=Fiche réussie")
+    # À réciter : la réponse se découvre, puis on se note ; « À revoir » compte faux.
+    p.evaluate("act.mfgo('ich.0.r0')")
+    p.wait_for_selector(".facts2", timeout=8000)
+    p.click(".sdtop [data-a=mfdone]")
+    assert "Réponse longue" not in p.inner_text("main"), "la réponse reste cachée"
+    n = p.evaluate("MF.items.length")
+    for k in range(n):
+        p.click(f'[data-a="mfsee:{k}.0"]')
+        p.click(f'[data-a="mfself:{k}.0.{0 if k == 0 else 1}"]')
+    o.largeur_ok(p)
+    p.click(".sdtop [data-a=mfcheck]")
+    p.wait_for_selector(".miss")
+    assert p.evaluate("[MF.res.s, MF.res.n]") == [n - 1, n] and p.locator(".miss li").count() == 1
+    p.click("[data-a=mfquit]")
+    p.wait_for_timeout(150)
+    assert p.evaluate("location.hash") == "#cours/si"
+    # Toutes les fiches : codes uniques, bonne taille, aucune question oubliée.
+    p.evaluate("Promise.all(INFAS_DECKS.map(async d => deckPacks[d.id] = await readDeck(d)))")
+    p.wait_for_function("INFAS_DECKS.every(d => deckPacks[d.id])")
+    assert p.evaluate("""INFAS_DECKS.every(d => { const l = cardsOf(d.id);
+      return new Set(l.map(c => c.id)).size === l.length && l.every(c => c.size <= 6 && c.make().length === c.size)
+        && l.reduce((a, c) => a + c.size, 0) === d.ch.reduce((a, x) => a + x[1] + x[2].length, 0); })""")
+    # Téléphone : sans code, la page le demande ; avec le code, le paquet chiffré s'ouvre et la fiche part.
+    spec = importlib.util.spec_from_file_location("diapos", RACINE / "tools/diapos.py")
+    outil = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(outil)
+    bloc = base64.b64encode(outil.coffre("TESTCODE2345")([paquets["ich"].encode()])).decode()
+    c = o.nav.new_context(viewport={"width": 360, "height": 740})
+    p = c.new_page()
+    p.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    p.goto(o.url + "?sw#cours/mf-ich.0.q0")
+    p.evaluate("""async (b) => { const s = await caches.open('palais-diapos');
+      await s.put(`coffre/ich-${INFAS_DECKS[0].v}.bin`, new Response(Uint8Array.from(atob(b), (x) => x.charCodeAt(0)))); }""", bloc)
+    p.click('[data-a^="mfgo:"]')
+    p.wait_for_selector("#slcode")
+    o.largeur_ok(p)
+    p.fill("#slcode", "FAUX")
+    p.click("[data-a=slcode]")
+    p.wait_for_selector("text=Ce code n'ouvre pas tes cours", timeout=30000)
+    p.fill("#slcode", "test-code-2345")
+    p.click("[data-a=slcode]")
+    p.wait_for_selector(".facts2", timeout=30000)
+    assert "Question 0.0" in p.inner_text("main")
 
 
 @test

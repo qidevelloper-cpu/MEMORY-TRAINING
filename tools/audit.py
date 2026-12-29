@@ -172,6 +172,8 @@ def controler_version(racine, r):
 
 
 def controler_secrets(racine, r):
+    if (racine / "fiches").exists() or list(racine.glob("**/i[a-z][a-z]-*.json")):
+        r.note("BLOQUANT", "fiches", "fiches de Révision INFAS lisibles dans le dépôt public : les ranger ailleurs")
     if (racine / "diapos").exists() or list(racine.rglob("diapos-*.json")):
         r.note("BLOQUANT", "diapos", "diapos du cours dans le dossier du dépôt public : les ranger ailleurs")
     for f in racine.glob("coffre/*"):
