@@ -2854,3 +2854,9 @@ ol.story {
   font-size: 17px;
   line-height: 1.45;
 }
+/* Texte exact d'un cours : une ligne du cours par ligne. */
+.lines,
+.told,
+.miss b {
+  white-space: pre-line;
+}

@@ -87,8 +87,10 @@ Object.assign(act, {
         ...[...new Set(BIBLE.map((b) => b[1]))].map((n) => `bible/pack-${n}.json`),
       ],
       // Les diapos aussi, si le code a été donné ; elles restent chiffrées dans le téléphone.
-      packs = savedCode() ? SOINS.flatMap((c) => range(packCount(c)).map((i) => [c.id, i + 1])) : [],
-      decks = savedCode() ? INFAS_DECKS : [],
+      packs = savedCode()
+        ? [...SOINS, ...PAGE_BOOKS].flatMap((c) => range(packCount(c)).map((i) => [c.id, i + 1]))
+        : [],
+      decks = savedCode() ? [...INFAS_DECKS, ...COURSE_DECKS] : [],
       total = files.length + packs.length + decks.length;
     const say = (t) => {
       offline = t;

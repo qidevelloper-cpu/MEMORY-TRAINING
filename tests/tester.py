@@ -864,7 +864,7 @@ def soins_diapos_dans_les_fiches(o):
     p.on("pageerror", lambda e: o.erreurs.append(str(e)))
     # Chaque paquet attendu par l'appli existe dans le coffre, et aucun de plus.
     p.goto(o.url + "?sw#cours/si-os.long")
-    attendus = p.evaluate("SOINS.flatMap(c => range(packCount(c)).map(i => `${c.id}-${i + 1}.bin`)).concat(INFAS_DECKS.map(d => `${d.id}-${d.v}.bin`)).sort()")
+    attendus = p.evaluate("SOINS.flatMap(c => range(packCount(c)).map(i => `${c.id}-${i + 1}.bin`)).concat([...INFAS_DECKS, ...COURSE_DECKS].map(d => `${d.id}-${d.v}.bin`), PAGE_BOOKS.flatMap(c => range(packCount(c)).map(i => `${c.id}-${i + 1}.bin`))).sort()")
     assert attendus == sorted(f.name for f in (RACINE / "coffre").iterdir())
     # Sans code : la fiche reste lisible et demande le code ; un mauvais code est refusé.
     p.wait_for_selector("#slcode")
@@ -2246,6 +2246,56 @@ def matieres_infas(o):
     p.click("[data-a=slcode]")
     p.wait_for_selector(".facts2", timeout=30000)
     assert "Question 0.0" in p.inner_text("main")
+
+
+# Texte inventé, de la forme annoncée par l'index : le vrai cours n'est jamais lisible dans le dépôt.
+FAUX_COURS = """() => COURSE_DECKS[0].ch.map(([t, l], c) => l.map(([th, n], k) =>
+  range(n).map(i => [i % 2 ? '' : `Titre ${c}.${k}.${i} <i>`, ['• Première & ligne', `– Seconde ${c}.${k}.${i}`]])))"""
+
+
+@test
+def cours_de_medecine(o):
+    """Cours en PDF : une fiche par thème de maladie, texte montré ligne à ligne, récitation, thèmes, pages du cours."""
+    import json
+
+    p = o.page(largeur=360, hash="#cours/si")
+    assert p.locator('a[href="#cours/mf-cme"]').count() == 1
+    o.largeur_ok(p)
+    paquet = json.dumps(p.evaluate(FAUX_COURS))
+    p.route("**/fiches/cme-*.json", lambda x: x.fulfill(body=paquet, content_type="application/json"))
+    p.click('a[href="#cours/mf-cme"]')
+    p.wait_for_selector("text=Les maladies")
+    o.largeur_ok(p)
+    o.photo(p, "medecine_liste", True)
+    tout = p.locator("ol.less li").count()
+    for k in "SFT":
+        p.click(f'[data-a="cotheme:{k}"]')
+        n = p.locator("ol.less li").count()
+        assert 1 < n < tout and n == 1 + p.evaluate("(k) => cardsOf('cme').filter(c => c.th === k).length", k)
+    p.click('[data-a="cotheme:"]')
+    # Chaque fiche : code unique, bonne taille, page du cours existante, titre unique dans sa maladie.
+    assert p.evaluate("""() => { const l = cardsOf('cme');
+      return new Set(l.map(c => c.id)).size === l.length && new Set(l.map(c => c.t)).size === l.length
+        && l.every(c => c.size >= 1 && c.size <= 4 && COURSE_THEMES[c.th] && +c.page.split('.')[1] <= PAGE_BOOKS[0].slides); }""")
+    p.evaluate("act.mfopen('cme.0.4')")
+    p.wait_for_selector("text=Voir la page du cours")
+    p.click('[data-a^="mfgo:"]')
+    p.wait_for_selector(".facts2", timeout=8000)
+    assert "• Première & ligne\n– Seconde 0.4.0" in p.inner_text(".facts2")
+    p.click(".sdtop [data-a=mfdone]")
+    assert "Seconde" not in p.inner_text("main"), "le texte doit disparaître"
+    n = p.evaluate("MF.items.length")
+    for k in range(n):
+        p.click(f'[data-a="mfsee:{k}.0"]')
+        p.click(f'[data-a="mfself:{k}.0.{0 if k == 0 else 1}"]')
+    o.largeur_ok(p)
+    p.click(".sdtop [data-a=mfcheck]")
+    p.wait_for_selector(".miss li")
+    assert p.locator(".miss li").count() == 1
+    # Une page du cours, ouverte au bon endroit.
+    p.evaluate("location.hash = 'cours/si-diapos-cmp.47'")
+    p.wait_for_selector("text=Page 47 du cours")
+    o.largeur_ok(p)
 
 
 @test

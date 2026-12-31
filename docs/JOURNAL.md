@@ -14,6 +14,16 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
 
+## 2026-12-31 : cours de médecine IDE 2, mot pour mot (branche `cours-medecine`, pas encore sur `main`)
+
+Demande de Daniel : ajouter son PDF (178 pages) dans Soins infirmiers, en fiches à mémoriser vite, sans questions-réponses et sans changer les mots, pour maîtriser chaque maladie (signes, traitement, effets secondaires).
+- `tools/medecine.py` : 50 maladies et 12 chapitres d'anatomie et de technique, 490 fiches, 1 095 idées. Le plan (blocs, thèmes) est dans l'outil ; le texte vient du PDF. L'outil s'arrête si un seul mot du plan manque.
+- Écartés des fiches, lisibles dans les pages : objectifs, sommaire, bibliographie, légendes d'images.
+- `soins-cours.js` : tuile « Maîtriser les maladies », choix d'un thème pour toutes les maladies, récitation puis note, lien vers la page du cours. Les 178 pages se lisent comme les diapos (`PAGE_BOOKS`).
+- Le cours parle peu des effets secondaires : trois fiches (tuberculose, embolie pulmonaire, insuffisance ventriculaire gauche).
+- Tableau des soins de la cirrhose (pages 135 à 137) : colonnes décalées dans le PDF, lignes regroupées d'après les espaces ; à relire par Daniel.
+- **Reste, avant de fusionner dans `main`** : les paquets chiffrés. `python3 -I tools/medecine.py COURS.pdf SORTIE` avec `SORTIE/diapos/code.json` (code des diapos). Sans eux, `soins_diapos_dans_les_fiches` échoue et le téléphone ne trouverait pas les fiches. Puis publier `fiches/cme-…` et `diapos/cmp-…` dans l'artifact.
+
 ## 2026-12-29 : neuf matières tirées de Révision INFAS
 
 Demande de Daniel : reprendre les fiches de son autre appli au lieu de redonner les cours, et partir des fiches déjà là avant d'en créer. Dépôt privé lu seulement, rien n'y est changé.

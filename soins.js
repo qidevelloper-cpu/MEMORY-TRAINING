@@ -39,6 +39,7 @@ function nurseHomeV() {
   const known = sheetsKnown().length;
   return `<div class="st" style="gap:44px">${back("cours", "Cours")}${pageHead("cours", "Soins infirmiers", `${plural(known, "fiche apprise", "fiches apprises")} sur ${allSheets.length}`)}
   ${memoBox("si")}
+  ${coursesHomeV()}
   ${decksHomeV()}
   ${nurseTodayV()}
   ${turboBox("si")}

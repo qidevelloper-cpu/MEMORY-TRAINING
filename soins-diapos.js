@@ -14,6 +14,9 @@ let SL = null,
   codeMessage = "",
   phoneCode = ""; // code lu dans l'artifact, pour le donner au téléphone
 const slidePacks = {}; // paquets déjà ouverts pendant cette visite : adresses d'images
+/* Un cours à diapos, ou les pages d'un cours en PDF (PAGE_BOOKS, fait par tools/medecine.py). */
+const slideCourse = (id) => findCourse(id) || PAGE_BOOKS.find((b) => b.id === id),
+  slideWord = (c) => (c.by ? "Page" : "Diapo");
 const packCount = (c) => Math.ceil(c.slides / SLIDES_PER_PACK);
 
 /* ---------- code du téléphone ---------- */
@@ -139,16 +142,17 @@ function slideFrame(id, o) {
 }
 function slideBoxV() {
   const { c, list, i, src, error } = SL,
-    course = findCourse(c),
+    course = slideCourse(c),
+    word = slideWord(course),
     n = list[i],
     body = src
-      ? `<button class="zoom ${SL.big ? "big" : ""}" data-a="slzoom" aria-label="${SL.big ? "Réduire" : "Agrandir"} la diapo"><img class="slide" src="${src}" alt="Diapo ${n} du cours « ${course.t} »"></button>`
+      ? `<button class="zoom ${SL.big ? "big" : ""}" data-a="slzoom" aria-label="${SL.big ? "Réduire" : "Agrandir"} la ${word.toLowerCase()}"><img class="slide" src="${src}" alt="${word} ${n} du cours « ${course.t} »"></button>`
       : error === "code" || error === "mauvais code"
         ? codeV(error)
         : error
           ? '<div class="box st"><h3>La diapo ne se charge pas</h3><p>Vérifie ta connexion, puis réessaie.</p><div><button class="b p" data-a="slgo:0">Réessayer</button></div></div>'
           : '<div class="slide wait"><p>Chargement de la diapo…</p></div>';
-  return `${body}<div class="r slnav"><button class="b" data-a="slgo:-1" ${i ? "" : "disabled"}>← Avant</button><button class="b p" data-a="slgo:1" ${i === list.length - 1 ? "disabled" : ""}>Suivante →</button></div><p class="m">Diapo ${n} du cours, ${i + 1} sur ${list.length}. Touche la diapo pour ${SL.big ? "la réduire" : "l'agrandir"}.</p>`;
+  return `${body}<div class="r slnav"><button class="b" data-a="slgo:-1" ${i ? "" : "disabled"}>← Avant</button><button class="b p" data-a="slgo:1" ${i === list.length - 1 ? "disabled" : ""}>Suivante →</button></div><p class="m">${word} ${n} du cours, ${i + 1} sur ${list.length}. Touche l'image pour ${SL.big ? "la réduire" : "l'agrandir"}.</p>`;
 }
 const codeV = (error) =>
   `<div class="box st"><h3>Ouvre tes cours</h3><p>Écris ton code une seule fois. Il est dans ton appli sur Claude : « Soins infirmiers », puis « Mes diapos ».</p><label class="free">Mon code<input type="text" id="slcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div><button class="b p" data-a="slcode">Ouvrir</button></div><p class="m" role="status">${error === "mauvais code" ? "Ce code n'ouvre pas tes cours. Vérifie-le." : codeMessage}</p></div>`;
@@ -157,13 +161,15 @@ function sheetSlides(x) {
   const list = [x.f.p, x.f.x].filter(Boolean).flatMap(([a, b]) => range(b - a + 1).map((i) => a + i));
   return `<section class="st"><h2>Les diapos du cours</h2>${slideFrame(x.key, { c: x.c.id, list })}</section>`;
 }
-/* Le cours entier : #cours/si-diapos-os. */
-function slidesV(id) {
-  const c = findCourse(id);
+/* Le cours entier : #cours/si-diapos-os ; ouvert à une page : #cours/si-diapos-cmp.47. */
+function slidesV(s) {
+  const [id, page] = s.split("."),
+    c = slideCourse(id);
   if (!c) return nurseHomeV();
-  const frame = slideFrame("diapos-" + id, { c: id, list: range(c.slides).map((i) => i + 1) });
-  return `<div class="st">${back("cours/si-" + id, c.t)}<h1>${c.t}</h1>${frame}
-  <label class="st" style="gap:6px"><b>Aller plus loin dans le cours</b><input type="range" id="slrange" min="1" max="${c.slides}" value="${SL.i + 1}"></label><p class="m">Cours de M. Kouakou Alexis, INFAS de Daloa. Pour ton usage personnel.</p></div>`;
+  const first = Math.min(c.slides, Math.max(1, +page || 1)) - 1,
+    frame = slideFrame("diapos-" + s, { c: id, list: range(c.slides).map((i) => i + 1), i: first });
+  return `<div class="st">${c.by ? back(`cours/mf-${c.deck}`, "Mes fiches") : back("cours/si-" + id, c.t)}<h1>${c.t}</h1>${frame}
+  <label class="st" style="gap:6px"><b>Aller plus loin dans le cours</b><input type="range" id="slrange" min="1" max="${c.slides}" value="${SL.i + 1}"></label><p class="m">${c.by || "Cours de M. Kouakou Alexis, INFAS de Daloa."} Pour ton usage personnel.</p></div>`;
 }
 function slidesHomeV() {
   const total = SOINS.reduce((a, c) => a + c.slides, 0);

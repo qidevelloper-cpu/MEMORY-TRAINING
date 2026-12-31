@@ -552,21 +552,29 @@ function cardState(c, tries) {
   if (u) return `${u[3]} % en ${timeText(u[4])}, ${u[1] <= today() ? "à revoir" : dayLabel(u[1] - today())}`;
   return last ? `${Math.floor((last.s / last.n) * 100)} %, à refaire` : "";
 }
+let cardTheme = ""; // liste limitée à un thème (cours de médecine : signes, traitement…)
 function cardListV(f) {
-  const list = cardsOf(f),
+  const all = cardsOf(f),
+    list = cardTheme && all.some((c) => c.th === cardTheme) ? all.filter((c) => c.th === cardTheme) : all,
     tries = lastTries(f),
     next = nextCard(f),
-    groups = [...new Set(list.map((c) => c.g))],
+    parts = [...new Set(list.map((c) => c.part || "Toutes les fiches"))],
     row = (c) =>
       `<li><button data-a="mfopen:${c.id}" class="${cardUnit(c.id) ? "ok" : ""}"><i class="num">${cardUnit(c.id) ? "✓" : c.size}</i><span>${c.t}</span><small>${cardState(c, tries)}</small></button></li>`;
   return `<div class="st" style="gap:36px">${back(famHome(f), f === "me" ? "Cours" : CARD_FAMS[cardParent(f)].n)}${pageHead("cours", "Mes fiches", `${CARD_FAMS[f].n} : ${plural(list.filter((c) => cardUnit(c.id)).length, "fiche réussie", "fiches réussies")} sur ${fmt(list.length)}.`)}
   <section class="st"><h2>Conseillée</h2><ol class="less">${row(next)}</ol></section>
-  <section class="st"><h2>Toutes les fiches</h2>${groups
-    .map((g) => {
-      const mine = list.filter((c) => c.g === g);
-      return `<details class="stage"><summary>${g}<small>${mine.filter((c) => cardUnit(c.id)).length} sur ${plural(mine.length, "fiche")}</small></summary><ol class="less">${mine.map(row).join("")}</ol></details>`;
+  ${CARD_FAMS[f].top?.() || ""}
+  ${parts
+    .map((part) => {
+      const some = list.filter((c) => (c.part || "Toutes les fiches") === part);
+      return `<section class="st"><h2>${part}</h2>${[...new Set(some.map((c) => c.g))]
+        .map((g) => {
+          const mine = some.filter((c) => c.g === g);
+          return `<details class="stage"><summary>${g}<small>${mine.filter((c) => cardUnit(c.id)).length} sur ${plural(mine.length, "fiche")}</small></summary><ol class="less">${mine.map(row).join("")}</ol></details>`;
+        })
+        .join("")}</section>`;
     })
-    .join("")}</section></div>`;
+    .join("")}</div>`;
 }
 /* Façon de répondre ; une fiche de matière n'en a qu'une. */
 function answerWayV(c) {
@@ -596,7 +604,7 @@ function cardPageV(c) {
   ${c.load ? deckNoteV(c) : ""}
   <section class="st"><h2>Mon temps</h2>${timeV()}</section>
   <section class="st"><h2>Ma réponse</h2>${answerWayV(c)}
-  <div class="r"><button class="b p big1" data-a="mfgo:${c.id}">Mémoriser cette fiche</button>${link && c.f !== "fr" ? `<a class="b" href="${link}">Lire la leçon d'abord</a>` : ""}</div></section></div>`;
+  <div class="r"><button class="b p big1" data-a="mfgo:${c.id}">Mémoriser cette fiche</button>${link && c.f !== "fr" ? `<a class="b" href="${link}">Lire la leçon d'abord</a>` : ""}${c.page ? `<a class="b" href="#cours/si-diapos-${c.page}">Voir la page du cours</a>` : ""}</div></section></div>`;
 }
 const cardTop = (action, label) =>
   `<div class="sdtop"><b id="mfclk">${clockText(MF.ph === "mem" ? MF.tl : cardRecallTime())}</b><span class="tr"><i id="mfbar" style="width:100%"></i></span><button class="b p" data-a="${action}">${label}</button></div>`;
