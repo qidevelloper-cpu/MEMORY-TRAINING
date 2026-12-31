@@ -5,7 +5,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 ## État
 
 - Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798542018-317c`.
-- À publier : rien.
+- À publier dans l'artifact (premier compte) : le cours de médecine du 31/12/2026, avec `fiches/cme-….json` et `diapos/cmp-….json`. L'appli du téléphone l'a déjà.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
 ## Idées pour la suite
@@ -14,15 +14,17 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
 
-## 2026-12-31 : cours de médecine IDE 2, mot pour mot (branche `cours-medecine`, pas encore sur `main`)
+## 2026-12-31 : cours de médecine IDE 2, mot pour mot
 
 Demande de Daniel : ajouter son PDF (178 pages) dans Soins infirmiers, en fiches à mémoriser vite, sans questions-réponses et sans changer les mots, pour maîtriser chaque maladie (signes, traitement, effets secondaires).
-- `tools/medecine.py` : 50 maladies et 12 chapitres d'anatomie et de technique, 490 fiches, 1 095 idées. Le plan (blocs, thèmes) est dans l'outil ; le texte vient du PDF. L'outil s'arrête si un seul mot du plan manque.
+- `tools/medecine.py` : 50 maladies et 12 chapitres d'anatomie et de technique, 490 fiches, 1 096 idées. Le plan (blocs, thèmes) est dans l'outil ; le texte vient du PDF. L'outil s'arrête si un seul mot du plan manque.
 - Écartés des fiches, lisibles dans les pages : objectifs, sommaire, bibliographie, légendes d'images.
 - `soins-cours.js` : tuile « Maîtriser les maladies », choix d'un thème pour toutes les maladies, récitation puis note, lien vers la page du cours. Les 178 pages se lisent comme les diapos (`PAGE_BOOKS`).
 - Le cours parle peu des effets secondaires : trois fiches (tuberculose, embolie pulmonaire, insuffisance ventriculaire gauche).
 - Tableau des soins de la cirrhose (pages 135 à 137) : colonnes décalées dans le PDF, lignes regroupées d'après les espaces ; à relire par Daniel.
-- **Reste, avant de fusionner dans `main`** : les paquets chiffrés. `python3 -I tools/medecine.py COURS.pdf SORTIE` avec `SORTIE/diapos/code.json` (code des diapos). Sans eux, `soins_diapos_dans_les_fiches` échoue et le téléphone ne trouverait pas les fiches. Puis publier `fiches/cme-…` et `diapos/cmp-…` dans l'artifact.
+- Trois corrections demandées par Daniel, signalées sur la fiche ou ici (`CORRECTIONS` dans l'outil) : reflux « dans l'œsophage » et non « l'estomac » (page 111) ; pyrazinamide 25 mg/kg et non 30 (page 58), comme page 57 et l'OMS (25, de 20 à 30) ; le passage sur les calculs urinaires écrit dans la lithiase biliaire (page 148) est rangé dans la lithiase urinaire. Les pages du PDF ne changent pas.
+- Code à part : le code des diapos est sur l'autre compte. Ce cours a le sien, qui commence par « COURS » (`palais-cours-code`). Daniel le garde ; il n'est pas dans le dépôt. Pour refaire le cours : `SORTIE/cours/code.json` = `["COURS…"]`. Les diapos gardent leur code.
+- Reste : Daniel ouvre le lien du code sur son téléphone et relit les soins de la cirrhose.
 
 ## 2026-12-29 : neuf matières tirées de Révision INFAS
 

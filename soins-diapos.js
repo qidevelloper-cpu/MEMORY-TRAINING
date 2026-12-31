@@ -8,6 +8,7 @@ const SLIDES_PER_PACK = 20, // même valeur que PAR_PAQUET dans tools/diapos.py
   VAULT_IV = 12, // octets au début de chaque fichier chiffré
   SLIDES_CACHE = "palais-diapos", // gardé par sw.js lors des mises à jour
   CODE_KEY = "palais-diapos-code",
+  COURSE_CODE_KEY = "palais-cours-code",
   SLIDE_TIMEOUT_MS = 60000;
 // Diapo montrée : { c: cours, list: numéros à parcourir, i: rang, src, error, from: page de départ, sheet: fiche }
 let SL = null,
@@ -21,30 +22,30 @@ const packCount = (c) => Math.ceil(c.slides / SLIDES_PER_PACK);
 
 /* ---------- code du téléphone ---------- */
 const cleanCode = (t) => t.toUpperCase().replace(/[^A-Z0-9]/g, "");
-function savedCode() {
+/* Les cours en PDF (« cme », « cmp ») ont leur propre code, qui commence par COURS. */
+const isCoursePack = (id = "") => id.startsWith("cm"),
+  codeKey = (id) => (isCoursePack(id) ? COURSE_CODE_KEY : CODE_KEY);
+function savedCode(id) {
   try {
-    return localStorage.getItem(CODE_KEY) || "";
+    return localStorage.getItem(codeKey(id)) || "";
   } catch {
     return ""; // stockage bloqué : le code sera redemandé
   }
 }
-let vaultKey = null; // promesse de la clé, calculée une seule fois
-function openVaultKey() {
+let vaultKeys = {}; // promesse de chaque clé, calculée une seule fois
+function openVaultKey(id) {
   const bytes = (t) => new TextEncoder().encode(t);
-  vaultKey =
-    vaultKey ||
-    crypto.subtle
-      .importKey("raw", bytes(savedCode()), "PBKDF2", false, ["deriveKey"])
-      .then((k) =>
-        crypto.subtle.deriveKey(
-          { name: "PBKDF2", hash: "SHA-256", salt: bytes(VAULT_SALT), iterations: VAULT_ROUNDS },
-          k,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["decrypt"],
-        ),
-      );
-  return vaultKey;
+  return (vaultKeys[codeKey(id)] ??= crypto.subtle
+    .importKey("raw", bytes(savedCode(id)), "PBKDF2", false, ["deriveKey"])
+    .then((k) =>
+      crypto.subtle.deriveKey(
+        { name: "PBKDF2", hash: "SHA-256", salt: bytes(VAULT_SALT), iterations: VAULT_ROUNDS },
+        k,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"],
+      ),
+    ));
 }
 
 /* ---------- lecture des paquets ---------- */
@@ -78,9 +79,9 @@ async function vaultFile(course, k) {
 }
 /* Contenu ouvert : nombre d'images, taille de chacune (entiers de 4 octets), puis les images. */
 async function openVault(course, k) {
-  if (!savedCode()) throw new Error("code");
+  if (!savedCode(course)) throw new Error("code");
   const file = await vaultFile(course, k),
-    key = await openVaultKey(),
+    key = await openVaultKey(course),
     clear = await crypto.subtle
       .decrypt({ name: "AES-GCM", iv: file.slice(0, VAULT_IV) }, key, file.slice(VAULT_IV))
       .catch(() => Promise.reject(new Error("mauvais code"))),
@@ -148,14 +149,14 @@ function slideBoxV() {
     body = src
       ? `<button class="zoom ${SL.big ? "big" : ""}" data-a="slzoom" aria-label="${SL.big ? "Réduire" : "Agrandir"} la ${word.toLowerCase()}"><img class="slide" src="${src}" alt="${word} ${n} du cours « ${course.t} »"></button>`
       : error === "code" || error === "mauvais code"
-        ? codeV(error)
+        ? codeV(error, c)
         : error
           ? '<div class="box st"><h3>La diapo ne se charge pas</h3><p>Vérifie ta connexion, puis réessaie.</p><div><button class="b p" data-a="slgo:0">Réessayer</button></div></div>'
           : '<div class="slide wait"><p>Chargement de la diapo…</p></div>';
   return `${body}<div class="r slnav"><button class="b" data-a="slgo:-1" ${i ? "" : "disabled"}>← Avant</button><button class="b p" data-a="slgo:1" ${i === list.length - 1 ? "disabled" : ""}>Suivante →</button></div><p class="m">${word} ${n} du cours, ${i + 1} sur ${list.length}. Touche l'image pour ${SL.big ? "la réduire" : "l'agrandir"}.</p>`;
 }
-const codeV = (error) =>
-  `<div class="box st"><h3>Ouvre tes cours</h3><p>Écris ton code une seule fois. Il est dans ton appli sur Claude : « Soins infirmiers », puis « Mes diapos ».</p><label class="free">Mon code<input type="text" id="slcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div><button class="b p" data-a="slcode">Ouvrir</button></div><p class="m" role="status">${error === "mauvais code" ? "Ce code n'ouvre pas tes cours. Vérifie-le." : codeMessage}</p></div>`;
+const codeV = (error, id) =>
+  `<div class="box st"><h3>Ouvre tes cours</h3><p>Écris ton code une seule fois. ${isCoursePack(id) ? "C'est celui qui commence par COURS : Claude te l'a donné dans votre conversation." : "Il est dans ton appli sur Claude : « Soins infirmiers », puis « Mes diapos »."}</p><label class="free">Mon code<input type="text" id="slcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><div><button class="b p" data-a="slcode">Ouvrir</button></div><p class="m" role="status">${error === "mauvais code" ? "Ce code n'ouvre pas tes cours. Vérifie-le." : codeMessage}</p></div>`;
 /* Les diapos d'une fiche, dans la fiche. */
 function sheetSlides(x) {
   const list = [x.f.p, x.f.x].filter(Boolean).flatMap(([a, b]) => range(b - a + 1).map((i) => a + i));
@@ -194,18 +195,22 @@ async function useCode(text) {
   const code = cleanCode(text);
   if (!code) return;
   try {
-    localStorage.setItem(CODE_KEY, code);
+    localStorage.setItem(code.startsWith("COURS") ? COURSE_CODE_KEY : CODE_KEY, code);
   } catch (e) {
     console.warn("Code non gardé", e);
     codeMessage = "Ton téléphone n'enregistre plus rien. Libère de la place.";
   }
-  vaultKey = null;
+  vaultKeys = {};
 }
 /* Lien reçu : #cours/si-code-XXXX. Le code quitte aussitôt l'adresse. */
 function routeCode(s) {
   if (!INSTALLABLE || !s.startsWith("si-code-")) return;
   useCode(s.slice(8));
-  history.replaceState(null, "", "#cours/si-diapos-os");
+  history.replaceState(
+    null,
+    "",
+    cleanCode(s.slice(8)).startsWith("COURS") ? "#cours/mf-cme" : "#cours/si-diapos-os",
+  );
 }
 Object.assign(act, {
   slgo(step) {

@@ -33,7 +33,7 @@ function installV() {
 function offlineV() {
   if (!INSTALLABLE)
     return `<section class="st"><h2>Sur ton téléphone</h2><p>Ouvre ce lien sur ton téléphone pour installer l'appli et t'entraîner sans connexion. Là-bas, la progression reste sur le téléphone : copie-la d'abord avec le bouton ci-dessus, puis réunis-la dans l'appli installée.</p><div><a class="b" href="${INSTALL_URL}" target="_blank" rel="noopener">Ouvrir la page d'installation</a></div></section>`;
-  return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les ${savedCode() ? "42 Mo, diapos comprises" : "16 Mo"}, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
+  return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les ${16 + (savedCode() ? 26 : 0) + (savedCode("cme") ? 15 : 0)} Mo${savedCode() || savedCode("cme") ? ", cours compris" : ""}, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
 }
 function showUpdate(worker) {
   waiting = worker;
@@ -87,10 +87,10 @@ Object.assign(act, {
         ...[...new Set(BIBLE.map((b) => b[1]))].map((n) => `bible/pack-${n}.json`),
       ],
       // Les diapos aussi, si le code a été donné ; elles restent chiffrées dans le téléphone.
-      packs = savedCode()
-        ? [...SOINS, ...PAGE_BOOKS].flatMap((c) => range(packCount(c)).map((i) => [c.id, i + 1]))
-        : [],
-      decks = savedCode() ? [...INFAS_DECKS, ...COURSE_DECKS] : [],
+      packs = [...SOINS, ...PAGE_BOOKS]
+        .filter((c) => savedCode(c.id))
+        .flatMap((c) => range(packCount(c)).map((i) => [c.id, i + 1])),
+      decks = [...INFAS_DECKS, ...COURSE_DECKS].filter((d) => savedCode(d.id)),
       total = files.length + packs.length + decks.length;
     const say = (t) => {
       offline = t;

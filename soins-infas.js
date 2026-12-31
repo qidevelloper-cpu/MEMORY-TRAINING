@@ -11,9 +11,9 @@ let deckWanted = ""; // fiche à lancer après la saisie du code
 
 async function readDeck({ id, v }) {
   if (!INSTALLABLE) return (await fetchSlides(`fiches/${id}-${v}.json`)).json();
-  if (!savedCode()) throw new Error("code");
+  if (!savedCode(id)) throw new Error("code");
   const file = await vaultFile(id, v),
-    key = await openVaultKey(),
+    key = await openVaultKey(id),
     clear = await crypto.subtle
       .decrypt({ name: "AES-GCM", iv: file.slice(0, VAULT_IV) }, key, file.slice(VAULT_IV))
       .catch(() => Promise.reject(new Error("mauvais code")));
@@ -45,7 +45,7 @@ function deckNoteV(c) {
   const e = deckErrors[c.f];
   if (!e) return "";
   if (e === "attente") return '<p role="status">Ouverture des fiches…</p>';
-  if (e === "code" || e === "mauvais code") return codeV(e);
+  if (e === "code" || e === "mauvais code") return codeV(e, c.f);
   return `<div class="box st"><h3>Les fiches ne se chargent pas</h3><p>Vérifie ta connexion, puis réessaie.</p><div><button class="b p" data-a="mfgo:${c.id}">Réessayer</button></div></div>`;
 }
 const choiceItem = ([ask, good, bad, why]) => ({

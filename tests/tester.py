@@ -2292,6 +2292,30 @@ def cours_de_medecine(o):
     p.click(".sdtop [data-a=mfcheck]")
     p.wait_for_selector(".miss li")
     assert p.locator(".miss li").count() == 1
+    # Téléphone : le code du cours s'ajoute à celui des diapos sans le remplacer ; le lien le range et quitte l'adresse.
+    import base64
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("diapos", RACINE / "tools/diapos.py")
+    outil = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(outil)
+    bloc = base64.b64encode(outil.coffre("COURSTEST2345")([paquet.encode()])).decode()
+    t = o.nav.new_context(viewport={"width": 360, "height": 740}).new_page()
+    t.on("pageerror", lambda e: o.erreurs.append(str(e)))
+    t.goto(o.url + "?sw#cours/mf-cme.0.4")
+    t.evaluate("""async (b) => { localStorage.setItem('palais-diapos-code', 'DIAPOS'); const s = await caches.open('palais-diapos');
+      await s.put(`coffre/cme-${COURSE_DECKS[0].v}.bin`, new Response(Uint8Array.from(atob(b), (x) => x.charCodeAt(0)))); }""", bloc)
+    t.click('[data-a^="mfgo:"]')
+    t.wait_for_selector("text=commence par COURS")
+    o.largeur_ok(t)
+    t.goto(o.url + "?sw#cours/si-code-COURSTEST2345")
+    t.reload()
+    t.goto(o.url + "?sw#cours/si-code-COURSTEST2345")
+    t.wait_for_function("localStorage.getItem('palais-cours-code') === 'COURSTEST2345' && location.hash === '#cours/mf-cme'")
+    assert t.evaluate("localStorage.getItem('palais-diapos-code')") == "DIAPOS"
+    t.evaluate("act.mfgo('cme.0.4')")
+    t.wait_for_selector(".facts2", timeout=30000)
+    assert "Seconde 0.4.0" in t.inner_text("main")
     # Une page du cours, ouverte au bon endroit.
     p.evaluate("location.hash = 'cours/si-diapos-cmp.47'")
     p.wait_for_selector("text=Page 47 du cours")

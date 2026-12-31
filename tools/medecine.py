@@ -5,7 +5,7 @@ Usage : python3 -I tools/medecine.py COURS.pdf SORTIE [--sans-coffre]
 Écrit :
 - SORTIE/fiches/cme-<version>.json, lisible : pour l'artifact privé et les essais seulement ;
 - SORTIE/diapos/cmp-<n>.json, les pages du PDF en images, lisibles : même usage ;
-- coffre/cme-<version>.bin et coffre/cmp-<n>.bin, chiffrés avec le code des diapos (SORTIE/diapos/code.json) ;
+- coffre/cme-<version>.bin et coffre/cmp-<n>.bin, chiffrés avec le code des cours, à part de celui des diapos (SORTIE/cours/code.json, tiré la première fois) ;
 - soins-cours-index.js : titres, thèmes, nombres et pages seulement.
 Le texte du cours n'est jamais dans le dépôt. Ici, il n'y a que le plan : numéros de blocs et thèmes.
 Les mots ne changent pas : la fabrication vérifie que chaque bloc du plan est dans une fiche.
@@ -69,8 +69,8 @@ MALADIES = [
     ("Cirrhoses", "G3105 D3107 M3110 C3121 S3128 X3173 P3181 T3188 -3201 E3248 T3267 t3277 Z3351", 3354),
     ("Cirrhoses non alcooliques", "D3201", 3248),
     ("Cancers primitifs du foie", "G3515 -3517 D3527 C3531 M3543 S3559 E3578 X3587 -3602 T3603 I3614", 3620),
-    ("Lithiase biliaire", "G3621 -3623 D3630 M3633 S3648 X3675 E3680 T3693 I3702", 3715),
-    ("Lithiase urinaire", "D3730 M3732 G3740 S3742 E3755 X3792 T3804 I3836", 3854),
+    ("Lithiase biliaire", "G3621 -3623 D3630 M3633 -3635 S3648 X3675 E3680 T3693 I3702", 3715),
+    ("Lithiase urinaire", "D3730 M3732 M3635:3648 G3740 S3742 E3755 X3792 T3804 I3836", 3854),
     ("Infections des voies urinaires", "G3855 D3867 C3869 M3878 S3882", 3885),
     ("Cystite", "D3885 S3891 E3892 T3894 I3897", 3913),
     ("Infections urinaires chroniques", "D3914 S3916 X3918 E3921 T3928", 3936),
@@ -80,6 +80,11 @@ MALADIES = [
     ("Syndrome néphrotique", "D4085 M4088 S4091 X4094 T4096 I4099", 4103),
     ("Néphropathie gravidique", "G4104 D4109 C4127 T4133", 4138),
 ]
+# Corrections demandées par Daniel le 31/12/2026 : bloc → (écrit dans le cours, corrigé). Chacune est signalée sur la fiche.
+CORRECTIONS = {
+    2775: ("gastrique dans l'estomac sans", "gastrique dans l'œsophage sans"),
+    1314: ("30mg/kg/j", "25mg/kg/j"),  # comme page 57 ; OMS : 25 (20 à 30)
+}
 AUTRES = [
     ("Appareil respiratoire : anatomie et physiologie", "G60", 113),
     ("Ponction pleurale", "D338 N341 K346 I373 X383", 390),
@@ -125,6 +130,12 @@ def lire_blocs(pdf):
                 blocs.append([n, s])
             avant, vide = brut.strip() if len(brut.rstrip()) <= 100 else brut.rstrip(), False
     return blocs
+
+
+def corriger(blocs):
+    for i, (faux, juste) in CORRECTIONS.items():
+        assert faux in blocs[i][1], i
+        blocs[i][1] = blocs[i][1].replace(faux, juste) + f" [Corrigé ; le cours écrit : « {faux} ».]"
 
 
 def cellules(c):
@@ -296,9 +307,11 @@ def idees_de(blocs, a, b):
 def fabriquer(blocs, tableaux):
     chapitres, index, vus = [], [], set()
     for titre, plan, fin in MALADIES + AUTRES:
-        etapes = [(x[0], int(x[1:])) for x in plan.split()] + [("", fin)]
+        # « M3635:3648 » : passage rangé dans un autre chapitre du cours (calculs urinaires, écrits dans la lithiase biliaire).
+        ailleurs = [(x[0], *map(int, x[1:].split(":"))) for x in plan.split() if ":" in x]
+        etapes = [(x[0], int(x[1:])) for x in plan.split() if ":" not in x] + [("", fin)]
         parties = {}
-        for (theme, a), (_, b) in zip(etapes, etapes[1:]):
+        for theme, a, b in [(t, a, b) for (t, a), (_, b) in zip(etapes, etapes[1:])] + ailleurs:
             assert a < b, (titre, a, b)
             if theme == "-":
                 continue
@@ -337,6 +350,14 @@ def controler(blocs, tableaux, chapitres, vus):
     return perdus
 
 
+def code_cours(fichier):
+    """Le code commence par COURS : l'appli sait ainsi qu'il n'ouvre pas les diapos (leur code n'a jamais de O)."""
+    if not fichier.is_file():
+        lire_code(fichier)
+        fichier.write_text(json.dumps(["COURS" + lire_code(fichier)[:19]]), encoding="utf-8")
+    return lire_code(fichier)
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("pdf", type=Path)
@@ -346,11 +367,10 @@ def main():
     sortie = a.sortie.resolve()
     if sortie == DEPOT or DEPOT in sortie.parents:
         sys.exit("Refusé : SORTIE est dans le dépôt public. Choisis un autre dossier.")
-    if not a.sans_coffre and not (sortie / "diapos/code.json").is_file():
-        sys.exit("Il manque diapos/code.json dans SORTIE : sans lui, le téléphone aurait besoin d'un autre code.")
     blocs = lire_blocs(a.pdf)
     if len(blocs) != BLOCS:
         sys.exit(f"{len(blocs)} blocs au lieu de {BLOCS} : autre PDF ou autre version de pdftotext, le plan ne convient plus.")
+    corriger(blocs)
     tableaux = lire_tableaux(a.pdf)
     chapitres, index, vus = fabriquer(blocs, tableaux)
     perdus = controler(blocs, tableaux, chapitres, vus)
@@ -366,7 +386,7 @@ def main():
     for n, p in enumerate(paquets, 1):
         (sortie / f"diapos/cmp-{n}.json").write_text(json.dumps([base64.b64encode(x).decode() for x in p], separators=(",", ":")), encoding="utf-8")
     if not a.sans_coffre:
-        fermer = coffre(lire_code(sortie / "diapos/code.json"))
+        fermer = coffre(code_cours(sortie / "cours/code.json"))
         for f in (DEPOT / "coffre").glob("cme-*.bin"):
             f.unlink()
         (DEPOT / f"coffre/cme-{version}.bin").write_bytes(fermer([clair]))
