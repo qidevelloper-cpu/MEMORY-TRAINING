@@ -5,7 +5,7 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 ## État
 
 - Artifact (privé, contient les diapos : ne pas le partager) : https://claude.ai/artifact/NmeRNYDGQUz5zESjnByf7b (`b04bb2e1-968c-4dbe-8f0d-f14ffe7f6956`), sur le premier compte Claude de Daniel. Version en ligne : `1798542018-317c`.
-- À publier dans l'artifact (premier compte) : le cours de médecine du 31/12/2026, avec `fiches/cme-….json` et `diapos/cmp-….json`. L'appli du téléphone l'a déjà.
+- À publier dans l'artifact (premier compte) : le cours de médecine du 31/12/2026, et les trois cours de chirurgie, avec `fiches/cm….json` et `diapos/cm….json`. L'appli du téléphone l'a déjà.
 - À confirmer par Daniel : la sauvegarde sur son compte (phrase en bas de Progrès) et la voix française sur son téléphone.
 
 ## Idées pour la suite
@@ -13,6 +13,15 @@ Le plus récent en premier. Chaque séance de travail ajoute son bloc.
 - Images abstraites (épreuve officielle) à la place des photos dans « Images ».
 - Épreuves de 15 et 30 minutes, puis 60 minutes, pour les semaines 9 à 12.
 - Statistiques de la table 00–99 : les dix nombres les plus lents.
+
+## 2026-12-31 (soir) : trois cours de chirurgie, mot pour mot
+
+Demande de Daniel : « fait pareil » avec trois supports de l'INFAS.
+- `tools/chirurgie.py`, sur les fonctions de `medecine.py` : sémiologie chirurgicale L1 (19 maladies et 4 chapitres de bases, 178 fiches), pathologies chirurgicales L2 (41 chapitres, 372 fiches), traumatismes crâniens L3 (diaporama de M. Silue Lefanga, 12 fiches). Pages des trois supports : 409. Même code que la médecine : rien à retaper.
+- Nouveau thème « types et formes ». La médecine n'a pas changé (même empreinte `6414c58b`).
+- Écartés des fiches, lisibles dans les pages : présentation du cours, bibliographie, exercices, légendes de schémas.
+- À faire vérifier par un enseignant (rien n'est corrigé) : âge de l'opération du testicule non descendu, « entre 4 et 8 ans » page 183 mais « entre 1 et 2 ans » page 213 (L2) ; urètre de la femme « 8 à 10 cm de diamètre » (L2), sans doute des millimètres ; transfusion dès que l'hémoglobine est sous 12 g/dl (L2), seuil très haut.
+- Livre « Sémiologie médicale » (Vuibert) donné par Daniel : du commerce, rien n'en a été repris. Proposé : des fiches de sémiologie avec nos mots ; Daniel n'a pas encore répondu.
 
 ## 2026-12-31 : cours de médecine IDE 2, mot pour mot
 

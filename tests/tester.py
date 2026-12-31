@@ -2323,6 +2323,33 @@ def cours_de_medecine(o):
 
 
 @test
+def cours_de_chirurgie(o):
+    """Les trois cours de chirurgie : tuile, parties, thèmes présents seulement, tailles, une fiche ouverte et récitée, dernière page."""
+    import json
+
+    p = o.page(largeur=360, hash="#cours/si")
+    decks = p.evaluate("COURSE_DECKS.slice(1).map((d) => [d.id, d.pages, d.parts, PAGE_BOOKS.find((b) => b.id === d.pages).slides])")
+    assert [d[0] for d in decks] == ["cma", "cmb", "cmc"]
+    for ident, pages, parties, n in decks:
+        p.evaluate("location.hash = 'cours/si'")
+        p.click(f'a[href="#cours/mf-{ident}"]')
+        for t in parties:
+            p.wait_for_selector(f"h2:text-is('{t}')")
+        o.largeur_ok(p)
+        assert p.evaluate("""(id) => { const l = cardsOf(id); return new Set(l.map(c => c.id)).size === l.length && new Set(l.map(c => c.t)).size === l.length
+          && l.every(c => c.size >= 1 && c.size <= 4 && COURSE_THEMES[c.th] && +c.page.split('.')[1] <= PAGE_BOOKS.find(b => b.deck === id).slides)
+          && [...document.querySelectorAll('[data-a^="cotheme:"]')].every(b => b.dataset.a === 'cotheme:' || l.some(c => c.th === b.dataset.a.slice(8))); }""", ident)
+        paquet = json.dumps(p.evaluate(FAUX_COURS.replace("COURSE_DECKS[0]", f"COURSE_DECKS.find(d => d.id === '{ident}')")))
+        p.route(f"**/fiches/{ident}-*.json", lambda x, _, b=paquet: x.fulfill(body=b, content_type="application/json"))
+        p.evaluate(f"act.mfgo('{ident}.0.0')")
+        p.wait_for_selector(".facts2", timeout=8000)
+        assert "Seconde 0.0.0" in p.inner_text(".facts2")
+        p.evaluate("act.mfquit()")
+        p.evaluate(f"location.hash = 'cours/si-diapos-{pages}.{n}'")
+        p.wait_for_selector(f"text=Page {n} du cours")
+
+
+@test
 def trente_programmes(o):
     """Dix programmes par durée, sur de vrais cours ; ajout, retrait, reprise avec la courbe d'oubli, calendrier unique."""
     import icalendar

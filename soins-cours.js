@@ -1,11 +1,12 @@
 /* Cours donnés par Daniel en PDF, mot pour mot : une fiche = quelques idées d'une maladie, sur un seul thème.
-   Fabriqués par tools/medecine.py. Le dépôt est public : le texte n'est que dans coffre/, chiffré avec le code des diapos.
+   Fabriqués par tools/medecine.py et tools/chirurgie.py. Le dépôt est public : le texte n'est que dans coffre/, chiffré avec le code des cours.
    Paquet : un chapitre = [fiche], une fiche = [[titre, [lignes]]]. Index (COURSE_DECKS) : [titre, [[thème, nombre d'idées, page du PDF]]].
    Fiches « cme.13.4 » (chapitre, rang) : on mémorise, on récite de mémoire, on vérifie, on se note. */
 const COURSE_THEMES = {
   G: "présentation",
   D: "définition",
   C: "causes",
+  V: "types et formes",
   M: "mécanisme",
   S: "signes",
   E: "examens",
@@ -23,6 +24,7 @@ const COURSE_FILTERS = [
   ["", "Tout"],
   ["D", "Définition"],
   ["C", "Causes"],
+  ["V", "Types"],
   ["S", "Signes"],
   ["E", "Examens"],
   ["T", "Traitement"],
@@ -50,7 +52,7 @@ function courseCards(d, i) {
       key: "",
       id: `${d.id}.${i}.${k}`,
       g: title,
-      part: i < d.maladies ? "Les maladies" : "Anatomie, examens et techniques",
+      part: (d.parts || ["Les maladies", "Anatomie, examens et techniques"])[i < d.maladies ? 0 : 1],
       t: `${title} : ${COURSE_THEMES[theme]}${many(theme) ? ` (${seen[theme]})` : ""}`,
       th: theme,
       size,
@@ -65,7 +67,13 @@ function courseCards(d, i) {
 }
 /* Au-dessus de la liste : un seul thème à la fois, pour toutes les maladies ; et le cours entier. */
 const courseTopV = (d) =>
-  `<section class="st"><h2>Choisir un thème</h2><div class="seg">${COURSE_FILTERS.map(([k, t]) => `<button data-a="cotheme:${k}" aria-pressed="${k === cardTheme}">${t}</button>`).join("")}</div><div><a class="b" href="#cours/si-diapos-${d.pages}">Lire les pages du cours</a></div></section>`;
+  `<section class="st"><h2>Choisir un thème</h2><div class="seg">${COURSE_FILTERS.filter(
+    ([k]) => !k || cardsOf(d.id).some((c) => c.th === k),
+  )
+    .map(([k, t]) => `<button data-a="cotheme:${k}" aria-pressed="${k === cardTheme}">${t}</button>`)
+    .join(
+      "",
+    )}</div><div><a class="b" href="#cours/si-diapos-${d.pages}">Lire les pages du cours</a></div></section>`;
 for (const d of COURSE_DECKS) {
   CARD_FAMS[d.id] = {
     n: d.t,

@@ -33,7 +33,7 @@ function installV() {
 function offlineV() {
   if (!INSTALLABLE)
     return `<section class="st"><h2>Sur ton téléphone</h2><p>Ouvre ce lien sur ton téléphone pour installer l'appli et t'entraîner sans connexion. Là-bas, la progression reste sur le téléphone : copie-la d'abord avec le bouton ci-dessus, puis réunis-la dans l'appli installée.</p><div><a class="b" href="${INSTALL_URL}" target="_blank" rel="noopener">Ouvrir la page d'installation</a></div></section>`;
-  return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les ${16 + (savedCode() ? 26 : 0) + (savedCode("cme") ? 15 : 0)} Mo${savedCode() || savedCode("cme") ? ", cours compris" : ""}, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
+  return `<section class="st"><h2>Sans connexion</h2><p>Les pages marchent déjà hors connexion. Les photos et les livres de la Bible se gardent dès que tu les ouvres. Pour tout avoir d'un coup, télécharge les ${16 + (savedCode() ? 26 : 0) + (savedCode("cme") ? 38 : 0)} Mo${savedCode() || savedCode("cme") ? ", cours compris" : ""}, de préférence en Wi-Fi.</p><div><button class="b" data-a="offline" ${offline ? "disabled" : ""}>Tout garder sur ce téléphone</button></div><p class="m" id="offmsg" role="status">${offline}</p></section>`;
 }
 function showUpdate(worker) {
   waiting = worker;

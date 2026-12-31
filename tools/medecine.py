@@ -26,7 +26,7 @@ from diapos import DEPOT, PAR_PAQUET, coffre, images, lire_code  # noqa: E402
 BLOCS = 4154  # découpage attendu ; un autre nombre voudrait dire un autre PDF : le plan serait faux
 TEXTE_MAX, LIGNES_MAX = 420, 8  # une idée
 FICHE_MAX, IDEES_MAX = 1000, 4  # une fiche
-ORDRE = "GDCMSEXTFIPNKRZ"  # d'abord la maladie, puis ce qu'on fait
+ORDRE = "GDVCMSEXTFIPNKRZ"  # d'abord la maladie, puis ce qu'on fait
 # Plan : (groupe, titre, "thème début" …, fin). « - » : passé (objectifs, légendes d'images, titres). « t » : tableau.
 MALADIES = [
     ("Pneumonie franche lobaire aiguë", "G121 D124 C126 M134 S136 E170 -177 X179 T181 I183 t200", 203),
@@ -106,9 +106,11 @@ SOUS_TITRE = re.compile(r"(\d{1,2}\s?-\s?)?(SIGNES|Signes|En cas|EXAMEN)\b.{0,60
 TITRE = 90
 
 
-def lire_blocs(pdf):
+def lire_blocs(pdf, entetes=None):
     """Titre, puce ou paragraphe : [page, texte]. Seuls les retours à la ligne et les espaces changent."""
     texte = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], check=True, capture_output=True).stdout.decode(errors="replace")
+    if entetes:
+        texte = entetes.sub("", texte)  # titre courant et pied de page
     signe = r'[-–—•▪✓➢❖➤○●■►*→]|[^\w\s«"(\[<>≥≤+=/.,;:°%\'’…)“”?!≈~]'
     neuf = re.compile(rf"({signe})\s?|o\s|\w{{1,4}}\s?[)\-]\s?\S|[IVX]+[.)\-–/ ]+\S|\d+(\.\d+)*[.)\-–/°]+\s?\S|[a-z]\)")
     blocs = []
@@ -210,6 +212,8 @@ def recoller(blocs, a, b):
     lignes = []
     for i in range(a, b):
         s = blocs[i][1]
+        if not s:
+            continue  # bloc recollé au précédent
         if lignes and s[0].islower() and not PUCE.match(s) and not re.match(r"[a-f]\s?[)\-]", s) and not lignes[-1][1].rstrip().endswith((":", ".")):
             lignes[-1][1] += " " + s
         else:
@@ -304,9 +308,9 @@ def idees_de(blocs, a, b):
     return sorties
 
 
-def fabriquer(blocs, tableaux):
+def fabriquer(blocs, tableaux, plans=None):
     chapitres, index, vus = [], [], set()
-    for titre, plan, fin in MALADIES + AUTRES:
+    for titre, plan, fin in plans or MALADIES + AUTRES:
         # « M3635:3648 » : passage rangé dans un autre chapitre du cours (calculs urinaires, écrits dans la lithiase biliaire).
         ailleurs = [(x[0], *map(int, x[1:].split(":"))) for x in plan.split() if ":" in x]
         etapes = [(x[0], int(x[1:])) for x in plan.split() if ":" not in x] + [("", fin)]
